@@ -1,10 +1,39 @@
 import AppKit
 import Foundation
 
-/// Persist the image first, then publish exactly the same bytes to the clipboard.
+/// Save selected derivatives of one capture, then copy its original lossless PNG.
 @MainActor
 enum ScreenshotOutput {
     private static let openFolderPreferenceKey = "hartbeatScreenshotOpenDestinationFolder"
+    private static let formatPreferenceKey = "hartbeatScreenshotFormats"
+
+    enum Format: String, CaseIterable, Hashable {
+        case png, jpg, transparent
+        var suffix: String {
+            switch self {
+            case .png: return ".png"
+            case .jpg: return ".jpg"
+            case .transparent: return "-BG-Transparent.png"
+            }
+        }
+        var label: String {
+            switch self {
+            case .png: return "PNG"
+            case .jpg: return "JPG"
+            case .transparent: return "Transparent PNG"
+            }
+        }
+    }
+
+    static func restoredFormats(from defaults: UserDefaults = .standard) -> Set<Format> {
+        let stored = Set((defaults.stringArray(forKey: formatPreferenceKey) ?? []).compactMap(Format.init(rawValue:)))
+        return stored.isEmpty ? [.png] : stored
+    }
+
+    static func rememberFormats(_ formats: Set<Format>, in defaults: UserDefaults = .standard) {
+        guard !formats.isEmpty else { return }
+        defaults.set(Format.allCases.filter { formats.contains($0) }.map(\.rawValue), forKey: formatPreferenceKey)
+    }
 
     static func shouldOpenFolder(from defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: openFolderPreferenceKey)
@@ -15,30 +44,54 @@ enum ScreenshotOutput {
     }
 
     struct Result {
-        let url: URL
+        let urls: [URL]
+        let formats: [Format]
+        let failures: [String]
         let copiedToClipboard: Bool
         let openFolderAfterCapture: Bool
 
-        /// Invoke only after a successful save and after the capture window is restored.
         /// nil means the user did not request Finder; false means Finder could not open.
         func openDestinationIfRequested(using open: (URL) -> Bool) -> Bool? {
-            guard openFolderAfterCapture else { return nil }
-            return open(url.deletingLastPathComponent())
+            guard openFolderAfterCapture, let first = urls.first else { return nil }
+            return open(first.deletingLastPathComponent())
         }
     }
 
-    static func savePNG(_ png: Data, to target: URL, openFolderAfterCapture: Bool = false,
-                        copy: (Data) -> Bool) throws -> Result {
-        // A failed save must never disturb the user's clipboard.
-        try png.write(to: target, options: .withoutOverwriting)
-        return Result(url: target, copiedToClipboard: copy(png),
-                      openFolderAfterCapture: openFolderAfterCapture)
+    static func saveOutputs(originalPNG: Data, in folder: URL, stem: String,
+                            formats: Set<Format>, openFolderAfterCapture: Bool = false,
+                            encodeJPG: () throws -> Data, encodeTransparent: () async throws -> Data,
+                            copy: (Data) -> Bool) async throws -> Result {
+        guard !formats.isEmpty else { throw ScreenshotImageError.noFormat }
+        guard !originalPNG.isEmpty else { throw ScreenshotImageError.cannotEncode("original PNG") }
+        var urls: [URL] = []
+        var savedFormats: [Format] = []
+        var failures: [String] = []
+        for format in Format.allCases where formats.contains(format) {
+            do {
+                let data: Data
+                switch format {
+                case .png: data = originalPNG
+                case .jpg: data = try encodeJPG()
+                case .transparent: data = try await encodeTransparent()
+                }
+                guard !data.isEmpty else { throw ScreenshotImageError.cannotEncode(format.label) }
+                let target = folder.appendingPathComponent(stem + format.suffix, isDirectory: false)
+                try data.write(to: target, options: .withoutOverwriting)
+                urls.append(target)
+                savedFormats.append(format)
+            } catch {
+                failures.append("\(format.label): \(error.localizedDescription)")
+            }
+        }
+        // No saved output means no clipboard change or Finder opening.
+        guard !urls.isEmpty else { throw ScreenshotImageError.allOutputsFailed(failures) }
+        return Result(urls: urls, formats: savedFormats, failures: failures,
+                      copiedToClipboard: copy(originalPNG), openFolderAfterCapture: openFolderAfterCapture)
     }
 
     static func copyPNG(_ png: Data, to pasteboard: NSPasteboard) -> Bool {
         guard !png.isEmpty else { return false }
         let item = NSPasteboardItem()
-        // Prepare actual image bytes before replacing the previous contents.
         guard item.setData(png, forType: .png) else { return false }
         pasteboard.clearContents()
         return pasteboard.writeObjects([item])

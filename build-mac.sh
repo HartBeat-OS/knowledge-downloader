@@ -49,7 +49,7 @@ echo "=== Test branded library destination ==="
 mv "$STAGE/library-destination-tests" "$ROOT/build/library-destination-tests"
 echo "=== Test screenshot save and clipboard ==="
 /usr/bin/xcrun swiftc -warnings-as-errors -parse-as-library -target arm64-apple-macos13.0 \
-  "$ROOT/ScreenshotOutput.swift" "$ROOT/Tests/ScreenshotOutputTests.swift" \
+  "$ROOT/ScreenshotOutput.swift" "$ROOT/ScreenshotImageCodec.swift" "$ROOT/Tests/ScreenshotOutputTests.swift" \
   -o "$STAGE/screenshot-output-tests"
 "$STAGE/screenshot-output-tests"
 mv "$STAGE/screenshot-output-tests" "$ROOT/build/screenshot-output-tests"
@@ -95,7 +95,7 @@ echo "=== Check compact interface source policy ==="
 /bin/bash "$ROOT/Tests/CompactInterfaceTests.sh"
 echo "=== Compile application (warnings are errors) ==="
 /usr/bin/xcrun swiftc -warnings-as-errors -O -parse-as-library -target arm64-apple-macos13.0 \
-  "$ROOT/main.swift" "$ROOT/LibraryDestination.swift" "$ROOT/VisualKnowledgePolicy.swift" "$ROOT/VisualKnowledgeEngine.swift" "$ROOT/VisualKnowledgeView.swift" "$ROOT/SourceMetadata.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/CreatorLibraryEngine.swift" "$ROOT/CreatorLibraryView.swift" "$ROOT/CompactActionPolicy.swift" "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/ReleaseUpdateView.swift" "$ROOT/SystemAudioCapture.swift" "$ROOT/Capture.swift" "$ROOT/StillCapture.swift" "$ROOT/ScreenshotOutput.swift" "$ROOT/CaptureOptions.swift" "$ROOT/CaptureSource.swift" "$ROOT/RegionEditor.swift" "$ROOT/WhisperModelManager.swift" \
+  "$ROOT/main.swift" "$ROOT/LibraryDestination.swift" "$ROOT/VisualKnowledgePolicy.swift" "$ROOT/VisualKnowledgeEngine.swift" "$ROOT/VisualKnowledgeView.swift" "$ROOT/SourceMetadata.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/CreatorLibraryEngine.swift" "$ROOT/CreatorLibraryView.swift" "$ROOT/CompactActionPolicy.swift" "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/ReleaseUpdateView.swift" "$ROOT/SystemAudioCapture.swift" "$ROOT/Capture.swift" "$ROOT/StillCapture.swift" "$ROOT/ScreenshotOutput.swift" "$ROOT/ScreenshotImageCodec.swift" "$ROOT/CaptureOptions.swift" "$ROOT/CaptureSource.swift" "$ROOT/RegionEditor.swift" "$ROOT/WhisperModelManager.swift" \
   -o "$BUNDLE/Contents/MacOS/HartBeatVideo"
 /usr/bin/plutil -lint "$ROOT/CaptureEntitlements.plist"
 /usr/bin/codesign --force --sign - --entitlements "$ROOT/CaptureEntitlements.plist" "$BUNDLE"
@@ -105,8 +105,8 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC15 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10833 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC16 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10834 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

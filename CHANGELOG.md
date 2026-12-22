@@ -1,3 +1,8 @@
+# v1.8.1 RC16 — development candidate
+
+- Build 10834. Screen Shot offers independently selectable PNG, JPG and AI Background Removal — Transparent PNG; confirmed choices remembered, default PNG only.
+- One capture, matching filenames, local Apple Vision foreground segmentation, transparent PNG with original dimensions. Original PNG copied regardless of selected output; individual failures reported without deleting successful outputs. Preserve optional Finder opening.
+
 # v1.8.1 RC15 — development candidate
 
 - Build 10833. Add native Open destination folder after capture checkbox in the Screen Shot dialog. Initially unchecked, remembers the last confirmed choice, applies to both still-capture modes.

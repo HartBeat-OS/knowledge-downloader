@@ -16,23 +16,50 @@ enum StillCapture {
 
         let alert = NSAlert()
         alert.messageText = "Screen Shot"
-        alert.informativeText = "Capture the entire display containing the pointer when you clicked Screen Shot, or choose and resize a region on any connected display. The PNG is saved in \(LibraryDestination.screenShotsName) and automatically copied to the clipboard. Press ⌘V to paste into a compatible app."
+        let explanation = "Capture the entire display containing the pointer when you clicked Screen Shot, or choose and resize a region on any connected display. Save to \(LibraryDestination.screenShotsName); the original image is copied to the clipboard."
+        alert.informativeText = explanation
+        let formats = ScreenshotOutput.restoredFormats()
+        let pngOption = NSButton(checkboxWithTitle: "PNG — Original Quality", target: nil, action: nil)
+        let jpgOption = NSButton(checkboxWithTitle: "JPG — Compressed Image", target: nil, action: nil)
+        let transparentOption = NSButton(checkboxWithTitle: "AI Background Removal — Transparent PNG", target: nil, action: nil)
         let openFolder = NSButton(checkboxWithTitle: "Open destination folder after capture", target: nil, action: nil)
+        pngOption.state = formats.contains(.png) ? .on : .off
+        jpgOption.state = formats.contains(.jpg) ? .on : .off
+        transparentOption.state = formats.contains(.transparent) ? .on : .off
         openFolder.state = ScreenshotOutput.shouldOpenFolder() ? .on : .off
-        openFolder.sizeToFit()
-        alert.accessoryView = openFolder
+        let options = [pngOption, jpgOption, transparentOption, openFolder]
+        for option in options { option.sizeToFit() }
+        let width = max(340, options.map { $0.frame.width }.max() ?? 340)
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 110))
+        for (index, option) in options.enumerated() {
+            option.frame = NSRect(x: 0, y: CGFloat(110 - (index + 1) * 27), width: width, height: 24)
+            accessory.addSubview(option)
+        }
+        alert.accessoryView = accessory
         alert.addButton(withTitle: "Full Screen")
         alert.addButton(withTitle: "Selected Region")
         alert.addButton(withTitle: "Exit Capture").keyEquivalent = "\u{1b}"
-        let choice = alert.runModal()
-        let mode: CaptureMode
-        if choice == .alertFirstButtonReturn { mode = .fullScreen }
-        else if choice == .alertSecondButtonReturn { mode = .region }
-        else { return nil }
+        var mode = CaptureMode.region
+        var selectedFormats: Set<ScreenshotOutput.Format> = []
+        while true {
+            let choice = alert.runModal()
+            if choice != .alertFirstButtonReturn && choice != .alertSecondButtonReturn { return nil }
+            selectedFormats = []
+            if pngOption.state == .on { selectedFormats.insert(.png) }
+            if jpgOption.state == .on { selectedFormats.insert(.jpg) }
+            if transparentOption.state == .on { selectedFormats.insert(.transparent) }
+            guard !selectedFormats.isEmpty else {
+                alert.informativeText = explanation + "\n\nSelect at least one image format."
+                continue
+            }
+            mode = choice == .alertFirstButtonReturn ? .fullScreen : .region
+            break
+        }
 
-        // Commit the checkbox preference only when a capture mode is chosen.
+        // Commit preferences only after choosing a valid capture mode.
         let openFolderAfterCapture = openFolder.state == .on
         ScreenshotOutput.rememberOpenFolder(openFolderAfterCapture)
+        ScreenshotOutput.rememberFormats(selectedFormats)
 
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
             throw CaptureProblem("Allow Screen & System Audio Recording in System Settings, reopen HartBeat OS Knowledge Harvester if requested, and click Screen Shot again.")
@@ -106,16 +133,22 @@ enum StillCapture {
         guard image.width == geometry.width, image.height == geometry.height else {
             throw CaptureProblem("The screenshot dimensions did not match the selected area. Nothing saved.")
         }
-        guard let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]),
-              !png.isEmpty else { throw CaptureProblem("Could not encode the screenshot as PNG.") }
+        let png = try ScreenshotImageCodec.encode(image)
         let folder = try LibraryDestination.screenShotsFolder(path: destination)
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss-SSS"
-        let filename = "Screenshot_" + formatter.string(from: Date()) + "_" + UUID().uuidString + ".png"
-        let target = folder.appendingPathComponent(filename, isDirectory: false)
-        return try ScreenshotOutput.savePNG(png, to: target, openFolderAfterCapture: openFolderAfterCapture) { imageData in
+        let stem = "Screenshot_" + formatter.string(from: Date()) + "_" + UUID().uuidString
+        return try await ScreenshotOutput.saveOutputs(originalPNG: png, in: folder, stem: stem,
+                                                      formats: selectedFormats, openFolderAfterCapture: openFolderAfterCapture,
+                                                      encodeJPG: { try ScreenshotImageCodec.encode(image, jpeg: true) },
+                                                      encodeTransparent: {
+            // Pass only owned PNG data across the task boundary; Vision is optional and on-device.
+            try await Task.detached(priority: .userInitiated) {
+                try ScreenshotImageCodec.removeBackground(fromPNG: png)
+            }.value
+        }, copy: { imageData in
             ScreenshotOutput.copyPNG(imageData, to: .general)
-        }
+        })
     }
 }

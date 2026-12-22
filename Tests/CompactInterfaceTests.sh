@@ -60,14 +60,24 @@ echo 'Screen Shots destination wiring checks passed.'
 grep -Fq 'case .screenshot: return "Screen Shot"' main.swift
 grep -Fq 'case .screenshot: model.captureStillImage()' main.swift
 grep -Fq 'case .cancel: return nil' StillCapture.swift
-grep -Fq 'ScreenshotOutput.savePNG(png, to: target, openFolderAfterCapture: openFolderAfterCapture)' StillCapture.swift
+grep -Fq 'ScreenshotOutput.saveOutputs(originalPNG: png, in: folder, stem: stem' StillCapture.swift
 grep -Fq 'ScreenshotOutput.copyPNG(imageData, to: .general)' StillCapture.swift
 grep -Fq 'saved.copiedToClipboard' main.swift
 echo 'Screen Shot action and clipboard wiring checks passed.'
 # Native screenshot checkbox, preference and successful-result-only Finder wiring.
 grep -Fq 'NSButton(checkboxWithTitle: "Open destination folder after capture"' StillCapture.swift
 grep -Fq 'openFolder.state = ScreenshotOutput.shouldOpenFolder() ? .on : .off' StillCapture.swift
-grep -Fq 'alert.accessoryView = openFolder' StillCapture.swift
+grep -Fq 'alert.accessoryView = accessory' StillCapture.swift
 grep -Fq 'ScreenshotOutput.rememberOpenFolder(openFolderAfterCapture)' StillCapture.swift
 grep -Fq 'saved.openDestinationIfRequested(using: { NSWorkspace.shared.open($0) })' main.swift
 echo 'Screenshot folder checkbox and Finder wiring checks passed.'
+grep -Fq 'NSButton(checkboxWithTitle: "PNG — Original Quality"' StillCapture.swift
+grep -Fq 'NSButton(checkboxWithTitle: "JPG — Compressed Image"' StillCapture.swift
+grep -Fq 'NSButton(checkboxWithTitle: "AI Background Removal — Transparent PNG"' StillCapture.swift
+grep -Fq 'guard !selectedFormats.isEmpty' StillCapture.swift
+grep -Fq 'ScreenshotOutput.rememberFormats(selectedFormats)' StillCapture.swift
+test "$(grep -c 'SCScreenshotManager.captureImage' StillCapture.swift)" = 1
+grep -Fq 'VNGenerateForegroundInstanceMaskRequest()' ScreenshotImageCodec.swift
+grep -Fq 'croppedToInstancesExtent: false' ScreenshotImageCodec.swift
+grep -Fq 'copy(originalPNG)' ScreenshotOutput.swift
+echo 'Screenshot output-format and local Vision wiring checks passed.'
