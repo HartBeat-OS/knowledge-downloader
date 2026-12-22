@@ -10,6 +10,8 @@ enum ScreenshotImageError: LocalizedError {
     case cannotEncode(String)
     case noForeground
     case invalidMask
+    case unsupportedGraphicsBackground
+    case imageTooLarge
     case allOutputsFailed([String])
 
     var errorDescription: String? {
@@ -18,6 +20,8 @@ enum ScreenshotImageError: LocalizedError {
         case .cannotEncode(let format): return "Could not encode the \(format) image."
         case .noForeground: return "No distinct foreground was detected."
         case .invalidMask: return "Background removal did not produce a useful transparent image."
+        case .unsupportedGraphicsBackground: return "Graphics mode needs a distinct subject on a nearly uniform background. Try Photos, People & Objects or select a tighter region."
+        case .imageTooLarge: return "Background removal supports up to 24 million pixels. Select a smaller region; ordinary PNG/JPG capture is unaffected."
         case .allOutputsFailed(let failures): return "No image saved. " + failures.joined(separator: " ")
         }
     }
@@ -76,14 +80,64 @@ enum ScreenshotImageCodec {
         return try encode(image)
     }
 
-    /// Use the operating system's on-device Vision foreground segmentation.
-    /// Preserve the full original canvas; never crop to an inferred subject.
+    // Convert both original and Vision result to the same sRGB bitmap layout.
+    private static func rgba(_ image: CGImage) throws -> [UInt8] {
+        guard BackgroundMatting.validSize(width: image.width, height: image.height),
+              let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else {
+            throw ScreenshotImageError.imageTooLarge
+        }
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let rendered = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: image.width, height: image.height,
+                                          bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                          space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue |
+                                            CGBitmapInfo.byteOrder32Big.rawValue) else { return false }
+            context.setBlendMode(.copy)
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        guard rendered else { throw ScreenshotImageError.invalidMask }
+        return bytes
+    }
+
+    private static func image(from bytes: [UInt8], width: Int, height: Int) throws -> CGImage {
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData),
+              let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                                  bytesPerRow: width * 4, space: colorSpace,
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue |
+                                                           CGBitmapInfo.byteOrder32Big.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else {
+            throw ScreenshotImageError.invalidMask
+        }
+        return image
+    }
+
+    /// Local, full-canvas processing. Graphics uses perimeter-connected
+    /// background removal; photos use Apple's foreground model and local matting.
+    /// Automatic tries graphics only with conservative palette/border evidence.
     @available(macOS 14.0, *)
-    static func removeBackground(fromPNG png: Data) throws -> Data {
+    static func removeBackground(fromPNG png: Data, mode: BackgroundRemovalMode = .automatic) throws -> Data {
         guard let source = CGImageSourceCreateWithData(png as CFData, nil),
               let original = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             throw ScreenshotImageError.cannotEncode("source PNG")
         }
+        let width = original.width, height = original.height
+        guard BackgroundMatting.validSize(width: width, height: height) else {
+            throw ScreenshotImageError.imageTooLarge
+        }
+        let pixels = try rgba(original)
+        if mode != .photos,
+           let background = BackgroundMatting.flatBackground(pixels, width: width, height: height,
+                                                             requireGraphicPalette: mode == .automatic),
+           let cutout = BackgroundMatting.graphics(pixels, width: width, height: height, background: background),
+           let encoded = try? encodeTransparent(image(from: cutout, width: width, height: height),
+                                                width: width, height: height) {
+            return encoded
+        }
+        if mode == .graphics { throw ScreenshotImageError.unsupportedGraphicsBackground }
+
+        // Vision is supplied by macOS; no external model or API is used.
         let handler = VNImageRequestHandler(cgImage: original, options: [:])
         let request = VNGenerateForegroundInstanceMaskRequest()
         try handler.perform([request])
@@ -94,10 +148,13 @@ enum ScreenshotImageCodec {
                                                          from: handler, croppedToInstancesExtent: false)
         let masked = CIImage(cvPixelBuffer: buffer)
         guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-              let image = CIContext().createCGImage(masked, from: masked.extent, format: .RGBA8,
-                                                    colorSpace: colorSpace) else {
+              let visionImage = CIContext().createCGImage(masked, from: masked.extent, format: .RGBA8,
+                                                          colorSpace: colorSpace),
+              visionImage.width == width, visionImage.height == height,
+              hasUsableTransparency(visionImage) else { throw ScreenshotImageError.invalidMask }
+        guard let refined = BackgroundMatting.photos(pixels, masked: try rgba(visionImage), width: width, height: height) else {
             throw ScreenshotImageError.invalidMask
         }
-        return try encodeTransparent(image, width: original.width, height: original.height)
+        return try encodeTransparent(image(from: refined, width: width, height: height), width: width, height: height)
     }
 }

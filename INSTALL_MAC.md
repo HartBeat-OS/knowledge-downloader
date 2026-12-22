@@ -1,6 +1,6 @@
 # HartBeat OS Knowledge Harvester — macOS setup and installation
 
-Version-matched setup for v1.8.1 RC17 (build 10835), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
+Version-matched setup for v1.8.1 RC18 (build 10836), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
 
 ## Requirements
 
@@ -29,17 +29,17 @@ Omit packages that you have not installed or do not use. Platform changes can br
 ## Build and install from the source release
 
 1. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
-2. Open Terminal and create a fresh checkout from the official public RC17 branch:
+2. Open Terminal and create a fresh checkout from the official public RC18 branch:
 
 ```bash
 mkdir -p "$HOME/Developer/HartBeatOS" && \
-RC17_DIR=$(mktemp -d "$HOME/Developer/HartBeatOS/HartBeatOS-KnowledgeHarvester-v1.8.1-RC17.XXXXXX") && \
-git clone --branch 1.8.1-RC17 --single-branch \
-  https://github.com/HartBeat-OS/knowledge-harvester.git "$RC17_DIR" && \
-cd "$RC17_DIR" && git rev-parse HEAD
+RC18_DIR=$(mktemp -d "$HOME/Developer/HartBeatOS/HartBeatOS-KnowledgeHarvester-v1.8.1-RC18.XXXXXX") && \
+git clone --branch 1.8.1-RC18 --single-branch \
+  https://github.com/HartBeat-OS/knowledge-harvester.git "$RC18_DIR" && \
+cd "$RC18_DIR" && git rev-parse HEAD
 ```
 
-3. Verify the displayed commit against the exact SHA in the RC17 handoff on [draft PR #2](https://github.com/HartBeat-OS/knowledge-harvester/pull/2). Review the scripts, then run:
+3. Verify the displayed commit against the exact SHA in the RC18 handoff on [draft PR #2](https://github.com/HartBeat-OS/knowledge-harvester/pull/2). Review the scripts, then run:
 
 ```bash
 bash build-mac.sh && bash install-mac.sh --install
@@ -59,7 +59,7 @@ APP="/Applications/HartBeat OS Knowledge Harvester.app"
 open "$APP"
 ```
 
-Expected: version 1.8.1, build 10835, RC17, under the new Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
+Expected: version 1.8.1, build 10836, RC18, under the new Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
 ## macOS recording permissions
 

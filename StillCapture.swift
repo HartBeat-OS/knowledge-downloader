@@ -2,6 +2,16 @@ import AppKit
 import CoreGraphics
 import ScreenCaptureKit
 
+/// AppKit target retained for the life of the modal dialog.
+@MainActor
+private final class BackgroundRemovalControls: NSObject {
+    let popup: NSPopUpButton
+    init(popup: NSPopUpButton) { self.popup = popup }
+    @objc func changed(_ sender: NSButton) {
+        popup.isEnabled = sender.state == .on
+    }
+}
+
 /// A deliberate still image of one display or a selected region of one display.
 /// Never opens a microphone or starts a recording. Copies the saved PNG to the clipboard.
 @available(macOS 15.0, *)
@@ -21,7 +31,7 @@ enum StillCapture {
         let formats = ScreenshotOutput.restoredFormats()
         let pngOption = NSButton(checkboxWithTitle: "PNG — Original Quality", target: nil, action: nil)
         let jpgOption = NSButton(checkboxWithTitle: "JPG — Compressed Image", target: nil, action: nil)
-        let transparentOption = NSButton(checkboxWithTitle: "AI Background Removal — Transparent PNG", target: nil, action: nil)
+        let transparentOption = NSButton(checkboxWithTitle: "Intelligent Background Removal — Transparent PNG", target: nil, action: nil)
         let openFolder = NSButton(checkboxWithTitle: "Open destination folder after capture", target: nil, action: nil)
         pngOption.state = formats.contains(.png) ? .on : .off
         jpgOption.state = formats.contains(.jpg) ? .on : .off
@@ -29,12 +39,23 @@ enum StillCapture {
         openFolder.state = ScreenshotOutput.shouldOpenFolder() ? .on : .off
         let options = [pngOption, jpgOption, transparentOption, openFolder]
         for option in options { option.sizeToFit() }
-        let width = max(340, options.map { $0.frame.width }.max() ?? 340)
-        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 110))
-        for (index, option) in options.enumerated() {
-            option.frame = NSRect(x: 0, y: CGFloat(110 - (index + 1) * 27), width: width, height: 24)
+        let width = max(360, options.map { $0.frame.width }.max() ?? 360)
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 151))
+        let processingMode = NSPopUpButton(frame: NSRect(x: 22, y: 38, width: width - 22, height: 28), pullsDown: false)
+        processingMode.addItems(withTitles: BackgroundRemovalMode.allCases.map(\.title))
+        processingMode.selectItem(at: BackgroundRemovalMode.allCases.firstIndex(of: .restored()) ?? 0)
+        processingMode.setAccessibilityLabel("Background removal processing mode")
+        processingMode.toolTip = "Automatic detects flat graphics; Photos uses local Vision. No images leave your Mac."
+        let controls = BackgroundRemovalControls(popup: processingMode)
+        transparentOption.target = controls
+        transparentOption.action = #selector(BackgroundRemovalControls.changed(_:))
+        controls.changed(transparentOption)
+        defer { withExtendedLifetime(controls) {} }
+        for (option, y) in zip(options, [126, 99, 72, 4]) {
+            option.frame = NSRect(x: 0, y: CGFloat(y), width: width, height: 24)
             accessory.addSubview(option)
         }
+        accessory.addSubview(processingMode)
         alert.accessoryView = accessory
         alert.addButton(withTitle: "Full Screen")
         alert.addButton(withTitle: "Selected Region")
@@ -60,6 +81,10 @@ enum StillCapture {
         let openFolderAfterCapture = openFolder.state == .on
         ScreenshotOutput.rememberOpenFolder(openFolderAfterCapture)
         ScreenshotOutput.rememberFormats(selectedFormats)
+        let modeIndex = processingMode.indexOfSelectedItem
+        let modes = BackgroundRemovalMode.allCases
+        let backgroundMode = modes.indices.contains(modeIndex) ? modes[modeIndex] : .automatic
+        if selectedFormats.contains(.transparent) { backgroundMode.remember() }
 
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
             throw CaptureProblem("Allow Screen & System Audio Recording in System Settings, reopen HartBeat OS Knowledge Harvester if requested, and click Screen Shot again.")
@@ -145,7 +170,7 @@ enum StillCapture {
                                                       encodeTransparent: {
             // Pass only owned PNG data across the task boundary; Vision is optional and on-device.
             try await Task.detached(priority: .userInitiated) {
-                try ScreenshotImageCodec.removeBackground(fromPNG: png)
+                try ScreenshotImageCodec.removeBackground(fromPNG: png, mode: backgroundMode)
             }.value
         }, copy: { imageData in
             ScreenshotOutput.copyPNG(imageData, to: .general)

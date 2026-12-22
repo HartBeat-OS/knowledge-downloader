@@ -172,7 +172,7 @@ struct IllustratedGuidePanel: View {
                 GuideTile(icon: "record.circle", title: "Screen recording", detail: "Region, display or window → video, audio and transcript.", tint: .red)
                 GuideTile(icon: "doc.text", title: "Local media", detail: "Existing audio/video → Markdown transcript.", tint: .blue)
                 GuideTile(icon: "waveform", title: "System audio", detail: "Supported playback → audio, optional speech transcript.", tint: .orange)
-                GuideTile(icon: "camera", title: "Screen Shot", detail: "Full screen or region → PNG, JPG and/or transparent PNG; original on clipboard.", tint: .pink)
+                GuideTile(icon: "camera", title: "Screen Shot", detail: "Full screen or region → PNG, JPG and/or transparent PNG (Auto, Graphics or Photos); original on clipboard.", tint: .pink)
                 GuideTile(icon: "books.vertical", title: "Creator Library", detail: "Batch Mode → YouTube/TikTok libraries or local folder transcription.", tint: .green)
             }
             GuideArrow()

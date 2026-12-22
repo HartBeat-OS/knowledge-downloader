@@ -1,3 +1,9 @@
+# v1.8.1 RC18 — development candidate
+
+- Build 10836. Three local screenshot background removal modes: Automatic (conservative flat graphics detection, otherwise Vision), Logos, Graphics & Illustrations (perimeter-connected removal and narrow edge de-matting), Photos, People & Objects (Vision plus bounded original-pixel alpha and color refinement).
+- Remembers mode on confirmation; choices disabled when removal is unchecked. Original capture dimensions, selected formats, filename stem, clipboard, Finder, failure reporting and prior settings preserved. No extra dependencies, model download or service fee. 24 MP background-removal limit; no silent resizing. Native synthetic regression fixtures and acceptance plan.
+- Quality is heuristic; enclosed genuine holes, crowded scenes and fine low-contrast details may require manual editing. Actual image quality and M1 performance remain pending.
+
 # v1.8.1 RC17 — development candidate
 
 - Build 10835. Replace the wrapped Instructions folder code block with five native illustrations, full-width expandable folder examples, current configured library path, file-purpose guide, and in-sheet jump navigation. Clarify single vs batch paths and visual ZIP contents. No changes to capture, storage or processing.

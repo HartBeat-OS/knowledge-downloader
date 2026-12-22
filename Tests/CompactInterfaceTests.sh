@@ -73,11 +73,19 @@ grep -Fq 'saved.openDestinationIfRequested(using: { NSWorkspace.shared.open($0) 
 echo 'Screenshot folder checkbox and Finder wiring checks passed.'
 grep -Fq 'NSButton(checkboxWithTitle: "PNG — Original Quality"' StillCapture.swift
 grep -Fq 'NSButton(checkboxWithTitle: "JPG — Compressed Image"' StillCapture.swift
-grep -Fq 'NSButton(checkboxWithTitle: "AI Background Removal — Transparent PNG"' StillCapture.swift
+grep -Fq 'NSButton(checkboxWithTitle: "Intelligent Background Removal — Transparent PNG"' StillCapture.swift
 grep -Fq 'guard !selectedFormats.isEmpty' StillCapture.swift
 grep -Fq 'ScreenshotOutput.rememberFormats(selectedFormats)' StillCapture.swift
 test "$(grep -c 'SCScreenshotManager.captureImage' StillCapture.swift)" = 1
 grep -Fq 'VNGenerateForegroundInstanceMaskRequest()' ScreenshotImageCodec.swift
 grep -Fq 'croppedToInstancesExtent: false' ScreenshotImageCodec.swift
 grep -Fq 'copy(originalPNG)' ScreenshotOutput.swift
-echo 'Screenshot output-format and local Vision wiring checks passed.'
+grep -Fq 'BackgroundRemovalMode.allCases.map' StillCapture.swift
+grep -Fq 'popup.isEnabled = sender.state == .on' StillCapture.swift
+grep -Fq 'if selectedFormats.contains(.transparent) { backgroundMode.remember() }' StillCapture.swift
+grep -Fq 'removeBackground(fromPNG: png, mode: backgroundMode)' StillCapture.swift
+grep -Fq 'BackgroundMatting.graphics(' ScreenshotImageCodec.swift
+grep -Fq 'BackgroundMatting.photos(' ScreenshotImageCodec.swift
+grep -Fq 'requireGraphicPalette: mode == .automatic' ScreenshotImageCodec.swift
+grep -Fq '"$ROOT/Tests/BackgroundRemovalTests.swift"' build-mac.sh
+echo 'Screenshot output-format and local intelligent background-mode wiring checks passed.' 
