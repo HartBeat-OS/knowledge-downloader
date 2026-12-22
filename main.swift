@@ -1,17 +1,123 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Video Downloader v1.7.4
+// HartBeat OS Knowledge Downloader v1.8.0
 // Version visible in application window for reproducible testing.
-private let hartBeatVideoVersion = "1.7.4"
+private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
+
+
+private extension FileManager {
+    func replaceOrMoveValidated(_ source: String, to destination: String) throws {
+        let old = destination + ".previous-" + UUID().uuidString
+        let existed = fileExists(atPath: destination)
+        if existed { try moveItem(atPath: destination, toPath: old) }
+        do {
+            try moveItem(atPath: source, toPath: destination)
+            if existed { try? removeItem(atPath: old) }
+        } catch {
+            if existed { try? moveItem(atPath: old, toPath: destination) }
+            throw error
+        }
+    }
+}
 
 @MainActor
 final class VideoModel: ObservableObject {
-    @Published var platform = "Instagram"
-    @Published var url = ""
+    @Published var platform = "Screen Capture"
+    @Published var url = "" {
+        didSet {
+            if url != oldValue {
+                let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let parsed = URL(string: link), parsed.scheme?.lowercased() == "https",
+                   let host = parsed.host, let detected = Self.detectedPlatform(for: host.lowercased()) {
+                    platform = detected
+                } else {
+                    platform = "Screen Capture"
+                }
+            }
+        }
+    }
     @Published var folder: String
     @Published var busy = false
     @Published var status = "Ready to download"
+    @Published var showCaptureFallback = false
+    @Published var showWhisperManager = false
+    var initialModelCheck = false
+    @Published var isCapturing = false
+    private var captureCoordinator: AnyObject?
+    @Published var isCapturingSystemAudio = false
+    private var systemAudioCoordinator: AnyObject?
+    @Published var whisperReadiness = VideoModel.transcriptionReadiness()
+
+    func refreshWhisper() { whisperReadiness = Self.transcriptionReadiness() }
+
+    func chooseWhisperModel() {
+        guard !busy else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = URL(fileURLWithPath: NSHomeDirectory() + "/.local/share/whisper.cpp/models")
+        panel.prompt = "Use Model"
+        if panel.runModal() == .OK, let selected = panel.url {
+            guard Self.validModel(selected.path) else { status = "Choose a readable Whisper .bin model file."; return }
+            UserDefaults.standard.set(selected.path, forKey: "whisperModelPath")
+            refreshWhisper()
+        }
+    }
+
+    func resetWhisperModel() {
+        guard !busy else { return }
+        UserDefaults.standard.removeObject(forKey: "whisperModelPath")
+        refreshWhisper()
+    }
+
+    func transcriptOnly() {
+        guard !busy else { return }
+        refreshWhisper()
+        guard Self.localWhisperModel() != nil else { status = "Install a Whisper model with Whisper Transcription Model Manager."; showWhisperManager = true; return }
+        let picker = NSOpenPanel()
+        picker.canChooseFiles = true
+        picker.canChooseDirectories = false
+        picker.allowsMultipleSelection = false
+        picker.directoryURL = URL(fileURLWithPath: folder)
+        picker.prompt = "Transcribe Media"
+        guard picker.runModal() == .OK, let media = picker.url else { return }
+        let parent = media.deletingLastPathComponent()
+        let save = NSSavePanel()
+        save.directoryURL = parent
+        let canonical = parent.appendingPathComponent("transcript.md")
+        save.nameFieldStringValue = FileManager.default.fileExists(atPath: canonical.path) ? "transcript-local.md" : "transcript.md"
+        save.prompt = "Save Transcript"
+        guard save.runModal() == .OK, let target = save.url, target.pathExtension.lowercased() == "md" else {
+            status = "Choose a Markdown (.md) output file."; return
+        }
+        guard target.standardizedFileURL != media.standardizedFileURL else { status = "Output cannot replace input media."; return }
+        busy = true
+        status = "Transcribing existing media locally (no video download)..."
+        Task.detached {
+            do {
+                let fm = FileManager.default
+                guard let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"].first(where: { fm.isExecutableFile(atPath: $0) }) else {
+                    throw NSError(domain: "HartBeatDownloader", code: 2, userInfo: [NSLocalizedDescriptionKey: "FFmpeg missing."])
+                }
+                let transcript = try Self.localTranscription(audioPath: media.path, outputFolder: parent.path, ffmpeg: ffmpeg)
+                let title = media.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "\n", with: " ")
+                let markdown = "# " + title + "\n\nTranscript source: Local whisper.cpp speech recognition of selected file. Machine-generated; not independently verified.\n\n## Transcript\n\n" + transcript + "\n"
+                try markdown.write(to: target, atomically: true, encoding: .utf8)
+                await MainActor.run {
+                    self.busy = false
+                    self.status = "Local transcript saved: " + target.lastPathComponent
+                    NSWorkspace.shared.activateFileViewerSelecting([target])
+                }
+            } catch {
+                await MainActor.run {
+                    self.busy = false
+                    self.status = "Local transcript failed: " + String(error.localizedDescription.suffix(500))
+                }
+            }
+        }
+    }
 
     init() {
         folder = UserDefaults.standard.string(
@@ -50,36 +156,296 @@ final class VideoModel: ObservableObject {
 
     // Only trust supported HTTPS hostnames, not URL text or lookalike domains.
     nonisolated static func detectedPlatform(for host: String) -> String? {
-        let domains: [(String, [String])] = [
-            ("YouTube", ["youtube.com", "youtu.be"]),
-            ("Instagram", ["instagram.com"]),
-            ("TikTok", ["tiktok.com"])
-        ]
-        for (name, hosts) in domains {
-            if hosts.contains(where: { host == $0 || host.hasSuffix("." + $0) }) {
-                return name
+        CaptureSource.detectedPlatform(for: host)
+    }
+
+    func beginScreenCapture() {
+        guard !busy else { return }
+        guard #available(macOS 15.0, *) else {
+            status = "Screen Capture requires macOS 15 or later. Direct downloads remain available."
+            return
+        }
+        // Screen pixels do not identify a website. Confirm provenance before
+        // recording and never infer a platform from the former default radio.
+        let suppliedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        let alert = NSAlert()
+        alert.messageText = "Screen Capture"
+        alert.informativeText = "Name the recording to create its folder. Choose or type any source, or leave it blank to identify the source from the optional URL. Only record material you are authorized to record. Other apps' system audio and visible content may be included. Mute unrelated sound and notifications. Microphone is off unless enabled."
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 150))
+        let titleLabel = NSTextField(labelWithString: "Recording name (folder name)")
+        titleLabel.frame = NSRect(x: 0, y: 130, width: 400, height: 18)
+        let input = NSTextField(string: "")
+        input.placeholderString = "e.g. Building Your First AI Agent"
+        input.frame = NSRect(x: 0, y: 101, width: 400, height: 24)
+        let sourceLabel = NSTextField(labelWithString: "Source (choose or type any name)")
+        sourceLabel.frame = NSRect(x: 0, y: 79, width: 400, height: 18)
+        let sourcePicker = NSComboBox(frame: NSRect(x: 0, y: 50, width: 400, height: 25))
+        sourcePicker.isEditable = true
+        sourcePicker.completes = false
+        sourcePicker.numberOfVisibleItems = 10
+        sourcePicker.addItems(withObjectValues: CaptureSource.suggestions)
+        sourcePicker.placeholderString = "e.g. Google Webinar, Website, or leave blank"
+        sourcePicker.stringValue = ""
+        let linkLabel = NSTextField(labelWithString: "Source URL (optional)")
+        linkLabel.frame = NSRect(x: 0, y: 28, width: 400, height: 18)
+        let linkField = NSTextField(string: suppliedURL)
+        linkField.placeholderString = "https://..."
+        linkField.frame = NSRect(x: 0, y: 0, width: 400, height: 24)
+        let controls: [NSView] = [titleLabel, input, sourceLabel, sourcePicker, linkLabel, linkField]
+        for view in controls { accessory.addSubview(view) }
+        alert.accessoryView = accessory
+        alert.addButton(withTitle: "Choose Capture Mode")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let cleanURL = linkField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parsed = URL(string: cleanURL)
+        guard CaptureSource.validReference(cleanURL) else {
+            status = "Enter a complete HTTP or HTTPS source URL without embedded credentials, or leave it blank."
+            return
+        }
+        var chosen = sourcePicker.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard CaptureSource.validLabel(chosen) else {
+            status = "Use a single-line source name of up to 160 characters."
+            return
+        }
+        let detected = (parsed?.host).flatMap { Self.detectedPlatform(for: $0.lowercased()) }
+        if let detected, let selected = CaptureSource.knownPlatform(named: chosen), selected != detected {
+            let confirmation = NSAlert()
+            confirmation.messageText = "Confirm recording source"
+            confirmation.informativeText = "The URL belongs to " + detected + ", but you entered " + selected + ". Use the detected source or cancel to correct the source."
+            confirmation.addButton(withTitle: "Use " + detected)
+            confirmation.addButton(withTitle: "Cancel")
+            guard confirmation.runModal() == .alertFirstButtonReturn else {
+                status = "Screen capture cancelled. Correct the source and try again."
+                return
+            }
+            chosen = detected
+        }
+        let source = CaptureSource.resolve(label: chosen, reference: cleanURL)
+        let typedTitle = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typedTitle.isEmpty else {
+            status = "Enter a recording name to create its folder, then try Screen Capture again."
+            return
+        }
+        let recordingTitle = typedTitle
+        // Keep the main form synchronized with the confirmed recording source.
+        url = cleanURL
+        platform = source.platform
+        busy = true
+        status = "Choose Selected Region, Full Screen or Window; cursor and microphone are optional."
+        let coordinator = CaptureCoordinator(destination: folder, source: source,
+                                             sourceURL: cleanURL, title: recordingTitle,
+            update: { [weak self] message, recording in
+                self?.status = message
+                self?.isCapturing = recording
+            },
+            complete: { [weak self] result, partial in
+                guard let self else { return }
+                self.captureCoordinator = nil
+                self.isCapturing = false
+                switch result {
+                case .success(nil):
+                    self.busy = false
+                    self.status = "Exited Screen Capture. Nothing recorded."
+                case .failure(let error):
+                    self.busy = false
+                    self.status = "Screen capture failed: " + error.localizedDescription
+                    if let partial { NSWorkspace.shared.open(partial.folder) }
+                case .success(.some(let job)):
+                    self.status = "Validating video, extracting audio and transcribing locally…"
+                    Task.detached {
+                        do {
+                            let transcribed = try job.process()
+                            await MainActor.run {
+                                self.busy = false
+                                self.status = transcribed ? "Screen recording, audio and transcript saved." :
+                                    "Screen recording saved; transcript not created. See status files or use Local Media — Generate Transcript Only."
+                                NSWorkspace.shared.open(job.folder)
+                            }
+                        } catch {
+                            try? job.writeStatus("PROCESSING_FAILED\n" + error.localizedDescription + "\nRecording retained.", file: "media-status.txt")
+                            await MainActor.run {
+                                self.busy = false
+                                self.status = "Capture processing failed. Recording retained: " + error.localizedDescription
+                                NSWorkspace.shared.open(job.folder)
+                            }
+                        }
+                    }
+                }
+            })
+        captureCoordinator = coordinator
+        coordinator.select()
+    }
+
+    func beginSystemAudioCapture() {
+        guard !busy else { return }
+        guard #available(macOS 14.2, *) else {
+            status = "System Audio Capture requires macOS 14.2 or later."
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = "System Audio Capture"
+        alert.informativeText = "Record sound playing on your Mac, from any supported app or source. No screen video or microphone is recorded. Other apps and notifications may be included. Only record audio you are authorized to record."
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 132))
+        let titleLabel = NSTextField(labelWithString: "Recording name (folder name)")
+        titleLabel.frame = NSRect(x: 0, y: 110, width: 400, height: 18)
+        let title = NSTextField(string: "")
+        title.placeholderString = "e.g. AI Research Podcast"
+        title.frame = NSRect(x: 0, y: 82, width: 400, height: 24)
+        let sourceLabel = NSTextField(labelWithString: "Source (optional)")
+        sourceLabel.frame = NSRect(x: 0, y: 60, width: 400, height: 18)
+        let source = NSTextField(string: "")
+        source.placeholderString = "e.g. Podcast, Internet Radio, Music, Game, Other"
+        source.frame = NSRect(x: 0, y: 32, width: 400, height: 24)
+        let transcribe = NSButton(checkboxWithTitle: "Generate transcript (speech)", target: nil, action: nil)
+        transcribe.state = .on
+        transcribe.frame = NSRect(x: 0, y: 0, width: 400, height: 22)
+        for view in [titleLabel, title, sourceLabel, source, transcribe] as [NSView] {
+            accessory.addSubview(view)
+        }
+        alert.accessoryView = accessory
+        alert.addButton(withTitle: "Start Recording")
+        alert.addButton(withTitle: "Exit Capture").keyEquivalent = "\u{1b}"
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let recordingName = title.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sourceName = source.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !recordingName.isEmpty, CaptureSource.validLabel(sourceName) else {
+            status = "Enter a recording name and a single-line source name (optional)."
+            return
+        }
+        let attributed = CaptureSource(name: sourceName.isEmpty ? "Unspecified" : sourceName,
+                                       platform: "System Audio",
+                                       attribution: sourceName.isEmpty ? "unspecified" : "user_entered")
+        do {
+            let capture = try CaptureJob.make(destination: folder, source: attributed, sourceURL: "",
+                                              title: recordingName, microphoneRequested: false, audioOnly: true)
+            let job = SystemAudioJob(capture: capture, transcribe: transcribe.state == .on)
+            let metadata: [String: Any] = [
+                "method": "system-audio-capture", "capture_id": capture.captureID.uuidString,
+                "recording_title": capture.title, "source_name": attributed.name,
+                "platform": attributed.platform, "source_attribution": attributed.attribution,
+                "source_url": "", "microphone_enabled": false, "screen_video_enabled": false,
+                "transcript_requested": job.transcribe,
+                "requested_at": ISO8601DateFormatter().string(from: Date())
+            ]
+            try JSONSerialization.data(withJSONObject: metadata, options: [.prettyPrinted, .sortedKeys])
+                .write(to: capture.folder.appendingPathComponent("capture-metadata.json"), options: .atomic)
+            busy = true
+            status = "Starting system audio capture. Approve macOS permission if requested."
+            let coordinator = SystemAudioCoordinator(job: job, update: { [weak self] message, active in
+                self?.status = message
+                self?.isCapturingSystemAudio = active
+            }, complete: { [weak self] result in
+                guard let self else { return }
+                self.systemAudioCoordinator = nil
+                self.isCapturingSystemAudio = false
+                switch result {
+                case .failure(let error):
+                    try? capture.writeStatus("AUDIO_CAPTURE_FAILED\n" + error.localizedDescription + "\nAny original retained.", file: "media-status.txt")
+                    self.busy = false
+                    self.status = "Audio capture failed: " + error.localizedDescription
+                    NSWorkspace.shared.open(capture.folder)
+                case .success(let finished):
+                    self.status = "Validating audio and processing locally…"
+                    Task.detached {
+                        do {
+                            let message = try finished.process()
+                            await MainActor.run {
+                                self.busy = false
+                                self.status = message
+                                NSWorkspace.shared.open(finished.folder)
+                            }
+                        } catch {
+                            try? capture.writeStatus("AUDIO_PROCESSING_FAILED\n" + error.localizedDescription + "\nOriginal retained.", file: "media-status.txt")
+                            await MainActor.run {
+                                self.busy = false
+                                self.status = "Audio processing failed; original retained. " + error.localizedDescription
+                                NSWorkspace.shared.open(finished.folder)
+                            }
+                        }
+                    }
+                }
+            })
+            systemAudioCoordinator = coordinator
+            coordinator.start()
+        } catch {
+            status = "Cannot prepare audio capture: " + error.localizedDescription
+        }
+    }
+
+    func stopSystemAudioCapture() {
+        if #available(macOS 14.2, *) {
+            (systemAudioCoordinator as? SystemAudioCoordinator)?.stop()
+        }
+    }
+
+    func captureStillImage() {
+        guard !busy else { return }
+        guard #available(macOS 15.0, *) else {
+            status = "Screenshot — Image Only requires macOS 15 or later."
+            return
+        }
+        busy = true
+        status = "Choose Full Screen or Selected Region…"
+        let destination = folder
+        Task {
+            defer { busy = false }
+            do {
+                if let saved = try await StillCapture.capture(destination: destination) {
+                    status = "Image saved in ScreenCaptures: " + saved.lastPathComponent
+                } else {
+                    status = "Exited Screenshot. Nothing saved."
+                }
+            } catch {
+                status = "Image capture failed: " + error.localizedDescription
             }
         }
-        return nil
+    }
+
+    func stopScreenCapture() {
+        if #available(macOS 15.0, *) {
+            (captureCoordinator as? CaptureCoordinator)?.stop()
+        }
     }
 
     func download() {
+        guard !busy else { return }
+        refreshWhisper()
         let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let parsed = URL(string: link),
-              parsed.scheme == "https",
+              parsed.scheme == "https", parsed.user == nil, parsed.password == nil,
               let host = parsed.host?.lowercased() else {
             status = "Please enter a complete HTTPS video URL."
             return
         }
 
         guard let source = Self.detectedPlatform(for: host) else {
-            status = "Unsupported video URL. Use a YouTube, Instagram, or TikTok HTTPS link."
+            status = "Unsupported URL source. You may use Screen Capture for authorized playback."
+            showCaptureFallback = true
             return
         }
 
+        // Instagram profile feeds and /reels/ collections can contain many posts.
+        // A single-video download must use an individual reel/post URL.
+        if source == "Instagram" {
+            let segments = parsed.path.split(separator: "/").map { String($0).lowercased() }
+            let singlePost = segments.count >= 2 &&
+                ["reel", "p", "tv"].contains(segments[0]) &&
+                !segments[1].isEmpty
+            guard singlePost else {
+                status = "Instagram: paste a direct Reel or Post URL (/reel/ or /p/), not a profile or Reels collection."
+                return
+            }
+        }
+
+        // Explicitly recognize hosted Substack newsletters as an experimental source.
+        // A publication's custom domain cannot be safely identified by hostname alone.
         // Update the visible radio selection before starting the download.
         platform = source
         let destination = folder
+        let authEnabled = UserDefaults.standard.bool(forKey: "browserAuthenticationEnabled")
+        let authBrowser = UserDefaults.standard.string(forKey: "browserAuthenticationBrowser") ?? "chrome"
+        let authProfile = UserDefaults.standard.string(forKey: "browserAuthenticationProfile") ?? "Default"
         busy = true
         status = "Downloading video and checking captions..."
 
@@ -88,11 +454,19 @@ final class VideoModel: ObservableObject {
                 let savedFolder = try Self.performDownload(
                     link: link,
                     platform: source,
-                    destination: destination
+                    destination: destination,
+                    browserAuthentication: authEnabled ? (authBrowser, authProfile) : nil
                 )
 
                 await MainActor.run {
-                    self.status = "Download processed. See transcript-status.txt for transcript result. Opening Finder."
+                    let report = (try? String(contentsOfFile: savedFolder + "/transcript-status.txt", encoding: .utf8)) ?? ""
+                    if report.contains("TRANSCRIPT_CREATED_FROM_SOURCE_CAPTIONS") {
+                        self.status = "Media saved. Transcript created from source captions."
+                    } else if report.contains("TRANSCRIPT_CREATED_FROM_LOCAL_AUDIO") {
+                        self.status = "Media saved. Transcript generated locally."
+                    } else {
+                        self.status = "Media saved; transcript not created. See transcript-status.txt or use Local Media — Generate Transcript Only."
+                    }
                     self.busy = false
                     NSWorkspace.shared.open(
                         URL(fileURLWithPath: savedFolder)
@@ -100,7 +474,15 @@ final class VideoModel: ObservableObject {
                 }
             } catch {
                 await MainActor.run {
-                    self.status = "Download failed: " + error.localizedDescription
+                    let detail = error.localizedDescription
+                    if let failure = error as? URLExtractionFailure, failure.permitsCaptureSuggestion {
+                        self.status = "Direct download failed: " + String(detail.suffix(500))
+                        self.showCaptureFallback = true
+                    } else if let failure = error as? URLExtractionFailure, !failure.permitsCaptureSuggestion {
+                        self.status = "Direct download unavailable. Check authorized access or the reported local error: " + String(detail.suffix(500))
+                    } else {
+                        self.status = "Download or processing failed: " + String(detail.suffix(500))
+                    }
                     self.busy = false
                 }
             }
@@ -197,15 +579,33 @@ final class VideoModel: ObservableObject {
 
     // Output stays short and stable inside a title-based video folder.
     // A local whisper.cpp installation is optional. It must have a model file.
-    nonisolated static func localWhisperModel() -> String? {
+    nonisolated static func validModel(_ path: String) -> Bool {
         let fm = FileManager.default
-        let home = NSHomeDirectory()
-        let configured = ProcessInfo.processInfo.environment["HARTBEAT_WHISPER_MODEL"]
-        let candidates = [configured,
-                          home + "/.local/share/whisper.cpp/models/ggml-base.en.bin",
-                          home + "/whisper.cpp/models/ggml-base.en.bin",
-                          "/opt/homebrew/share/whisper-cpp/models/ggml-base.en.bin"]
-        return candidates.compactMap { $0 }.first { fm.fileExists(atPath: $0) }
+        var directory: ObjCBool = false
+        guard path.lowercased().hasSuffix(".bin"), fm.fileExists(atPath: path, isDirectory: &directory),
+              !directory.boolValue, fm.isReadableFile(atPath: path),
+              let size = (try? fm.attributesOfItem(atPath: path)[.size]) as? NSNumber else { return false }
+        return size.int64Value > 1_000_000
+    }
+
+    nonisolated static func localWhisperModel() -> String? {
+        // Keep explicit selection and environment override, then choose the
+        // strongest installed model appropriate to the Mac's memory.
+        if let selected = UserDefaults.standard.string(forKey: "whisperModelPath"), !selected.isEmpty {
+            return validModel(selected) ? selected : nil
+        }
+        if let configured = ProcessInfo.processInfo.environment["HARTBEAT_WHISPER_MODEL"], validModel(configured) {
+            return configured
+        }
+        return WhisperModelStore.autoModel()
+    }
+
+    nonisolated static func transcriptionReadiness() -> String {
+        let fm = FileManager.default
+        guard ["/opt/homebrew/bin/whisper-cli", "/usr/local/bin/whisper-cli"].contains(where: { fm.isExecutableFile(atPath: $0) }) else { return "Local Whisper: CLI missing" }
+        guard ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"].contains(where: { fm.isExecutableFile(atPath: $0) }) else { return "Local Whisper: FFmpeg missing" }
+        guard let model = localWhisperModel() else { return "Local Whisper: install or select a model" }
+        return "Local Whisper: " + URL(fileURLWithPath: model).lastPathComponent + " detected (not yet tested)"
     }
 
     nonisolated static func localTranscription(
@@ -220,19 +620,19 @@ final class VideoModel: ObservableObject {
         }
         guard let model = localWhisperModel() else {
             throw NSError(domain: "HartBeatDownloader", code: 11, userInfo: [
-                NSLocalizedDescriptionKey: "Whisper model missing. Set HARTBEAT_WHISPER_MODEL to an installed ggml model path."
+                NSLocalizedDescriptionKey: "Whisper model missing. Open Whisper Transcription Model Manager to install or select a model."
             ])
         }
         // whisper.cpp expects 16 kHz, mono WAV; keep the user's original MP3.
-        let wav = outputFolder + "/.transcribe.wav"
-        let prefix = outputFolder + "/.local-transcript"
-        defer {
-            try? fm.removeItem(atPath: wav)
-            try? fm.removeItem(atPath: prefix + ".txt")
-        }
+        let scratch = fm.temporaryDirectory.appendingPathComponent("hartbeat-whisper-" + UUID().uuidString)
+        try fm.createDirectory(at: scratch, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? fm.removeItem(at: scratch) }
+        let wav = scratch.appendingPathComponent("audio.wav").path
+        let prefix = scratch.appendingPathComponent("transcript").path
         _ = try run(ffmpeg, ["-nostdin", "-y", "-i", audioPath,
                              "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav])
-        _ = try run(binary, ["-m", model, "-f", wav, "-otxt", "-of", prefix])
+        let language = URL(fileURLWithPath: model).lastPathComponent.contains(".en") ? "en" : "auto"
+        _ = try run(binary, ["-m", model, "-f", wav, "-l", language, "-otxt", "-of", prefix])
         let text = try String(contentsOfFile: prefix + ".txt", encoding: .utf8)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
@@ -270,7 +670,8 @@ final class VideoModel: ObservableObject {
     nonisolated static func performDownload(
         link: String,
         platform: String,
-        destination: String
+        destination: String,
+        browserAuthentication: (browser: String, profile: String)? = nil
     ) throws -> String {
         let fm = FileManager.default
         let tools = ["/opt/homebrew/bin", "/usr/local/bin"]
@@ -298,28 +699,53 @@ final class VideoModel: ObservableObject {
         try fm.createDirectory(atPath: staging, withIntermediateDirectories: true)
         defer { try? fm.removeItem(atPath: staging) }
 
-        let youtubeOptions: [String] = platform == "YouTube" ? [
-            "--js-runtimes", "deno:/opt/homebrew/bin/deno", "--remote-components", "ejs:npm"
+        let denoPath = tools.map { $0 + "/deno" }.first(where: { fm.isExecutableFile(atPath: $0) })
+        let youtubeOptions: [String] = platform == "YouTube" && denoPath != nil ? [
+            "--js-runtimes", "deno:" + denoPath!, "--remote-components", "ejs:npm"
         ] : []
-        if platform == "YouTube" && !fm.isExecutableFile(atPath: "/opt/homebrew/bin/deno") {
+        if platform == "YouTube" && denoPath == nil {
             throw NSError(domain: "HartBeatDownloader", code: 4, userInfo: [
                 NSLocalizedDescriptionKey: "Deno not found. Run: brew install deno"
             ])
         }
+        // Authentication is strictly opt-in. No cookie file or password is saved by the app.
+        // yt-dlp accesses the selected browser's local session and macOS may ask for consent.
+        var authenticationOptions: [String] = []
+        if let auth = browserAuthentication {
+            let allowedBrowsers = ["chrome", "safari", "firefox", "brave", "edge"]
+            guard allowedBrowsers.contains(auth.browser),
+                  !auth.profile.contains(":"), !auth.profile.contains("/"),
+                  !auth.profile.contains("\\"), auth.profile.count <= 80 else {
+                throw NSError(domain: "HartBeatDownloader", code: 31, userInfo: [
+                    NSLocalizedDescriptionKey: "Invalid browser authentication configuration."
+                ])
+            }
+            let browserArg = auth.browser == "safari" ? auth.browser : auth.browser + ":" + auth.profile
+            authenticationOptions = ["--cookies-from-browser", browserArg]
+        }
         let template = "%(title).140B [%(id)s].%(ext)s"
-        let output = try run(videoTool, youtubeOptions + [
+        let output: String
+        do {
+            output = try run(videoTool, youtubeOptions + authenticationOptions + [
             "--no-playlist", "--no-progress", "--ffmpeg-location", ffmpegDir,
             "--no-write-subs", "--no-write-auto-subs",
             // Prefer media already containing sound, then merge video+audio.
-            "-f", "b[ext=mp4][acodec!=none]/bv*[ext=mp4]+ba[ext=m4a]/b[acodec!=none]/bv*+ba",
+            "-f", "b[ext=mp4][acodec!=none]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/best/bestaudio",
             "--merge-output-format", "mp4",
             "--print", "after_move:filepath", "-P", staging, "-o", template, link
-        ])
-        let candidates = output.components(separatedBy: .newlines).filter { $0.hasPrefix("/") }
-        guard let videoPath = candidates.last(where: { fm.fileExists(atPath: $0) }) else {
-            throw NSError(domain: "HartBeatDownloader", code: 3, userInfo: [
-                NSLocalizedDescriptionKey: "Could not confirm downloaded video. " + String(output.suffix(400))
             ])
+        } catch {
+            throw URLExtractionFailure(detail: error.localizedDescription)
+        }
+        let candidates = output.components(separatedBy: .newlines)
+            .filter { $0.hasPrefix(staging + "/") && fm.fileExists(atPath: $0) }
+        guard candidates.count <= 1 else {
+            throw NSError(domain: "HartBeatDownloader", code: 25, userInfo: [
+                NSLocalizedDescriptionKey: "This link returned multiple videos. Paste a direct link to one post instead."
+            ])
+        }
+        guard let videoPath = candidates.first else {
+            throw URLExtractionFailure(detail: "Could not confirm downloaded video. " + String(output.suffix(400)))
         }
         let originalURL = URL(fileURLWithPath: videoPath)
         let originalName = originalURL.deletingPathExtension().lastPathComponent
@@ -336,48 +762,55 @@ final class VideoModel: ObservableObject {
         ).prefix(50))
         let videoFolder = target + "/" + folderTitle + " - " + (safeID.isEmpty ? "unknown" : safeID)
         try fm.createDirectory(atPath: videoFolder, withIntermediateDirectories: true)
-        // Instagram/TikTok may return HEVC, AV1, VP9, or codec/container
-        // combinations that QuickTime cannot play. Convert to H.264 + AAC.
-        // Do not silently accept a video-only stream as a complete download.
-        try requireStream(file: videoPath, type: "video", ffprobe: ffprobe)
-        try requireStream(file: videoPath, type: "audio", ffprobe: ffprobe)
-        let needsNormalization = platform != "YouTube" || originalURL.pathExtension.lowercased() != "mp4"
-        let normalized = staging + "/.validated-video.mp4"
-        if needsNormalization {
-            _ = try run(ffmpeg, [
-                "-nostdin", "-y", "-v", "error", "-xerror", "-i", videoPath,
-                "-map", "0:v:0", "-map", "0:a:0",
-                "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-                "-pix_fmt", "yuv420p", "-tag:v", "avc1",
-                "-c:a", "aac", "-b:a", "192k", "-ar", "44100",
-                "-movflags", "+faststart", normalized
+        // Distinguish video+audio, silent video, and audio-only sources.
+        func hasStream(_ file: String, _ kind: String) -> Bool {
+            (try? requireStream(file: file, type: kind, ffprobe: ffprobe)) != nil
+        }
+        let hasVideo = hasStream(videoPath, "video")
+        let hasAudio = hasStream(videoPath, "audio")
+        guard hasVideo || hasAudio else {
+            throw NSError(domain: "HartBeatDownloader", code: 22, userInfo: [
+                NSLocalizedDescriptionKey: "No usable media streams were found."
             ])
         }
-        let preparedVideo = needsNormalization ? normalized : videoPath
-        try requireStream(file: preparedVideo, type: "video", ffprobe: ffprobe)
-        try requireStream(file: preparedVideo, type: "audio", ffprobe: ffprobe)
-        try validatePlayable(preparedVideo, ffmpeg: ffmpeg)
-
-        // Derive MP3 from the validated file, avoiding malformed or empty audio.
-        let preparedAudio = staging + "/.validated-audio.mp3"
-        _ = try run(ffmpeg, [
-            "-nostdin", "-y", "-v", "error", "-xerror", "-i", preparedVideo,
-            "-map", "0:a:0", "-vn", "-c:a", "libmp3lame",
-            "-b:a", "192k", "-ar", "44100", preparedAudio
-        ])
-        try requireStream(file: preparedAudio, type: "audio", ffprobe: ffprobe)
-        try validatePlayable(preparedAudio, ffmpeg: ffmpeg)
-
         let videoFile = videoFolder + "/video.mp4"
         let audioFile = videoFolder + "/audio.mp3"
-        // Only replace old files after BOTH new outputs have passed validation.
-        // A failed conversion leaves previously downloaded media intact.
-        for (prepared, final) in [(preparedVideo, videoFile), (preparedAudio, audioFile)] {
-            if fm.fileExists(atPath: final) { try fm.removeItem(atPath: final) }
-            try fm.moveItem(atPath: prepared, toPath: final)
+        var mediaNote = ""
+        if hasVideo {
+            // Normalize to widely playable H.264/AAC, including YouTube codecs.
+            let normalized = staging + "/.validated-video.mp4"
+            var args = ["-nostdin", "-y", "-v", "error", "-xerror", "-i", videoPath,
+                        "-map", "0:v:0"]
+            if hasAudio { args += ["-map", "0:a:0"] }
+            args += ["-c:v", "libx264", "-preset", "medium", "-crf", "20",
+                     "-pix_fmt", "yuv420p", "-tag:v", "avc1"]
+            if hasAudio { args += ["-c:a", "aac", "-b:a", "192k", "-ar", "44100"] }
+            else { args += ["-an"] }
+            args += ["-movflags", "+faststart", normalized]
+            _ = try run(ffmpeg, args)
+            try requireStream(file: normalized, type: "video", ffprobe: ffprobe)
+            try validatePlayable(normalized, ffmpeg: ffmpeg)
+            // Only replace the destination once the new media has passed validation.
+            _ = try fm.replaceOrMoveValidated(normalized, to: videoFile)
+            if !hasAudio { mediaNote = "Silent video: no audio stream; no audio file generated." }
+        } else {
+            mediaNote = "Audio-only source: no MP4 generated."
+            try? fm.removeItem(atPath: videoFile)
         }
+        if hasAudio {
+            let preparedAudio = staging + "/.validated-audio.mp3"
+            _ = try run(ffmpeg, ["-nostdin", "-y", "-v", "error", "-xerror", "-i", videoPath,
+                                 "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", "192k",
+                                 "-ar", "44100", preparedAudio])
+            try requireStream(file: preparedAudio, type: "audio", ffprobe: ffprobe)
+            try validatePlayable(preparedAudio, ffmpeg: ffmpeg)
+            _ = try fm.replaceOrMoveValidated(preparedAudio, to: audioFile)
+        } else { try? fm.removeItem(atPath: audioFile) }
         try (link + "\n").write(
             toFile: videoFolder + "/source-url.txt", atomically: true, encoding: .utf8
+        )
+        try (mediaNote + "\n").write(
+            toFile: videoFolder + "/media-status.txt", atomically: true, encoding: .utf8
         )
 
         // Attempt source captions before local speech recognition.
@@ -429,6 +862,11 @@ final class VideoModel: ObservableObject {
             status = "TRANSCRIPT_CREATED_FROM_SOURCE_CAPTIONS\nTranscript: transcript.md"
         } else {
             do {
+                guard hasAudio else {
+                    throw NSError(domain: "HartBeatDownloader", code: 24, userInfo: [
+                        NSLocalizedDescriptionKey: "Silent video has no audio to transcribe."
+                    ])
+                }
                 let transcript = try localTranscription(
                     audioPath: audioFile, outputFolder: videoFolder, ffmpeg: ffmpeg
                 )
@@ -485,229 +923,701 @@ final class DownloaderAppearance: ObservableObject {
     }
 }
 
+@MainActor
 struct HartBeatLogo: View {
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
-        let name = colorScheme == .dark ? "logo-dark" : "logo-light"
-        if let imageURL = Bundle.main.url(forResource: name, withExtension: "png"),
-           let image = NSImage(contentsOf: imageURL) {
-            Image(nsImage: image)
-                .resizable()
-                .scaledToFit()
-                .accessibilityLabel("HartBeat OS")
-        } else {
-            Text("HartBeat OS")
-                .font(.title2.bold())
+        Link(destination: URL(string: "https://hartbeatos.com")!) {
+            if let imageURL = Bundle.main.url(forResource: "HartBeatOS-Header", withExtension: "png"),
+               let image = NSImage(contentsOf: imageURL) {
+                Image(nsImage: image).resizable().scaledToFit()
+                    .padding(4)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.13, green: 0.13, blue: 0.14)))
+                    .accessibilityLabel("Visit HartBeatOS.com")
+            } else {
+                Text("HartBeat OS").font(.title2.bold())
+            }
+        }.help("Visit HartBeatOS.com")
+    }
+}
+
+enum HelpPage: String, Identifiable {
+    case instructions, installation, credits, dependencies
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .instructions: return "Instructions"
+        case .installation: return "Setup & Installation"
+        case .credits: return "Credits & Licenses"
+        case .dependencies: return "Software & Dependencies"
         }
     }
 }
 
-// ObservableObject-backed presentation flags avoid the SwiftUIMacros.StateMacro
-// dependency that fails with some command-line Swift toolchains.
 @MainActor
-final class DownloaderPresentationState: ObservableObject {
-    @Published var showLicense = false
-    @Published var showAbout = false
+final class HelpPresentation: ObservableObject {
+    @Published var page: HelpPage?
 }
 
+@MainActor
+struct BundledHelpView: View {
+    @Environment(\.dismiss) private var dismiss
+    let page: HelpPage
+
+    private func read(_ name: String, _ ext: String) -> String {
+        guard let url = Bundle.main.url(forResource: name, withExtension: ext),
+              let document = try? String(contentsOf: url, encoding: .utf8) else {
+            return "Bundled document unavailable. Please reinstall the verified release."
+        }
+        return document
+    }
+
+    private var document: String {
+        switch page {
+        case .instructions: return read("USER_GUIDE", "md")
+        case .installation: return read("INSTALL_MAC", "md")
+        case .credits: return read("ThirdPartyNotices", "txt") + "\n\n──────── HartBeat OS source license ────────\n\n" + read("LICENSE", "txt")
+        case .dependencies: return ""
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack { Text(page.title).font(.title2.bold()); Spacer(); Button("Close") { dismiss() } }
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 7) {
+                    if page == .credits {
+                        Text("Thank you to all the developers and open-source communities supporting this application.").font(.headline)
+                        Text(document).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                    } else {
+                        let blocks = document.components(separatedBy: "```")
+                        ForEach(blocks.indices, id: \.self) { index in
+                            if index % 2 == 1 {
+                                let code = blocks[index].hasPrefix("bash\n") ? String(blocks[index].dropFirst(5)) : blocks[index]
+                                Text(code.trimmingCharacters(in: .newlines))
+                                    .font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(8).background(Color.secondary.opacity(0.1))
+                            } else {
+                                let lines = blocks[index].components(separatedBy: "\n")
+                                ForEach(lines.indices, id: \.self) { i in
+                                    let line = lines[i]
+                                    if line.hasPrefix("## ") {
+                                        Text(String(line.dropFirst(3))).font(.headline).padding(.top, 8)
+                                    } else if line.hasPrefix("# ") {
+                                        Text(String(line.dropFirst(2))).font(.title3.bold())
+                                    } else if line.isEmpty {
+                                        Color.clear.frame(height: 2)
+                                    } else if let styled = try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
+                                        Text(styled).font(.system(size: 13)).textSelection(.enabled)
+                                    } else {
+                                        Text(line).font(.system(size: 13)).textSelection(.enabled)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: min(480, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 150)))
+        }.padding(20).frame(width: 570)
+    }
+}
+
+@MainActor
+struct HelpSheet: View {
+    let page: HelpPage
+    var body: some View {
+        if page == .dependencies { DependenciesView() }
+        else { BundledHelpView(page: page) }
+    }
+}
+
+@MainActor
 struct AboutDownloaderView: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var presentation = DownloaderPresentationState()
-    private let website = URL(string: "https://hartbeatos.com")!
-    private var repository: URL? {
-        guard let file = Bundle.main.url(forResource: "repository-url", withExtension: "txt"),
-              let raw = try? String(contentsOf: file, encoding: .utf8),
-              let url = URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)),
-              url.scheme == "https", url.host?.lowercased() == "github.com",
-              url.pathComponents.count >= 3,
-              !url.path.contains("YOUR-ACCOUNT"), !url.path.contains("YOUR-REPO") else { return nil }
-        return url
-    }
+    @StateObject private var presentation = HelpPresentation()
 
     var body: some View {
-        VStack(spacing: 14) {
-            HartBeatLogo()
-                .frame(width: 440, height: 145)
-            Text("Video Downloader v" + hartBeatVideoVersion)
-                .font(.headline)
-            Text("Free macOS creator research utility")
-                .foregroundStyle(.secondary)
-            Text("Copyright © 2026 UpperStatus, Inc.")
-                .font(.caption)
-            Link("Visit HartBeatOS.com", destination: website)
-            HStack(spacing: 18) {
-                if let repository = repository {
-                    Link("Check for Updates", destination: repository.appendingPathComponent("releases/latest"))
-                    Link("Installation Instructions", destination: repository.appendingPathComponent("blob/main/INSTALL_MAC.md"))
-                } else {
-                    Text("GitHub update links: repository not configured")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            Text("Application source code: MIT License. HartBeat OS names and logo artwork are not licensed under MIT. Third-party dependencies retain their own licenses.")
-                .font(.caption)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Use only with content you own, are authorized to download, or are otherwise permitted to use. Respect copyright, platform terms and access controls.")
-                .font(.caption)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Button("View MIT License") { presentation.showLicense.toggle() }
+                Text("About HartBeat OS Knowledge Downloader").font(.headline)
+                Spacer()
                 Button("Close") { dismiss() }
             }
-            if presentation.showLicense {
-                ScrollView {
-                    Text((Bundle.main.url(forResource: "LICENSE", withExtension: "txt")
-                        .flatMap { try? String(contentsOf: $0, encoding: .utf8) }) ??
-                        "License file unavailable. See bundled LICENSE.")
-                        .font(.system(size: 11, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(height: 180)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HartBeatLogo().frame(width: 300, height: 102).frame(maxWidth: .infinity)
+                    Text("Turn Content Into Intelligence.").font(.headline)
+                    Text("FREE knowledge capture and local speech transcription for macOS.")
+                    ReleaseUpdateView()
+                    Text("Copyright © 2026 UpperStatus, Inc.").font(.caption)
+                    Text("Application source code: MIT. The original HartBeat-OS copyright and license are preserved. HartBeat OS names and logo artwork are separately owned. Third-party technologies retain their own licenses.")
+                        .font(.caption).fixedSize(horizontal: false, vertical: true)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
+                        ForEach([HelpPage.instructions, .installation, .dependencies, .credits]) { page in
+                            Button { presentation.page = page } label: {
+                                Text(page.title).frame(maxWidth: .infinity)
+                            }.buttonStyle(.bordered)
+                        }
+                    }
+                    Text("Use only authorized media. Verify machine-generated transcripts. All features remain free.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        Link("Visit HartBeatOS.com", destination: URL(string: "https://hartbeatos.com")!)
+                        Text("·")
+                        Link("Discover Ehsan.ART", destination: URL(string: "https://ehsan.art")!)
+                    }.font(.caption)
+                }.frame(maxWidth: .infinity, alignment: .leading)
             }
-        }
-        .padding(24)
-        .frame(width: 500)
+            .frame(height: min(465, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 150)))
+        }.padding(20).frame(width: 550)
+        .sheet(item: $presentation.page) { HelpSheet(page: $0) }
     }
 }
 
-private func repositoryURL() -> URL? {
-    guard let file = Bundle.main.url(forResource: "repository-url", withExtension: "txt"),
-          let raw = try? String(contentsOf: file, encoding: .utf8),
-          let url = URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)),
-          url.scheme == "https", url.host?.lowercased() == "github.com",
-          url.pathComponents.count >= 3,
-          !url.path.contains("YOUR-ACCOUNT"), !url.path.contains("YOUR-REPO") else { return nil }
-    return url
-}
-
-struct ContentView: View {
-    @StateObject private var model = VideoModel()
-    @StateObject private var presentation = DownloaderPresentationState()
-    @StateObject private var appearance = DownloaderAppearance()
+@MainActor
+struct DownloaderSettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var appearance: DownloaderAppearance
+    @StateObject private var presentation = HelpPresentation()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HartBeatLogo()
-                .frame(maxWidth: .infinity)
-                .frame(height: 125)
-                .accessibilityHidden(false)
-            HStack(alignment: .firstTextBaseline) {
-                Label("HartBeat OS Video Downloader", systemImage: "video")
-                    .font(.title2.bold())
+            HStack { Text("Settings").font(.title2.bold()); Spacer(); Button("Close") { dismiss() } }
+            Picker("Appearance", selection: $appearance.choice) {
+                Text("System").tag("System")
+                Text("Light").tag("Light")
+                Text("Dark").tag("Dark")
+            }.pickerStyle(.segmented)
+            Divider()
+            Button("Software & Dependencies") { presentation.page = .dependencies }
+            Button("Setup & Installation") { presentation.page = .installation }
+        }.padding(20).frame(width: 410)
+        .sheet(item: $presentation.page) { HelpSheet(page: $0) }
+    }
+}
+
+// Read-only dependency diagnostics. Install/update commands are intentionally
+// copied for review, never executed by the app.
+struct DependencyInfo: Identifiable {
+    let id: String
+    let description: String
+    let installed: String
+    let required: Bool
+}
+
+@MainActor
+final class DependencyInspector: ObservableObject {
+    @Published var entries: [DependencyInfo] = []
+    @Published var checkedAt = "Not checked"
+
+    init() { refresh() }
+
+    private func binary(_ name: String) -> String? {
+        let fm = FileManager.default
+        return ["/opt/homebrew/bin/" + name, "/usr/local/bin/" + name]
+            .first(where: { fm.isExecutableFile(atPath: $0) })
+    }
+
+    private func output(_ executable: String, _ args: [String]) -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = args
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do {
+            try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else { return "Unable to read version" }
+            let line = String(decoding: data, as: UTF8.self)
+                .components(separatedBy: .newlines).first ?? ""
+            return line.isEmpty ? "Installed" : String(line.prefix(110))
+        } catch { return "Unable to read version" }
+    }
+
+    func refresh() {
+        func status(_ name: String, _ args: [String] = ["--version"]) -> String {
+            guard let path = binary(name) else { return "Missing" }
+            return output(path, args)
+        }
+        let swiftStatus = "Source builds only; not checked"
+        let detectedModel = VideoModel.localWhisperModel()
+        entries = [
+            DependencyInfo(id: "Homebrew", description: "Optional package manager; detected path", installed: binary("brew") ?? "Missing", required: false),
+            DependencyInfo(id: "Swift", description: "Xcode Command Line Tools; source builds only", installed: swiftStatus, required: false),
+            DependencyInfo(id: "yt-dlp", description: "Supported URL downloads and captions", installed: status("yt-dlp"), required: false),
+            DependencyInfo(id: "FFmpeg", description: "Media conversion and transcription audio preparation", installed: status("ffmpeg", ["-version"]), required: false),
+            DependencyInfo(id: "FFprobe", description: "Media validation; provided by FFmpeg", installed: status("ffprobe", ["-version"]), required: false),
+            DependencyInfo(id: "Deno", description: "YouTube downloads; EJS may use npm", installed: status("deno"), required: false),
+            DependencyInfo(id: "whisper-cli", description: "Local transcription engine (path only; not tested)", installed: binary("whisper-cli") ?? "Missing", required: false),
+            DependencyInfo(id: "Whisper model", description: "Local transcription model (detected, not tested)", installed: detectedModel.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Not configured", required: false)
+        ]
+        checkedAt = "Checked just now"
+    }
+}
+
+@MainActor
+struct DependenciesView: View {
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var inspector = DependencyInspector()
+    @AppStorage("browserAuthenticationEnabled") private var browserAuthenticationEnabled = false
+    @AppStorage("browserAuthenticationBrowser") private var browserAuthenticationBrowser = "chrome"
+    @AppStorage("browserAuthenticationProfile") private var browserAuthenticationProfile = "Default"
+    private let install = "brew install yt-dlp ffmpeg deno whisper-cpp"
+    private let update = "brew update && brew upgrade yt-dlp ffmpeg deno whisper-cpp"
+
+    var body: some View {
+        ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Software & Dependencies").font(.title2.bold())
                 Spacer()
-                Button("About") { presentation.showAbout = true }
-                Text("v" + hartBeatVideoVersion)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                Button("Refresh") { inspector.refresh() }
+                Button("Close") { dismiss() }
             }
-
+            Text("Requirements vary by action. Screenshots need no external command-line tools. Detected tools and models are not guaranteed to work. The app never installs or upgrades them silently.")
+                .font(.caption).foregroundStyle(.secondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(inspector.entries) { item in
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.id).font(.headline)
+                                Text(item.description).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text(item.installed)
+                                .font(.caption.monospaced())
+                                .lineLimit(2)
+                                .frame(maxWidth: 220, alignment: .trailing)
+                                .foregroundStyle(item.installed == "Missing" && item.required ? Color.red : Color.secondary)
+                        }
+                        Divider()
+                    }
+                }
+            }.frame(height: 215)
+            Divider()
+            Text("Browser Authentication (optional)").font(.headline)
+            Toggle("Use my signed-in browser session for downloads", isOn: $browserAuthenticationEnabled)
             HStack {
-                Text("Appearance")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Picker("Browser", selection: $browserAuthenticationBrowser) {
+                    Text("Chrome").tag("chrome")
+                    Text("Safari").tag("safari")
+                    Text("Firefox").tag("firefox")
+                    Text("Brave").tag("brave")
+                    Text("Edge").tag("edge")
+                }.frame(width: 230)
+                if browserAuthenticationBrowser != "safari" {
+                    TextField("Profile (e.g. Profile 3)", text: $browserAuthenticationProfile)
+                        .textFieldStyle(.roundedBorder)
+                }
+            }.disabled(!browserAuthenticationEnabled)
+            Text("Off by default. Browser cookies contain sensitive login sessions. yt-dlp reads them locally with your permission; macOS may request Keychain access. HartBeat OS does not export or store cookies. The downloader app may need additional macOS permissions for some browsers. Use only for content your account is permitted to access.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("An installed version is not a guarantee of platform compatibility. Check GitHub Issues if a site changes.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Button("Copy Install Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(install, forType: .string) }
+                Button("Copy Update Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(update, forType: .string) }
+            }
+            Link("Install Homebrew from brew.sh", destination: URL(string: "https://brew.sh")!)
+            Text("Review commands in Terminal first. Omit packages you do not use; upgrade only packages already installed. Whisper requires a compatible local model.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(20)
+        }.frame(width: 570, height: min(600, max(240, (NSScreen.main?.visibleFrame.height ?? 740) - 100)))
+    }
+}
+
+enum MainPanel: String, Identifiable {
+    case about, settings, instructions
+    var id: String { rawValue }
+}
+
+@MainActor
+final class CompactPresentation: ObservableObject {
+    @Published var selected: KnowledgeAction
+    @Published var setupExpanded: Bool
+    @Published var destinationExpanded = false
+    @Published var menuExpanded = false
+    @Published var donationExpanded = false
+    @Published var panel: MainPanel?
+    @Published var measuredHeight: CGFloat = 420
+
+    init() {
+        let choice = KnowledgeAction.restored()
+        selected = choice
+        setupExpanded = choice == .download
+    }
+
+    // Selection is deliberately separate from execution.
+    func choose(_ action: KnowledgeAction) {
+        selected = action
+        action.remember()
+        setupExpanded = action == .download
+        menuExpanded = false
+    }
+}
+
+private struct CompactHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+@MainActor
+struct ContentView: View {
+    @StateObject private var model = VideoModel()
+    @StateObject private var presentation = CompactPresentation()
+    @StateObject private var appearance = DownloaderAppearance()
+    @StateObject private var whisperManager = WhisperManagerState()
+    private let platforms = ["Screen Capture", "YouTube", "Facebook", "Instagram", "X", "TikTok", "LinkedIn", "Reddit", "Substack"]
+
+    private var activeAction: KnowledgeAction {
+        if model.isCapturing { return .video }
+        if model.isCapturingSystemAudio { return .audio }
+        return presentation.selected
+    }
+
+    private var validDownloadURL: Bool {
+        guard let url = URL(string: model.url.trimmingCharacters(in: .whitespacesAndNewlines)),
+              url.scheme?.lowercased() == "https", let host = url.host, !host.isEmpty,
+              url.user == nil, url.password == nil else { return false }
+        return true
+    }
+
+    private var activeDisabled: Bool {
+        if model.isCapturing || model.isCapturingSystemAudio { return false }
+        return model.busy || (activeAction == .download && !validDownloadURL)
+    }
+
+    private func label(_ action: KnowledgeAction, recording: Bool = false) -> String {
+        switch action {
+        case .download: return "URL Video + Audio + Transcript"
+        case .video: return recording ? "Stop Screen Capture" : "Screen Capture + Audio + Transcript"
+        case .local: return "Local Media — Generate Transcript Only"
+        case .audio: return recording ? "Stop System Audio Capture" : "Podcast/Radio/System Audio Capture + Transcript"
+        case .screenshot: return "Screenshot — Image Only"
+        case .whisper: return "Whisper Transcription Model Manager"
+        }
+    }
+
+    private func style(_ action: KnowledgeAction) -> PersistentActionButtonStyle {
+        switch action {
+        case .download: return .init(fill: Color(red: 0.70, green: 0.90, blue: 0.20), ink: .black)
+        case .video: return .init(fill: Color(red: 0.86, green: 0.15, blue: 0.20), ink: .white)
+        case .local: return .init(fill: Color(red: 0.00, green: 0.40, blue: 0.84), ink: .white)
+        case .audio: return .init(fill: Color(red: 1.0, green: 0.68, blue: 0.20), ink: .black)
+        case .screenshot: return .init(fill: Color(red: 1.0, green: 0.40, blue: 0.70), ink: .black)
+        case .whisper: return .init(fill: Color.secondary.opacity(0.22), ink: .primary)
+        }
+    }
+
+    @ViewBuilder private func icon(_ action: KnowledgeAction, recording: Bool) -> some View {
+        if recording {
+            Image(systemName: "stop.circle.fill")
+        } else {
+            switch action {
+            case .download: Image(systemName: "arrow.down.circle")
+            case .video: Image(systemName: "record.circle")
+            case .local: Image(systemName: "doc.text")
+            case .audio: ReelToReelIcon().stroke(lineWidth: 1.15).frame(width: 21, height: 15)
+            case .screenshot: Image(systemName: "camera")
+            case .whisper: Image(systemName: "list.bullet.rectangle")
+            }
+        }
+    }
+
+    private func collapseForRecording() {
+        presentation.menuExpanded = false
+        presentation.setupExpanded = false
+        presentation.destinationExpanded = false
+        presentation.donationExpanded = false
+    }
+
+    private func executeSelected() {
+        // A live recording always exposes and invokes its own stop action,
+        // regardless of the user's stored selection.
+        if model.isCapturing { model.stopScreenCapture(); return }
+        if model.isCapturingSystemAudio { model.stopSystemAudioCapture(); return }
+        guard !model.busy else { return }
+        presentation.menuExpanded = false
+        switch presentation.selected {
+        case .download: if validDownloadURL { model.download() }
+        case .video: model.beginScreenCapture()
+        case .local: model.transcriptOnly()
+        case .audio: model.beginSystemAudioCapture()
+        case .screenshot: model.captureStillImage()
+        case .whisper: model.showWhisperManager = true
+        }
+    }
+
+    private func platformName(_ item: String) -> String {
+        switch item {
+        case "Screen Capture": return "Select platform"
+        case "X": return "X (Twitter)"
+        case "Substack": return "Substack (experimental)"
+        default: return item
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center) {
+            HartBeatLogo().frame(width: 245, height: 81)
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 4) {
+                Text("Knowledge Downloader").font(.title3.bold()).multilineTextAlignment(.trailing)
+                Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
+                Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
+                    .disabled(model.busy)
+            }
+        }
+    }
+
+    private var downloadSetup: some View {
+        DisclosureGroup(isExpanded: $presentation.setupExpanded) {
+            HStack(alignment: .bottom, spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Source").font(.caption).foregroundStyle(.secondary)
+                    Picker("Direct-download source", selection: $model.platform) {
+                        ForEach(platforms, id: \.self) { item in Text(platformName(item)).tag(item) }
+                    }.labelsHidden().frame(width: 146)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Video URL (optional for Screen Capture)").font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        TextField("https://...", text: $model.url).textFieldStyle(.roundedBorder)
+                        Button(model.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Paste" : "Clear") { model.pasteOrClearURL() }
+                    }
+                }
+            }.padding(.top, 6)
+        } label: {
+            HStack {
+                Text("Direct download setup").font(.headline)
                 Spacer()
-                Picker("Appearance", selection: $appearance.choice) {
-                    Text("System").tag("System")
-                    Text("Light").tag("Light")
-                    Text("Dark").tag("Dark")
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 215)
+                Text(platformName(model.platform) + (validDownloadURL ? " · URL ready" : " · URL")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
+        }.padding(9)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
+        .disabled(model.busy)
+    }
 
-            HStack {
-                if let repository = repositoryURL() {
-                    Link("Check for Updates", destination: repository.appendingPathComponent("releases/latest"))
-                    Spacer()
-                    Link("Installation Instructions", destination: repository.appendingPathComponent("blob/main/INSTALL_MAC.md"))
-                } else {
-                    Text("GitHub update links available after repository setup")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-
-            Text("1. Choose video source")
-                .font(.headline)
-
-            Picker("Source", selection: $model.platform) {
-                Text("YouTube").tag("YouTube")
-                Text("Instagram").tag("Instagram")
-                Text("TikTok").tag("TikTok")
-            }
-            .pickerStyle(.radioGroup)
-            .labelsHidden()
-
-            Text("2. Paste video URL")
-                .font(.headline)
-
-            HStack {
-                TextField("https://...", text: $model.url)
-                    .textFieldStyle(.roundedBorder)
-
-                Button(model.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Paste" : "Clear") {
-                    model.pasteOrClearURL()
-                }
-            }
-
-            Text("3. Destination folder")
-                .font(.headline)
-
+    private var destination: some View {
+        DisclosureGroup(isExpanded: $presentation.destinationExpanded) {
             HStack {
                 Image(systemName: "folder")
-                Text(model.folder)
-                    .lineLimit(2)
-                    .font(.caption)
-                    .textSelection(.enabled)
-
+                Text(model.folder).lineLimit(2).font(.caption).textSelection(.enabled)
                 Spacer()
-
-                Button("Choose...") {
-                    model.chooseFolder()
-                }
+                Button("Choose…") { model.chooseFolder() }
+            }.padding(.top, 6)
+            Text("The destination is remembered. Missing folders are recreated when needed.").font(.caption).foregroundStyle(.secondary)
+        } label: {
+            HStack {
+                Text("Destination folder").font(.headline)
+                Spacer()
+                Text(URL(fileURLWithPath: model.folder).lastPathComponent).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
+        }.padding(9)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
+        .disabled(model.busy)
+    }
 
-            Text("The selected folder is remembered automatically.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            Divider()
-
-            Button {
-                model.download()
-            } label: {
-                Label(
-                    model.busy ? "Downloading..." :
-                        "Download Video + MP3 + Transcript",
-                    systemImage: "arrow.down.circle"
-                )
-                .frame(maxWidth: .infinity)
+    private var actions: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Selected action").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Text("Last choice remembered").font(.caption).foregroundStyle(.secondary)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(model.busy || model.url.isEmpty)
-
-            if model.busy {
-                ProgressView()
+            HStack(spacing: 6) {
+                Button { executeSelected() } label: {
+                    HStack(spacing: 7) {
+                        icon(activeAction, recording: model.isCapturing || model.isCapturingSystemAudio)
+                        Text(label(activeAction, recording: model.isCapturing || model.isCapturingSystemAudio))
+                            .multilineTextAlignment(.center)
+                    }.frame(maxWidth: .infinity)
+                }.buttonStyle(style(activeAction)).disabled(activeDisabled)
+                Button {
+                    presentation.menuExpanded.toggle()
+                } label: {
+                    Label(presentation.menuExpanded ? "Close" : "Change", systemImage: presentation.menuExpanded ? "chevron.up" : "chevron.down")
+                }.disabled(model.busy)
+                    .help("Choose a different action; choosing does not start it.")
             }
-
-            Text(model.status)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
-
+            if presentation.menuExpanded && !model.busy {
+                VStack(spacing: 5) {
+                    ForEach(KnowledgeAction.allCases) { action in
+                        Button {
+                            presentation.choose(action)
+                        } label: {
+                            HStack(spacing: 8) {
+                                icon(action, recording: false)
+                                Text(label(action)).multilineTextAlignment(.leading)
+                                Spacer()
+                                if presentation.selected == action { Image(systemName: "checkmark") }
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }.buttonStyle(style(action))
+                            .accessibilityValue(presentation.selected == action ? "Selected" : "Not selected")
+                    }
+                }.padding(7)
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
+            }
+            if activeAction == .download && !validDownloadURL && !model.busy {
+                Text("Paste a complete HTTPS video URL to enable downloading.").font(.caption).foregroundStyle(.secondary)
+            }
         }
-        .padding(24)
-        .frame(width: 540)
-        .sheet(isPresented: $presentation.showAbout) { AboutDownloaderView() }
-        .onAppear { appearance.apply() }
+    }
+
+    private var donation: some View {
+        DisclosureGroup(isExpanded: $presentation.donationExpanded) {
+            VStack(spacing: 6) {
+                Text("If our Knowledge Downloader makes your life better, help us make the world a little better.")
+                    .font(.caption).multilineTextAlignment(.center)
+                Text("Support Ehsan.ART’s Unity & Peace (UP World) Project.").font(.caption.bold())
+                HStack {
+                    ForEach(["$1", "$5", "$20", "Other"], id: \.self) { amount in
+                        Text(amount).font(.caption.bold()).frame(maxWidth: .infinity)
+                            .padding(6)
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.5)))
+                    }
+                }.foregroundStyle(.secondary)
+                Text("Suggested contributions. Payment options are not configured yet.").font(.caption2).foregroundStyle(.secondary)
+                Link("Discover Ehsan.ART", destination: URL(string: "https://ehsan.art")!).font(.caption.bold())
+                Text("Contributions are voluntary. All features remain free.").font(.caption2).foregroundStyle(.secondary)
+            }.padding(.top, 8)
+        } label: {
+            HStack {
+                Image(systemName: "heart.fill")
+                Text("Love our FREE App?").font(.headline)
+                Text("Pay it forward.").font(.caption)
+            }
+        }
+        .padding(9)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.09)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange.opacity(0.48), lineWidth: 1))
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            header
+            downloadSetup
+            destination
+            actions
+            Divider()
+            HStack {
+                Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("Refresh") { model.refreshWhisper() }.disabled(model.busy)
+            }
+            HStack(alignment: .top, spacing: 6) {
+                if model.busy { ProgressView().controlSize(.small) }
+                Text(model.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+            donation
+            Divider()
+            HStack {
+                Spacer()
+                Button("Instructions") { presentation.panel = .instructions }
+                Button("About") { presentation.panel = .about }
+            }.font(.caption).disabled(model.busy)
+        }.padding(15)
+    }
+
+    var body: some View {
+        ScrollView {
+            content.background(GeometryReader { proxy in
+                Color.clear.preference(key: CompactHeightKey.self, value: proxy.size.height)
+            })
+        }
+        .frame(width: 560, height: min(max(240, presentation.measuredHeight), max(240, min(650, (NSScreen.main?.visibleFrame.height ?? 740) - 90))))
+        .onPreferenceChange(CompactHeightKey.self) { height in
+            Task { @MainActor in
+                if abs(presentation.measuredHeight - height) > 1 { presentation.measuredHeight = height }
+            }
+        }
+        .onReceive(model.$isCapturing) { active in
+            if active { collapseForRecording() }
+        }
+        .onReceive(model.$isCapturingSystemAudio) { active in
+            if active { collapseForRecording() }
+        }
+        .alert("Unable to download video directly", isPresented: $model.showCaptureFallback) {
+            Button("Switch to Screen Capture") {
+                presentation.choose(.video)
+                DispatchQueue.main.async { model.beginScreenCapture() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The download engine could not process this URL. If you are authorized to record the video, continue using Screen Capture.")
+        }
+        .sheet(item: $presentation.panel) { panel in
+            switch panel {
+            case .about: AboutDownloaderView()
+            case .settings: DownloaderSettingsView(appearance: appearance)
+            case .instructions: BundledHelpView(page: .instructions)
+            }
+        }
+        .sheet(isPresented: $model.showWhisperManager) {
+            WhisperModelManagerView(model: model, manager: whisperManager)
+        }
+        .onAppear {
+            appearance.apply()
+            model.refreshWhisper()
+            // Missing models are explained in the status and opened only when
+            // requested; restoring the action must never run an action.
+        }
+    }
+}
+
+// Custom fills are intentionally independent of key-window status. Preserve
+// normal Button actions, accessibility, and the caller's disabled conditions.
+private struct PersistentActionButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    let fill: Color
+    let ink: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13))
+            .foregroundStyle(isEnabled ? ink : Color.primary.opacity(0.85))
+            .padding(.vertical, 5)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 25)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(fill.opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1.0) : 0.38))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+// Two exposed tape reels, center hubs and a tape path (not a cassette).
+private struct ReelToReelIcon: Shape {
+    func path(in rect: CGRect) -> Path {
+        let sx = rect.size.width / 21, sy = rect.size.height / 15
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.origin.x + x*sx, y: rect.origin.y + y*sy) }
+        func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+            CGRect(x: rect.origin.x + x*sx, y: rect.origin.y + y*sy, width: w*sx, height: h*sy)
+        }
+        var p = Path()
+        for x in [CGFloat(5.5), CGFloat(15.5)] {
+            p.addEllipse(in: box(x-4.5, 0.5, 9, 9))
+            p.addEllipse(in: box(x-1.0, 4.0, 2, 2))
+            p.move(to: point(x, 3.8)); p.addLine(to: point(x, 1.3))
+            p.move(to: point(x-1.0, 5.5)); p.addLine(to: point(x-3.2, 7.2))
+            p.move(to: point(x+1.0, 5.5)); p.addLine(to: point(x+3.2, 7.2))
+        }
+        p.move(to: point(2, 8)); p.addLine(to: point(4, 12))
+        p.addLine(to: point(17, 12)); p.addLine(to: point(19, 8))
+        p.move(to: point(1, 14)); p.addLine(to: point(20, 14))
+        return p
     }
 }
 
 @main
+@MainActor
 struct HartBeatVideoApp: App {
     var body: some Scene {
         WindowGroup {

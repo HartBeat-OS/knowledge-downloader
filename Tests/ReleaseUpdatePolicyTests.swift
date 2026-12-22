@@ -1,0 +1,33 @@
+import Foundation
+
+@main
+struct ReleaseUpdatePolicyTests {
+    static func main() {
+        let stable = InstalledRelease(version: "1.8.0", build: "10817", candidate: "")
+        let rc = InstalledRelease(version: "1.8.0", build: "10817", candidate: "RC17")
+        func payload(_ tag: String, draft: Bool = false, prerelease: Bool = false) -> Data {
+            try! JSONSerialization.data(withJSONObject: ["tag_name": tag, "draft": draft, "prerelease": prerelease, "html_url": "https://untrusted.invalid/"])
+        }
+        func check(_ expected: ReleaseCheckResult, _ code: Int, _ data: Data, _ installed: InstalledRelease) {
+            precondition(ReleaseUpdatePolicy.evaluate(status: code, data: data, installed: installed) == expected)
+        }
+        check(.available("v1.8.1"), 200, payload("v1.8.1"), stable)
+        check(.current("v1.8.0"), 200, payload("v1.8.0"), stable)
+        check(.available("v1.8.0"), 200, payload("v1.8.0"), rc)
+        check(.newer("v1.7.9"), 200, payload("v1.7.9"), rc)
+        check(.available("v1.10.0"), 200, payload("v1.10.0"), stable)
+        check(.current("v1.8.0"), 200, payload("1.8.0+build.1"), stable)
+        for tag in ["v1.8.1-rc.1", "1.08.1", "1.8", "1.8.0 ", "1.8.0\n", "v999999999999999999999.0.1", "latest", "1x8x1"] {
+            if case .unavailable = ReleaseUpdatePolicy.evaluate(status: 200, data: payload(tag), installed: stable) {} else { fatalError("Invalid tag accepted: " + tag) }
+        }
+        for code in [404, 403, 429, 500] {
+            if case .unavailable = ReleaseUpdatePolicy.evaluate(status: code, data: Data(), installed: stable) {} else { fatalError("HTTP failure accepted") }
+        }
+        for data in [payload("2.0.0", draft: true), payload("2.0.0", prerelease: true), Data(), Data("{}".utf8)] {
+            if case .unavailable = ReleaseUpdatePolicy.evaluate(status: 200, data: data, installed: stable) {} else { fatalError("Invalid response accepted") }
+        }
+        precondition(ReleaseUpdatePolicy.endpoint.absoluteString == "https://api.github.com/repos/HartBeat-OS/knowledge-downloader/releases/latest")
+        precondition(ReleaseUpdatePolicy.releasePage.absoluteString == "https://github.com/HartBeat-OS/knowledge-downloader/releases/latest")
+        print("Release update policy tests passed (stable/current/RC/newer, invalid versions, HTTP errors and draft/prerelease rejection).")
+    }
+}

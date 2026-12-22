@@ -1,0 +1,71 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+ROOT="$PWD"
+APP="$ROOT/build/HartBeat OS Knowledge Downloader.app"
+if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 ]]; then
+  echo 'Requires an Apple Silicon Mac.' >&2; exit 1
+fi
+[[ ! -e "$APP" ]] || { echo "Build already exists: $APP. Use a fresh candidate directory." >&2; exit 1; }
+mkdir -p "$ROOT/build"
+STAGE=$(mktemp -d "$ROOT/build/.candidate.XXXXXX")
+BUNDLE="$STAGE/HartBeat OS Knowledge Downloader.app"
+mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
+/usr/bin/ditto "$ROOT/Resources" "$BUNDLE/Contents/Resources"
+cp "$ROOT/Info.plist" "$BUNDLE/Contents/Info.plist"
+# Explicitly bundle the verified original code license and version-matched offline help.
+cp "$ROOT/LICENSE" "$BUNDLE/Contents/Resources/LICENSE.txt"
+cp "$ROOT/USER_GUIDE.md" "$ROOT/INSTALL_MAC.md" "$BUNDLE/Contents/Resources/"
+for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png; do
+  [[ -s "$BUNDLE/Contents/Resources/$document" ]] || { echo "Missing bundled resource: $document"; exit 1; }
+done
+cmp "$ROOT/LICENSE" "$BUNDLE/Contents/Resources/LICENSE.txt"
+cmp "$ROOT/USER_GUIDE.md" "$BUNDLE/Contents/Resources/USER_GUIDE.md"
+cmp "$ROOT/INSTALL_MAC.md" "$BUNDLE/Contents/Resources/INSTALL_MAC.md"
+cmp "$ROOT/Resources/ThirdPartyNotices.txt" "$BUNDLE/Contents/Resources/ThirdPartyNotices.txt"
+cmp "$ROOT/Resources/HartBeatOS-Header.png" "$BUNDLE/Contents/Resources/HartBeatOS-Header.png"
+/usr/bin/plutil -lint "$BUNDLE/Contents/Info.plist"
+ICON="$BUNDLE/Contents/Resources/HartBeatOS-KnowledgeDownloader.icns"
+printf '%s  %s\n' '7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81' "$ICON" | /usr/bin/shasum -a 256 -c -
+echo "=== Test screen permission decision policy ==="
+/bin/bash "$ROOT/Tests/ScreenPermissionPolicyTests.sh"
+echo "=== Test capture source attribution ==="
+/usr/bin/xcrun swiftc -parse-as-library -target arm64-apple-macos13.0 \
+  "$ROOT/CaptureSource.swift" "$ROOT/Tests/CaptureSourceTests.swift" \
+  -o "$STAGE/capture-source-tests"
+"$STAGE/capture-source-tests"
+mv "$STAGE/capture-source-tests" "$ROOT/build/capture-source-tests"
+echo "=== Test capture options ==="
+/usr/bin/xcrun swiftc -parse-as-library -target arm64-apple-macos13.0 \
+  "$ROOT/CaptureOptions.swift" "$ROOT/Tests/CaptureOptionsTests.swift" \
+  -o "$STAGE/capture-options-tests"
+"$STAGE/capture-options-tests"
+mv "$STAGE/capture-options-tests" "$ROOT/build/capture-options-tests"
+echo "=== Test compact action preferences ==="
+/usr/bin/xcrun swiftc -warnings-as-errors -parse-as-library -target arm64-apple-macos13.0 \
+  "$ROOT/CompactActionPolicy.swift" "$ROOT/Tests/CompactActionPolicyTests.swift" \
+  -o "$STAGE/compact-action-tests"
+"$STAGE/compact-action-tests"
+mv "$STAGE/compact-action-tests" "$ROOT/build/compact-action-tests"
+echo "=== Test release update policy ==="
+/usr/bin/xcrun swiftc -warnings-as-errors -parse-as-library -target arm64-apple-macos13.0 \
+  "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/Tests/ReleaseUpdatePolicyTests.swift" \
+  -o "$STAGE/release-update-tests"
+"$STAGE/release-update-tests"
+mv "$STAGE/release-update-tests" "$ROOT/build/release-update-tests"
+echo "=== Compile application (warnings are errors) ==="
+/usr/bin/xcrun swiftc -warnings-as-errors -O -parse-as-library -target arm64-apple-macos13.0 \
+  "$ROOT/main.swift" "$ROOT/CompactActionPolicy.swift" "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/ReleaseUpdateView.swift" "$ROOT/SystemAudioCapture.swift" "$ROOT/Capture.swift" "$ROOT/StillCapture.swift" "$ROOT/CaptureOptions.swift" "$ROOT/CaptureSource.swift" "$ROOT/RegionEditor.swift" "$ROOT/WhisperModelManager.swift" \
+  -o "$BUNDLE/Contents/MacOS/HartBeatVideo"
+/usr/bin/plutil -lint "$ROOT/CaptureEntitlements.plist"
+/usr/bin/codesign --force --sign - --entitlements "$ROOT/CaptureEntitlements.plist" "$BUNDLE"
+/usr/bin/codesign --verify --strict --verbose=2 "$BUNDLE"
+VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE/Contents/Info.plist")
+[[ "$VERSION" == 1.8.0 ]]
+if /usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist" >/dev/null 2>&1; then echo "STOP: Candidate marker in stable build." >&2; exit 1; fi
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10818 ]]
+[[ ! -e "$APP" ]]
+mv "$BUNDLE" "$APP"
+rmdir "$STAGE"
+echo "Built v$VERSION at $APP. Existing installed apps and GitHub were not modified."
+/usr/bin/file "$APP/Contents/MacOS/HartBeatVideo"

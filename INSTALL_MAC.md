@@ -1,52 +1,76 @@
-# Install HartBeat OS Video Downloader (macOS)
+# HartBeat OS Knowledge Downloader — macOS setup and installation
 
-## Step 1 — Install dependencies
+Version-matched setup for v1.8.0 (build 10818), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
 
-This application requires Apple's Command Line Tools, Homebrew, yt-dlp, FFmpeg (including ffprobe), and Deno for its current YouTube support.
+## Requirements
 
-1. Open Terminal and install Apple's command-line tools (skip if already installed):
+- Apple Silicon Mac (arm64). macOS 15 or later is recommended for all features. Screen recording and screenshots require macOS 15+; system audio capture requires macOS 14.2+. The current app targets macOS 13 for supported non-capture features. Intel and older macOS runtime compatibility have not been established.
+- Sufficient writable disk space for recordings, temporary conversion files and optional local speech models.
+- For source builds only: Apple Xcode Command Line Tools with a macOS SDK that supports the APIs used here. Install if needed with `xcode-select --install`.
+- For media processing: Homebrew-installed tools in /opt/homebrew/bin or /usr/local/bin. The application does not silently install or upgrade these tools.
 
-   ```bash
-   xcode-select --install
-   xcrun swiftc --version
-   ```
+## First-time dependency setup
 
-2. If Homebrew is not installed, follow its official installation instructions at <https://brew.sh/>. Review the command there before running it. On Apple Silicon, Homebrew normally installs under `/opt/homebrew`; Intel builds have not been validated.
+Install Homebrew from its official site, https://brew.sh, following its instructions. Then review and run the commands for the features you need:
 
-3. Install downloader dependencies:
+```bash
+brew install yt-dlp ffmpeg deno whisper-cpp
+```
 
-   ```bash
-   brew install yt-dlp ffmpeg deno
-   which yt-dlp ffmpeg ffprobe deno
-   ```
+FFmpeg provides ffmpeg and ffprobe. yt-dlp is used for supported URL downloads; Deno supports YouTube's JavaScript extraction. whisper-cpp supplies whisper-cli; a compatible model is also needed for local speech transcription. A screenshot alone does not need any of these command-line tools. To update tools that you already installed, review:
 
-4. Optional: local speech-to-text when no captions are available:
+```bash
+brew update
+brew upgrade yt-dlp ffmpeg deno whisper-cpp
+```
 
-   ```bash
-   brew install whisper-cpp
-   ```
+Omit packages that you have not installed or do not use. Platform changes can break URL downloading even with updated tools. YouTube extraction may retrieve JavaScript components from npm through yt-dlp. Homebrew and other upstream services have their own terms and licenses.
 
-   Obtain a compatible, appropriately licensed `ggml-base.en.bin` speech model separately and place it in `~/.local/share/whisper.cpp/models/`. The program does not bundle or download a model. Without it, the program can still create transcripts from available source captions.
+## Build and install from the source release
 
-## Step 2 — Install HartBeat OS Video Downloader
+1. Download the source ZIP for v1.8.0 from the official [GitHub Releases page](https://github.com/HartBeat-OS/knowledge-downloader/releases). Extract it to a new folder.
+2. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
+3. Open Terminal and change into the extracted directory (adjust the path to match its actual name). Review the scripts, then run:
 
-1. Download a release ZIP from the GitHub repository after its owner publishes it.
-2. Extract the ZIP in Finder.
-3. Quit the running HartBeat OS Video Downloader.
-4. In Terminal type `bash ` (including a space), drag the extracted `install.command` into Terminal, and press Return. Alternatively, if you extracted into the default Downloads path, run:
+```bash
+cd "$HOME/Downloads/knowledge-downloader-1.8.0"
+bash build-mac.sh && bash install-mac.sh --install
+```
 
-   ```bash
-   bash "$HOME/Downloads/HartBeat-VideoDownloader-v1.7.4/install.command"
-   ```
+Alternatively, from the extracted directory run `bash install.command` and confirm the interactive build-and-install prompt. No private checkout, developer account, or separate candidate overlay is required. Do not use sudo. The installer requires write permission to /Applications.
 
-5. Open `~/Applications/HartBeat OS Video Downloader.app` and confirm version 1.7.4. The installer updates the *existing* app in this folder; it does not create version-numbered app copies. If you keep the app elsewhere, move your one canonical app into `~/Applications` before updating, or adjust the installer deliberately.
-6. Open **About → View MIT License** and verify the full license is displayed.
-7. Test **System / Light / Dark** and a permitted video URL; review `transcript-status.txt` if a transcript was not created.
+The build runs five automated test suites and treats compiler warnings as errors; it creates a locally ad-hoc-signed app. The installer verifies the exact bundle version, signature and icon before replacing supported previous copies, backs those copies up, and opens the canonical installed application. The installer never silently installs third-party software. For build-only evaluation run `bash build-mac.sh`. Rebuild from a fresh extracted directory if a build already exists.
 
-### GitHub repository setup (maintainer)
+Verify the version and signature:
 
-Before publishing, replace the placeholder URL in `repository-url.txt` with the real repository address (`https://github.com/owner/repo`). Publish `INSTALL_MAC.md` at the repository root and create a tagged GitHub Release so **Check for Updates** has a `releases/latest` destination. Until configured, the app displays an explanatory note rather than an inaccurate link. The app **does not auto-download or execute updates**.
+```bash
+APP="/Applications/HartBeat OS Knowledge Downloader.app"
+/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist"
+/usr/bin/codesign --verify --strict --verbose=2 "$APP"
+open "$APP"
+```
 
-### Limitations
+Expected: version 1.8.0, build 10818. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
-This is a local test build, not a signed or notarized public release. Only download content you own or are authorized to download, and follow applicable platform terms and access restrictions. The MIT license applies to application code, not HartBeat OS branding or third-party tools. Publishing an open-source repository requires a separate branding notice and third-party license review.
+## macOS recording permissions
+
+Allow only the requested recording mode for the installed application. Under System Settings > Privacy & Security, approve Screen & System Audio Recording for screen/screenshot capture, or System Audio Recording Only if requested for audio. Approve Microphone only when you explicitly enable it for a screen recording. Follow any Quit & Reopen prompt. Exact labels can vary by macOS version.
+
+Ad-hoc signed development builds can change code identity on upgrade. The local source installer conditionally resets only this application's ScreenCapture grant when its verified ad-hoc code identity changes; the user must approve access again. Never reset all apps' privacy approvals or disable macOS protections. This is a development workaround, not a substitute for stable Developer ID signing and notarization for general distribution. If a permission failure persists, stop, collect the error and troubleshoot the installed version rather than repeatedly toggling approvals.
+
+## Whisper local transcription
+
+Open Whisper Transcription Model Manager. Select an existing compatible .bin model or explicitly download a listed model after reviewing its size and origin. Managed models are stored in ~/.local/share/whisper.cpp/models; managed downloads are checksum-verified. Detected does not mean successfully tested. Test a short sample of speech. Models and whisper-cli are separate from the app; no paid cloud transcription API is required.
+
+## Backups and recovery
+
+The local source installer prints BACKUP_PATH, under ~/Library/Application Support/HartBeatOS/Knowledge Downloader/Backups/install.XXXXXX. Preserve that directory and your chosen destination. To roll back, quit the app and use Finder to preserve the new bundle separately before restoring the appropriate backed-up application to its original name/path (system-knowledge = /Applications/HartBeat OS Knowledge Downloader.app; system-video = /Applications/HartBeat OS Video Downloader.app; user-knowledge and user-video = the corresponding paths under ~/Applications). Never delete recording folders or models during rollback. Verify the restored version and approve recording access if requested.
+
+## Checking for updates
+
+Open About. The app reads its installed version and build from its own bundle and checks the latest stable public GitHub release. If a newer stable version is available, choose Download Latest Version to open the release page in your browser. The app does not download or execute an update automatically. A private repository, missing stable release, offline connection or rate limit is reported as unavailable, not as up to date.
+
+## Distribution limitations
+
+This release provides source, not a signed/notarized installer. The macOS build and all local model/tool installations are performed on the user's machine. Dependency versions, platform accessibility and codec obligations can vary. See Credits & Licenses and the release notes. Do not interpret an available URL, a media file, or machine-generated transcript as an authorization to redistribute that material.

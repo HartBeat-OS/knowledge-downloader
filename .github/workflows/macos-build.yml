@@ -1,0 +1,32 @@
+name: Apple Silicon source build
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos-source-build:
+    # No private-runner spend. No execution on fork PRs.
+    if: github.event.repository.private == false && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Fetch exact source commit from public repository
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE_REPO: ${{ github.repository }}
+        run: |
+          [[ "$SOURCE_REPO" == "HartBeat-OS/knowledge-downloader" ]]
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          git init .
+          git remote add origin "https://github.com/$SOURCE_REPO.git"
+          git fetch --depth 1 origin "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
+      - name: Build, test and verify local code signature
+        run: |
+          bash build-mac.sh
+          codesign --verify --strict --verbose=2 "build/HartBeat OS Knowledge Downloader.app"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "build/HartBeat OS Knowledge Downloader.app/Contents/Info.plist"

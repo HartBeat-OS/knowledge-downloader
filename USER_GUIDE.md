@@ -1,0 +1,43 @@
+# Instructions — HartBeat OS Knowledge Downloader v1.8.0
+
+## Get started
+
+Choose **Change** beside the selected action to expand the action list; select one of the six actions. The compact interface remembers the last selected action, collapses the list, and never starts a download or capture just because you select an action or reopen the app. Click the colored action to begin. Expand **Destination folder** to select your output location. The default is ~/Downloads/HartBeatOS-Research-Videos; the app remembers the chosen folder. Appearance and dependency settings belong under Settings.
+
+## Six actions
+
+1. **URL Video + Audio + Transcript** — Expand Direct download setup. Paste one supported HTTPS media URL. Select or confirm the detected platform (YouTube, Facebook, Instagram, X, TikTok, LinkedIn, Reddit or experimental Substack). For Instagram, use an individual Reel or Post URL, not a profile or collection. No playlists. The app attempts video/audio extraction and English source captions first, then local Whisper if captions are unavailable and speech audio is present. An audio-only or silent source may not produce all three outputs. Access and availability depend on the source. A URL failure is not permission to circumvent access controls.
+2. **Screen Capture + Audio + Transcript** — Enter a recording name, choose or type any source, and optionally include its URL. Choose Selected Region, Full Screen, or Window. Cursor and microphone are off by default; enable either deliberately if desired. Adjust selection and start recording. Play authorized material; stop using the recording control or menu-bar Stop control. Wait for validation, audio extraction and local transcription. Other system sounds may be included. Finish or exit without recording before changing action.
+3. **Local Media — Generate Transcript Only** — Choose an existing audio or video file, then select a Markdown (.md) output location. FFmpeg and a working local Whisper CLI/model are required. Existing media is not replaced. Choose a distinct output if a transcript already exists. No media download or screen recording is needed.
+4. **Podcast/Radio/System Audio Capture + Transcript** — Give the recording a name; optionally specify Podcast, Internet Radio, Music, Game, Other, or your own source. Leave Generate transcript (speech) checked for spoken content or uncheck for audio only. Start recording and play authorized sound on your Mac. Stop from the app or menu bar. It records supported system playback, not screen images or the microphone. Other apps and notifications may be audible; mute them first. Protected playback and some output routes may not be capturable. Check actual playback and transcript.
+5. **Screenshot — Image Only** — Choose Full Screen (the display containing the pointer when you clicked Screenshot) or Selected Region (adjust the rectangle on a connected display). The app hides before capturing, restores its window afterward, and saves a PNG. No audio or transcription.
+6. **Whisper Transcription Model Manager** — Select or download a compatible local speech model. Choose smaller models for speed/disk savings and larger models when your Mac's resources permit. Review the model size, download source and readiness. A detected model is not a tested one; verify with speech.
+
+## Find your saved knowledge
+
+```
+Chosen destination/
+  YouTube/ or another supported platform/
+    Media title - source ID/      video.mp4, audio.mp3, transcript.md (when created)
+  Screen Capture/
+    Your recording name/         video.mp4, audio.mp3, transcript.md (when created)
+  Audio Captures/
+    Your recording name/         audio-original.caf, audio.mp3, transcript.md (if requested and created)
+  ScreenCaptures/
+    Screenshot….png
+```
+
+Capture jobs may retain original media, metadata and status files even if processing fails. The local-media action saves the transcript to the location you choose in its save dialog. Check media-status.txt, transcript-status.txt, source-url.txt or capture-metadata.json where present. Never infer transcription success just from a file name; inspect the transcript and play the media. Transcripts may contain errors and must be verified before using them as evidence.
+
+## Privacy and troubleshooting
+
+Use only material you are authorized to access, download, record and transcribe. Respect copyright, participant privacy, platform terms and access controls. Local Whisper processes speech on your Mac; direct URL downloading and optional dependencies/models use internet services. Browser authentication is off by default; enabling it allows yt-dlp to use your selected signed-in browser session locally, which may request Keychain access. Do not share cookie files, login tokens or sensitive capture URLs. No cloud transcription is required.
+
+- Missing tool: open Settings > Software & Dependencies and review the setup guide.
+- Model detected but transcript missing: verify CLI/model and FFmpeg, inspect the current status file, and retry using Local Media.
+- No sound: check that audible supported playback is active, recording permission is granted, and the correct route works; replay the saved recording.
+- Permission error: confirm canonical app and version, approve the specific permission in System Settings and follow Quit & Reopen. Do not disable security protections.
+- URL download unavailable: confirm authorization, supported source and correct URL; update the relevant tools if needed. Use screen capture only where recording is permitted.
+- If recording is in progress, stop it before quitting; wait for processing to finish.
+
+See the installation guide and About > Credits & Licenses for setup, software acknowledgments and license information. Open About to see the installed version/build and the latest verified stable public release. An update link opens the official GitHub release page; no automatic install is performed. If the repository or network is unavailable, retry later. The Love our FREE App? section is optional; it links to Ehsan.ART, but donation processing is not yet configured.
