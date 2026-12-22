@@ -68,8 +68,8 @@ echo "=== Compile application (warnings are errors) ==="
 /usr/bin/codesign --verify --strict --verbose=2 "$BUNDLE"
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE/Contents/Info.plist")
 [[ "$VERSION" == 1.8.1 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC1 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10819 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC2 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10820 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

@@ -5,11 +5,11 @@ import AppKit
 final class CreatorLibraryModel: ObservableObject {
     @Published var expanded = false
     @Published var previewExpanded = false
-    @Published var local = true
+    @Published var platform: CreatorPlatform = .youtube
     @Published var source = ""
     @Published var order: CreatorOrder = .newest
     @Published var scope: CreatorScope = .ten
-    @Published var output: CreatorOutput = .transcript
+    @Published var output: CreatorOutput = .video
     @Published var authorized = false
     @Published private(set) var busy = false
     @Published private(set) var scanning = false
@@ -23,11 +23,24 @@ final class CreatorLibraryModel: ObservableObject {
     @Published private(set) var pauseRequested = false
     @Published private(set) var stopRequested = false
     @Published private(set) var paused = false
-    @Published var status = "Choose a source and scan before starting."
+    @Published var status = "Enter a creator URL to get started."
     private var finished = Set<String>()
 
+    var local: Bool { platform == .local }
+    var canScan: Bool {
+        guard !busy, !paused, platform.supported else { return false }
+        return local ? !source.isEmpty : authorized && CreatorPolicy.remoteURL(source, platform: platform) != nil
+    }
+    func choosePlatform(_ value: CreatorPlatform) {
+        guard value != platform else { return }
+        platform = value; source = ""; invalidate()
+    }
+    func enterSource(_ value: String) {
+        if let detected = CreatorPolicy.detectPlatform(value), detected != platform { platform = detected }
+        source = value; invalidate()
+    }
     var format: CreatorOutput { local ? .transcript : output }
-    var summary: String { [scope.rawValue, order.rawValue, format.rawValue].joined(separator: " · ") }
+    var summary: String { [platform.rawValue, scope.rawValue, order.rawValue].joined(separator: " · ") }
     var eligible: Bool { !busy && !paused && scan != nil && authorized && !selected.subtracting(finished).isEmpty }
     var durationSummary: String {
         let items = rows.filter { selected.contains($0.id) }
@@ -39,7 +52,7 @@ final class CreatorLibraryModel: ObservableObject {
         guard !busy else { return }
         scan = nil; rows = []; selected = []; pending = []; finished = []
         paused = false; authorized = false; completed = 0; skipped = 0; failures = [:]
-        status = "Choose a source and scan before starting."
+        status = local ? "Choose the folder containing media to transcribe." : platform.supported ? "Enter a creator URL to get started." : "Creator batch is not available for this platform yet."
     }
     func chooseFolder() {
         let panel = NSOpenPanel()
@@ -47,28 +60,26 @@ final class CreatorLibraryModel: ObservableObject {
         if panel.runModal() == .OK, let url = panel.url { source = url.path; invalidate() }
     }
     func startScan(destination: String) {
-        guard !busy, !paused, !source.isEmpty, local || authorized else { return }
-        let path = source, isLocal = local, mode = format
+        guard canScan else { return }
+        let path = source, isLocal = local, mode = format, selectedPlatform = platform
         busy = true; scanning = true; scan = nil; rows = []; pending = []; selected = []; finished = []
         completed = 0; skipped = 0; failures = [:]; status = "Scanning metadata; no media downloads."
         Task {
             do {
                 let result = try await Task.detached(priority: .userInitiated) {
                     if isLocal { return try CreatorLibraryEngine.scanLocal(path: path, destination: destination) }
-                    return try CreatorLibraryEngine.scanYouTube(url: path, destination: destination)
+                    return try CreatorLibraryEngine.scanRemote(platform: selectedPlatform, url: path, destination: destination)
                 }.value
                 scan = result
-                let newest = CreatorPolicy.sorted(result.items, order: .newest)
-                let scopeItems = Array(newest.prefix(scope.limit))
                 var ready: [CreatorItem] = []
-                for item in CreatorPolicy.sorted(scopeItems, order: order) {
+                for item in CreatorPolicy.selection(result.items, order: order, scope: scope) {
                     if CreatorLibraryEngine.receipt(item, root: result.root, output: mode) != nil { skipped += 1 }
                     else { ready.append(item) }
                 }
                 rows = ready; selected = Set(ready.map(\.id)); previewExpanded = true
                 status = "\(result.discovered) reported · \(ready.count) ready · \(skipped) already complete · \(result.unavailable) unavailable in scanned items."
                 if result.limited { status += " Only the first 100 source entries were inspected." }
-                if !result.local { status += " Channel Videos tab or supplied playlist only; completeness not guaranteed." }
+                if !result.local { status += " Only accessible videos returned by the platform are listed." }
             } catch { status = "Scan failed: " + error.localizedDescription }
             busy = false; scanning = false
         }
@@ -148,26 +159,39 @@ struct CreatorLibraryView: View {
         VStack(alignment: .leading, spacing: 8) {
             DisclosureGroup(isExpanded: $batch.expanded) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Picker("Source", selection: Binding(get: { batch.local }, set: { value in batch.local = value; batch.source = ""; batch.invalidate() })) {
-                        Text("Local media folder").tag(true)
-                        Text("YouTube channel / playlist").tag(false)
+                    Picker("Platform", selection: Binding(get: { batch.platform }, set: { batch.choosePlatform($0) })) {
+                        ForEach(CreatorPlatform.allCases) { Text($0.menuLabel).tag($0) }
                     }
                     if batch.local {
                         HStack {
-                            Text(batch.source.isEmpty ? "Choose a media folder" : batch.source)
+                            Text(batch.source.isEmpty ? "Select input audio/video folder" : batch.source)
                                 .lineLimit(2).font(.caption).textSelection(.enabled)
                             Spacer()
-                            Button("Choose…") { batch.chooseFolder() }
+                            Button("Choose Input Folder…") { batch.chooseFolder() }
+                        }
+                    } else if batch.platform.supported {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Creator URL or @handle").font(.subheadline)
+                            HStack {
+                                TextField(batch.platform.placeholder, text: Binding(get: { batch.source }, set: { batch.enterSource($0) }))
+                                    .textFieldStyle(.roundedBorder)
+                                Button("Paste") {
+                                    if let value = NSPasteboard.general.string(forType: .string) { batch.enterSource(value) }
+                                }
+                            }
+                            if !batch.source.isEmpty && CreatorPolicy.remoteURL(batch.source, platform: batch.platform) == nil {
+                                Text("Enter a creator profile URL or @handle, not a single video.").font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     } else {
-                        TextField("https://www.youtube.com/@Creator", text: Binding(get: { batch.source }, set: { value in batch.source = value; batch.invalidate() }))
-                            .textFieldStyle(.roundedBorder)
-                        Text("Authorized public videos only. No sign-in, cookies, paywalls or live streams. RC1 scans at most 100 entries.").font(.caption).foregroundStyle(.secondary)
+                        Text("Creator profile downloads are not supported for this platform yet. Use single-file mode for individual links.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
+                    if batch.platform.supported {
                     Picker("Processing order", selection: Binding(get: { batch.order }, set: { value in batch.order = value; batch.invalidate() })) {
                         ForEach(CreatorOrder.allCases) { Text($0.rawValue).tag($0) }
                     }
-                    Picker("Scope", selection: Binding(get: { batch.scope }, set: { value in batch.scope = value; batch.invalidate() })) {
+                    Picker("Number of items", selection: Binding(get: { batch.scope }, set: { value in batch.scope = value; batch.invalidate() })) {
                         ForEach(CreatorScope.allCases) { Text($0.rawValue).tag($0) }
                     }
                     if batch.local { Text("Output: Transcript Only — original media stays untouched.").font(.caption) }
@@ -176,18 +200,19 @@ struct CreatorLibraryView: View {
                             ForEach(CreatorOutput.allCases) { Text($0.rawValue).tag($0) }
                         }
                     }
-                    Text("Known dates first; unknown dates last. Local dates are file modification dates. Pinned-first ordering is not supported yet.").font(.caption).foregroundStyle(.secondary)
+                    Text(batch.local ? "Existing files stay unchanged; transcripts go to Destination folder." : "Up to 100 source entries inspected; unknown dates last.").font(.caption).foregroundStyle(.secondary)
                     Toggle("I am authorized to access and process this media", isOn: $batch.authorized)
                     HStack {
-                        Button("Scan Library") { batch.startScan(destination: destination) }
-                            .disabled(batch.source.isEmpty || (!batch.local && !batch.authorized))
+                        Button(batch.local ? "Find Media Files" : "Find Creator Videos") { batch.startScan(destination: destination) }
+                            .buttonStyle(.borderedProminent).disabled(!batch.canScan)
                         Spacer()
-                        Button("Whisper Model Manager", action: openModelManager)
+                        Button("Whisper Transcription Model Manager", action: openModelManager)
+                    }
                     }
                 }.padding(.top, 6).disabled(batch.busy || batch.paused)
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    Label("Creator Library — Batch Download & Transcribe", systemImage: "books.vertical")
+                    Label("Creator Library", systemImage: "books.vertical")
                         .font(.headline)
                     Text(batch.summary).font(.caption).foregroundStyle(.secondary)
                 }
@@ -241,7 +266,7 @@ struct CreatorLibraryView: View {
                     Text("\(batch.completed) done · \(batch.pending.count) pending").font(.caption)
                 }
             }
-            Text(batch.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            if batch.busy || batch.paused || batch.scan != nil || batch.status.hasPrefix("Scan failed") { Text(batch.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
         }
 
     }

@@ -1,8 +1,8 @@
-# HartBeat OS Knowledge Downloader — v1.8.1 RC1
+# HartBeat OS Knowledge Downloader — v1.8.1 RC2
 
 Turn Content Into Intelligence. FREE knowledge capture and local speech transcription for macOS.
 
-Development candidate v1.8.1 RC1 (build 10819) is based on stable v1.8.0. It is not a public stable release. No signed/notarized binary installer is included.
+Development candidate v1.8.1 RC2 (build 10820) is based on stable v1.8.0. It is not a public stable release. No signed/notarized binary installer is included.
 
 ## Features
 
@@ -15,14 +15,13 @@ Development candidate v1.8.1 RC1 (build 10819) is based on stable v1.8.0. It is 
 
 The compact interface remembers the last action, never starts it automatically, and provides expandable setup, destination, action list and voluntary support footer. The original HartBeat OS logo links to HartBeatOS.com. About displays the installed version/build and checks GitHub for the latest stable public release. It does not install software or accept payments.
 
-## Batch Mode (RC1)
+## Batch Mode (RC2)
 Check **Batch Mode** beside Settings. The main window switches to the collapsible Creator Library workspace. Uncheck to restore all six single-item actions; the last selected action and mode are remembered. Switching modes does not start a job.
 
-- Start with a folder containing media you are authorized to process. Local folder source produces transcripts only and leaves originals intact.
-- Experimental authorized YouTube channel Videos tab / playlist scanning and download; at most 100 entries are inspected. Preview first, select items and explicitly start. Full-library coverage, Shorts/Streams tabs, pinned-first and all other platforms are deferred.
-- Choose processing order and scope; known dates are sorted, unknown dates follow. Local ordering uses file modification dates, not publishing dates.
-- Output: transcript only (default), or remote audio/video bundles. Local Whisper is required. Completed matching outputs are skipped, and per-item receipts and an index preserve provenance.
-- Pause/stop after the current item; after restart rescan to skip completed matching outputs. No background auto-resume. See [RC1 test plan and limitations](V1.8.1-RC1-TEST-PLAN.md).
+- Online creator profiles are the default. Experimental authorized YouTube channel Videos tab / playlist and TikTok creator-profile scanning and download; paste a supported profile URL or enter @handle. At most 100 source entries are inspected. Choose the processing order and number of items, preview, then explicitly start. Remaining platforms are visible but marked unavailable for creator batch. Full-library coverage, Shorts/Streams tabs and pinned-first are deferred.
+- Local files — transcribe only is an optional source for existing media; originals remain intact. Ordering uses file modification dates rather than publication dates. Known dates are sorted within the inspected set, unknown dates last.
+- Output: video + audio + transcript (online default), audio + transcript, or transcript only. Local Whisper is required. Completed matching outputs are skipped, and per-item receipts and an index preserve provenance.
+- Pause/stop after the current item; after restart rescan to skip completed matching outputs. No background auto-resume. See [RC2 test plan and limitations](V1.8.1-RC2-TEST-PLAN.md).
 
 ## Setup and documentation
 

@@ -88,9 +88,9 @@ enum CreatorLibraryEngine {
             while p.isRunning && Date() < grace { Thread.sleep(forTimeInterval: 0.1) }
             if p.isRunning { _ = Darwin.kill(p.processIdentifier, SIGKILL) }
             p.waitUntilExit()
-            throw fail("YouTube operation timed out. No automatic retry.")
+            throw fail("Creator scan or download timed out. Please try again later.")
         }
-        guard p.terminationStatus == 0 else { throw fail("YouTube extraction failed. Check authorized availability and tools; no automatic retry.") }
+        guard p.terminationStatus == 0 else { throw fail("The platform did not return accessible media. Confirm the URL and your permission to access it; no automatic retry.") }
         let size = (try stdout.resourceValues(forKeys: [.fileSizeKey])).fileSize ?? 0
         guard size <= 64 * 1024 * 1024 else { throw fail("Metadata exceeds the candidate limit.") }
         return try Data(contentsOf: stdout)
@@ -116,31 +116,56 @@ enum CreatorLibraryEngine {
                 let id = try hashFile(file.0)
                 let result = try? VideoModel.run(probe, ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file.0.path])
                 let duration = result.flatMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
-                items.append(CreatorItem(id: id, title: file.0.deletingPathExtension().lastPathComponent, source: file.0.path, date: file.1.map { date.string(from: $0) }, duration: duration, position: i, local: true))
+                items.append(CreatorItem(id: id, title: file.0.deletingPathExtension().lastPathComponent, source: file.0.path, date: file.1.map { date.string(from: $0) }, duration: duration, position: i, local: true, timestamp: file.1?.timeIntervalSince1970))
             } catch { unavailable += 1 }
         }
         let root = try libraryRoot(destination: destination, platform: "Local", identity: dir.path)
         return CreatorScan(name: dir.lastPathComponent, root: root, items: items, discovered: files.count, unavailable: unavailable, limited: files.count > CreatorPolicy.cap, local: true)
     }
-    static func scanYouTube(url: String, destination: String) throws -> CreatorScan {
-        guard let address = CreatorPolicy.youtubeURL(url) else { throw fail("Use an HTTPS YouTube channel, @handle, or playlist URL.") }
-        let deno = try tool("deno")
-        let data = try yt(["--js-runtimes", "deno:" + deno, "--remote-components", "ejs:npm", "--no-flat-playlist", "--ignore-errors", "--skip-download", "--dump-single-json", "--playlist-end", String(CreatorPolicy.cap + 1), "--", address.absoluteString], timeout: 1800)
+    static func remoteOptions(_ platform: CreatorPlatform) throws -> [String] {
+        if platform == .youtube {
+            let deno = try tool("deno")
+            return ["--js-runtimes", "deno:" + deno, "--remote-components", "ejs:npm"]
+        }
+        return []
+    }
+    static func scanRemote(platform: CreatorPlatform, url: String, destination: String) throws -> CreatorScan {
+        guard (platform == .youtube || platform == .tiktok),
+              let address = CreatorPolicy.remoteURL(url, platform: platform) else {
+            throw fail("Enter a valid " + platform.rawValue + " creator URL or @handle.")
+        }
+        let data = try yt(try remoteOptions(platform) + ["--no-flat-playlist", "--ignore-errors", "--skip-download", "--dump-single-json", "--playlist-end", String(CreatorPolicy.cap + 1), "--", address.absoluteString], timeout: 1800)
         guard let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let entries = dict["entries"] as? [Any],
-              let identity = dict["id"] as? String, !identity.isEmpty else { throw fail("No identifiable YouTube library was returned.") }
-        let title = dict["title"] as? String ?? "YouTube Library"
+              let identity = dict["id"] as? String, !identity.isEmpty else { throw fail("No creator library was returned. Check the profile URL and availability.") }
+        let title = dict["title"] as? String ?? platform.rawValue + " Creator"
+        let dateFormatter = ISO8601DateFormatter(); dateFormatter.formatOptions = [.withFullDate]
         var items: [CreatorItem] = [], unavailable = 0
         for (i, entry) in entries.prefix(CreatorPolicy.cap).enumerated() {
-            guard let e = entry as? [String: Any], let id = e["id"] as? String, CreatorPolicy.validVideoID(id),
-                  let name = e["title"] as? String, e["is_live"] as? Bool != true,
+            guard let e = entry as? [String: Any], let id = e["id"] as? String,
+                  e["is_live"] as? Bool != true,
                   !["is_live", "is_upcoming", "post_live"].contains(e["live_status"] as? String ?? ""),
                   !["private", "needs_auth", "subscriber_only", "premium_only"].contains(e["availability"] as? String ?? "") else { unavailable += 1; continue }
+            let source: String
+            switch platform {
+            case .youtube:
+                guard CreatorPolicy.validVideoID(id) else { unavailable += 1; continue }
+                source = "https://www.youtube.com/watch?v=" + id
+            case .tiktok:
+                guard let video = CreatorPolicy.tiktokVideoURL(profile: address, id: id) else { unavailable += 1; continue }
+                source = video
+            default: unavailable += 1; continue
+            }
+            let name = e["title"] as? String ?? platform.rawValue + " video " + id
             let duration = (e["duration"] as? NSNumber)?.doubleValue
-            items.append(CreatorItem(id: id, title: name, source: "https://www.youtube.com/watch?v=" + id, date: CreatorPolicy.date(e["upload_date"] as? String), duration: duration.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }, position: i, local: false))
+            let timestamp = (e["timestamp"] as? NSNumber)?.doubleValue
+            let knownTime = timestamp.flatMap { $0.isFinite && $0 > 0 && $0 <= 4102444800 ? $0 : nil }
+            let date = CreatorPolicy.date(e["upload_date"] as? String) ?? knownTime.map { dateFormatter.string(from: Date(timeIntervalSince1970: $0)) }
+            items.append(CreatorItem(id: id, title: name, source: source, date: date, duration: duration.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }, position: i, local: false, timestamp: knownTime))
         }
+        guard !items.isEmpty else { throw fail("No accessible videos found for this creator. No media downloaded.") }
         let total = max(entries.count, dict["playlist_count"] as? Int ?? 0)
-        let root = try libraryRoot(destination: destination, platform: "YouTube", identity: identity)
+        let root = try libraryRoot(destination: destination, platform: platform.rawValue, identity: identity)
         return CreatorScan(name: title, root: root, items: items, discovered: total, unavailable: unavailable, limited: total > CreatorPolicy.cap, local: false)
     }
     static func itemFolder(_ item: CreatorItem, root: URL, output: CreatorOutput) -> URL {
@@ -183,16 +208,15 @@ enum CreatorLibraryEngine {
             guard output == .transcript, values.isRegularFile == true, values.isSymbolicLink != true, try hashFile(source) == item.id else { throw fail("Local file changed since scanning, or unsupported output.") }
             input = source.path
         } else {
-            guard CreatorPolicy.validVideoID(item.id) else { throw fail("Invalid video identity.") }
-            let deno = try tool("deno")
-            let common = ["--js-runtimes", "deno:" + deno, "--remote-components", "ejs:npm", "--no-playlist", "--max-filesize", "1G", "--ffmpeg-location", ffmpeg]
+            guard let platform = CreatorPolicy.checkedRemoteItem(item) else { throw fail("Invalid video URL or identity.") }
+            let common = try remoteOptions(platform) + ["--no-playlist", "--max-filesize", "1G", "--ffmpeg-location", ffmpeg]
             if output == .video {
-                _ = try yt(common + ["-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]", "--merge-output-format", "mp4", "-o", stage.appendingPathComponent("video.%(ext)s").path, "--", "https://www.youtube.com/watch?v=" + item.id], timeout: 3600)
+                _ = try yt(common + ["-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]", "--merge-output-format", "mp4", "-o", stage.appendingPathComponent("video.%(ext)s").path, "--", item.source], timeout: 3600)
                 try VideoModel.requireStream(file: video.path, type: "video", ffprobe: ffprobe)
                 try VideoModel.validatePlayable(video.path, ffmpeg: ffmpeg)
                 _ = try VideoModel.run(ffmpeg, ["-nostdin", "-i", video.path, "-vn", "-c:a", "libmp3lame", audio.path])
             } else {
-                _ = try yt(common + ["-f", "bestaudio/best", "-x", "--audio-format", "mp3", "-o", stage.appendingPathComponent("audio.%(ext)s").path, "--", "https://www.youtube.com/watch?v=" + item.id], timeout: 3600)
+                _ = try yt(common + ["-f", "bestaudio/best", "-x", "--audio-format", "mp3", "-o", stage.appendingPathComponent("audio.%(ext)s").path, "--", item.source], timeout: 3600)
             }
             input = audio.path
         }

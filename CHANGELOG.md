@@ -1,3 +1,10 @@
+# v1.8.1 RC2 — development candidate
+- Default to online creator profiles; choose a platform or paste the URL and detect YouTube/TikTok automatically.
+- Add experimental TikTok creator-library scanning and item acquisition; distinguish unavailable platform batch options.
+- Show the input-folder chooser only for existing local media. Separate destination remains the output location.
+- Sort the inspected set before selecting the requested number of items; timestamp ordering within the same date.
+- Installer accepts the verified prior RC1 installation and checks the exact RC2 bundle (10820).
+
 # v1.8.1 RC1 — development candidate
 
 - Add remembered Batch Mode checkbox beside Settings and a separate collapsible Creator Library workspace.
