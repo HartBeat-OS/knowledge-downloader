@@ -1,3 +1,10 @@
+# v1.8.1 RC9 — development candidate
+
+- Build 10827. Move visual-panel disclosure state into the existing observed presentation object rather than the SDK-dependent State macro. Preserve collapse-on-recording behavior and the SwiftUI binding.
+- Add a source compatibility guard; keep every existing test and warnings-as-errors compilation.
+- Adopt approved tagline: Harvest. Extract. Organize. Empower. Recommend the official Git checkout after the earlier browser-archive execution failure. No security bypass, identity change, or media migration.
+- Stable v1.8.0 remains unchanged; RC9 requires native installation and runtime acceptance.
+
 # v1.8.1 RC8 — development candidate
 - Complete the public name change to HartBeat OS Knowledge Harvester, including the renamed public repository, named source ZIP and extracted folder, release/update links, icon resource filename and new app backup directory.
 - Build 10826; preserve existing app identity and recovery checks. Do not migrate or delete media, models, settings, or previous backups. Keep v1.8.0 as the stable release while RC8 is tested.

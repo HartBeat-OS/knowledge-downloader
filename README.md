@@ -1,10 +1,10 @@
-# HartBeat OS Knowledge Harvester — v1.8.1 RC8
+# HartBeat OS Knowledge Harvester — v1.8.1 RC9
 
-Turn Content Into Intelligence. Capture. Extract. Organize. Empower. FREE knowledge capture and local speech transcription for macOS.
+Harvest. Extract. Organize. Empower. Turn Content Into Intelligence. FREE knowledge capture and local speech transcription for macOS.
 
 The official repository is [HartBeat-OS/knowledge-harvester](https://github.com/HartBeat-OS/knowledge-harvester). The installer installs the canonical Harvester app and backs up supported previous app bundles. The internal bundle identifier, preference keys and model locations remain unchanged for safe upgrades.
 
-Development candidate v1.8.1 RC8 (build 10826) is based on stable v1.8.0. It is not a public stable release. No signed/notarized binary installer is included.
+Development candidate v1.8.1 RC9 (build 10827) is based on stable v1.8.0. It is not a public stable release. No signed/notarized binary installer is included.
 
 ## Features
 
@@ -19,17 +19,17 @@ The compact interface remembers the last action, never starts it automatically, 
 
 New installations default to `~/Downloads/HartBeatOS-Knowledge-Library`. Existing saved destinations and files are preserved. To begin a fresh library, choose an empty HartBeatOS-Knowledge-Library folder once; no existing files are migrated or deleted. New remote downloads save `description.txt` and `hashtags.txt` whenever provided by the source; no automatic backfill.
 
-## Batch Mode (RC8)
+## Batch Mode (RC9)
 Check **Batch Mode** beside Settings. The main window switches to the collapsible Creator Library workspace. Uncheck to restore all six single-item actions; the last selected action and mode are remembered. Switching modes does not start a job.
 
 - Online creator profiles are the default. Experimental authorized YouTube channel Videos tab / playlist and TikTok creator-profile scanning and download; paste a supported profile URL or enter @handle. At most 100 source entries are inspected. Choose the processing order and number of items, preview, then explicitly start. Remaining platforms are visible but marked unavailable for creator batch. Full-library coverage, Shorts/Streams tabs and pinned-first are deferred.
 - Local files — transcribe only is an optional source for existing media; originals remain intact. Ordering uses file modification dates rather than publication dates. Known dates are sorted within the inspected set, unknown dates last.
 - Output: video + audio + transcript (online default), audio + transcript, or transcript only. Local Whisper is required. Completed matching outputs are skipped, and per-item receipts and an index preserve provenance. New folders use Destination / Platform / Creator name / Video title. Earlier RC1/RC2 folders stay unchanged and are linked from the new index.
-- Pause/stop after the current item; after restart rescan to skip completed matching outputs. No background auto-resume. See [RC8 test plan and limitations](V1.8.1-RC8-TEST-PLAN.md).
+- Pause/stop after the current item; after restart rescan to skip completed matching outputs. No background auto-resume. See [RC9 test plan and limitations](V1.8.1-RC9-TEST-PLAN.md).
 
-## Intelligent Visual Knowledge Extraction (RC8)
+## Intelligent Visual Knowledge Extraction (RC9)
 
-Expand the panel in either Single or Batch Mode, choose one or more existing authorized local videos (up to 20), choose Intelligent, Fixed Interval or Hybrid, and start. Intelligent samples once per second, compares grayscale fingerprints, waits for stable changes and optionally uses Apple's local Vision OCR. Fixed uses the chosen 1–600 second interval; Hybrid does both. JPEG/PNG snapshots have numbered names and actual frame timestamps. Optionally create an AI Knowledge Package ZIP containing only Markdown (transcript, timestamped cues, description and snapshot guide when available), hashtags.txt, source-url.txt and numbered JPEG snapshots. Local PNGs are converted to JPEG for export; raw JSON, SRT, original audio/video and other files stay outside the archive. The ZIP contents and integrity are verified before saving. The original files are untouched, and each run creates a distinct package. Native visual detection is heuristic; short/animated changes can be missed. No cloud vision or Ollama LLM in RC8; automatic post-download extraction is deferred. Limits: 4 hours, 2,000 snapshots per video. See the RC8 test plan.
+Expand the panel in either Single or Batch Mode, choose one or more existing authorized local videos (up to 20), choose Intelligent, Fixed Interval or Hybrid, and start. Intelligent samples once per second, compares grayscale fingerprints, waits for stable changes and optionally uses Apple's local Vision OCR. Fixed uses the chosen 1–600 second interval; Hybrid does both. JPEG/PNG snapshots have numbered names and actual frame timestamps. Optionally create an AI Knowledge Package ZIP containing only Markdown (transcript, timestamped cues, description and snapshot guide when available), hashtags.txt, source-url.txt and numbered JPEG snapshots. Local PNGs are converted to JPEG for export; raw JSON, SRT, original audio/video and other files stay outside the archive. The ZIP contents and integrity are verified before saving. The original files are untouched, and each run creates a distinct package. Native visual detection is heuristic; short/animated changes can be missed. No cloud vision or Ollama LLM in RC9; automatic post-download extraction is deferred. Limits: 4 hours, 2,000 snapshots per video. See the RC9 test plan.
 
 ## Setup and documentation
 
@@ -41,6 +41,6 @@ Expand the panel in either Single or Batch Mode, choose one or more existing aut
 - [Acceptance tests](V1.8.0-TEST-PLAN.md)
 - [Release readiness audit](RELEASE_AUDIT.md)
 
-Use the fully branded HartBeatOS-KnowledgeHarvester-v1.8.1-RC8.zip package or download the [RC8 GitHub source archive](https://github.com/HartBeat-OS/knowledge-harvester/archive/refs/heads/1.8.1-RC8.zip). Follow the installation guide. The [official Releases page](https://github.com/HartBeat-OS/knowledge-harvester/releases) remains the stable channel. Extract the candidate source and follow the installation guide. The source is self-contained; no private checkout is required. The build runs automated checks before producing a locally ad-hoc-signed app. No dependencies are installed silently.
+Use the [RC9 source branch](https://github.com/HartBeat-OS/knowledge-harvester/tree/1.8.1-RC9). Follow the Git checkout procedure in Setup & Installation and verify the commit against the candidate handoff. The [official Releases page](https://github.com/HartBeat-OS/knowledge-harvester/releases) remains the stable channel. The build runs automated checks before producing a locally ad-hoc-signed app. No dependencies are installed silently.
 
 Use authorized media only. Verify machine-generated transcripts. All features remain free. Contributions are voluntary; payment routes are not configured.

@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC8
+// HartBeat OS Knowledge Harvester v1.8.1 RC9
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1055,7 +1055,7 @@ struct AboutDownloaderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     HartBeatLogo().frame(width: 300, height: 102).frame(maxWidth: .infinity)
-                    Text("Turn Content Into Intelligence.").font(.headline)
+                    Text("Harvest. Extract. Organize. Empower.").font(.headline)
                     Text("FREE knowledge capture and local speech transcription for macOS.")
                     ReleaseUpdateView()
                     Text("Copyright © 2026 UpperStatus, Inc.").font(.caption)
@@ -1251,6 +1251,7 @@ final class CompactPresentation: ObservableObject {
     @Published var destinationExpanded = false
     @Published var menuExpanded = false
     @Published var donationExpanded = false
+    @Published var visualExpanded = false
     @Published var panel: MainPanel?
     @Published var measuredHeight: CGFloat = 420
 
@@ -1282,7 +1283,6 @@ struct ContentView: View {
     @StateObject private var whisperManager = WhisperManagerState()
     @StateObject private var creatorLibrary = CreatorLibraryModel()
     @StateObject private var visualKnowledge = VisualKnowledgeModel()
-    @State private var visualExpanded = false
     @AppStorage(CreatorPolicy.modeKey) private var batchMode = false
     private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused || visualKnowledge.busy }
     private let platforms = ["Screen Capture", "YouTube", "Facebook", "Instagram", "X", "TikTok", "LinkedIn", "Reddit", "Substack"]
@@ -1347,7 +1347,7 @@ struct ContentView: View {
         presentation.setupExpanded = false
         presentation.destinationExpanded = false
         presentation.donationExpanded = false
-        visualExpanded = false
+        presentation.visualExpanded = false
     }
 
     private func executeSelected() {
@@ -1527,7 +1527,7 @@ struct ContentView: View {
                 destination
                 actions
             }
-            VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $visualExpanded)
+            VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded)
             Divider()
             HStack {
                 Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)
