@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Downloader v1.8.1 RC6
+// HartBeat OS Knowledge Harvester v1.8.1 RC7
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1048,7 +1048,7 @@ struct AboutDownloaderView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("About HartBeat OS Knowledge Downloader").font(.headline)
+                Text("About HartBeat OS Knowledge Harvester").font(.headline)
                 Spacer()
                 Button("Close") { dismiss() }
             }
@@ -1381,7 +1381,7 @@ struct ContentView: View {
             HartBeatLogo().frame(width: 245, height: 81)
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 4) {
-                Text("Knowledge Downloader").font(.title3.bold()).multilineTextAlignment(.trailing)
+                Text("Knowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Toggle("Batch Mode", isOn: $batchMode).toggleStyle(.checkbox)
@@ -1489,7 +1489,7 @@ struct ContentView: View {
     private var donation: some View {
         DisclosureGroup(isExpanded: $presentation.donationExpanded) {
             VStack(spacing: 6) {
-                Text("If our Knowledge Downloader makes your life better, help us make the world a little better.")
+                Text("If our Knowledge Harvester makes your life better, help us make the world a little better.")
                     .font(.caption).multilineTextAlignment(.center)
                 Text("Support Ehsan.ART’s Unity & Peace (UP World) Project.").font(.caption.bold())
                 HStack {

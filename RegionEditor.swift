@@ -713,7 +713,7 @@ private struct RegionHUD: View {
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 16)
                     Button("Exit Capture", action: onCancel)
-                        .help("Return to Knowledge Downloader without recording")
+                        .help("Return to Knowledge Harvester without recording")
                     Button(action: onRecord) {
                         Label(model.isWindow ? "Choose Window…" : "Start Recording", systemImage: model.isWindow ? "macwindow" : "record.circle")
                     }

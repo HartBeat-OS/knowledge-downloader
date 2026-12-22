@@ -2,14 +2,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$PWD"
-APP="$ROOT/build/HartBeat OS Knowledge Downloader.app"
+APP="$ROOT/build/HartBeat OS Knowledge Harvester.app"
 if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 ]]; then
   echo 'Requires an Apple Silicon Mac.' >&2; exit 1
 fi
 [[ ! -e "$APP" ]] || { echo "Build already exists: $APP. Use a fresh candidate directory." >&2; exit 1; }
 mkdir -p "$ROOT/build"
 STAGE=$(mktemp -d "$ROOT/build/.candidate.XXXXXX")
-BUNDLE="$STAGE/HartBeat OS Knowledge Downloader.app"
+BUNDLE="$STAGE/HartBeat OS Knowledge Harvester.app"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 /usr/bin/ditto "$ROOT/Resources" "$BUNDLE/Contents/Resources"
 cp "$ROOT/Info.plist" "$BUNDLE/Contents/Info.plist"
@@ -86,8 +86,11 @@ echo "=== Compile application (warnings are errors) ==="
 /usr/bin/codesign --verify --strict --verbose=2 "$BUNDLE"
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE/Contents/Info.plist")
 [[ "$VERSION" == 1.8.1 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC6 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10824 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC7 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10825 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

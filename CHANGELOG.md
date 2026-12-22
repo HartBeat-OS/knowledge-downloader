@@ -1,3 +1,9 @@
+# v1.8.1 RC7 — development candidate
+- Rename the application to HartBeat OS Knowledge Harvester, including its window/header, About, setup and instructions.
+- Install at the renamed Applications path; verify the new display name and build 10825. Back up recognized previous Harvester, Knowledge Downloader and Video Downloader application bundles from system and user Applications directories; preserve original backup labels for recovery.
+- Keep bundle identifier, executable name, preferences, update endpoint, logo and icon, backups, media library and model locations unchanged. No data or settings migration or deletion.
+- Retain all RC6 knowledge-only ZIP functionality.
+
 # v1.8.1 RC6 — development candidate
 - AI Knowledge Package ZIP restricted to curated Markdown, hashtags.txt, source-url.txt and chronological JPEG snapshots.
 - Include available description and timestamped subtitle cues as Markdown; preserve full local metadata, SRT and selected image format outside the ZIP.

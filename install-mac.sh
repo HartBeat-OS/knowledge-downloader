@@ -1,10 +1,12 @@
 #!/bin/bash
 set -Eeuo pipefail
 cd "$(dirname "$0")"
-APP="$PWD/build/HartBeat OS Knowledge Downloader.app"
-DEST="/Applications/HartBeat OS Knowledge Downloader.app"
+APP="$PWD/build/HartBeat OS Knowledge Harvester.app"
+DEST="/Applications/HartBeat OS Knowledge Harvester.app"
+PREVIOUS="/Applications/HartBeat OS Knowledge Downloader.app"
 OLD="/Applications/HartBeat OS Video Downloader.app"
-USER_NEW="$HOME/Applications/HartBeat OS Knowledge Downloader.app"
+USER_NEW="$HOME/Applications/HartBeat OS Knowledge Harvester.app"
+USER_PREVIOUS="$HOME/Applications/HartBeat OS Knowledge Downloader.app"
 USER_OLD="$HOME/Applications/HartBeat OS Video Downloader.app"
 ROOT="$HOME/Library/Application Support/HartBeatOS/Knowledge Downloader/Backups"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
@@ -17,20 +19,22 @@ die() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
 verify_candidate() {
     [[ -d "$1" && ! -L "$1" ]] &&
     [[ "$(plist "$1" CFBundleIdentifier)" == com.hartbeatos.videodownloader ]] &&
+    [[ "$(plist "$1" CFBundleDisplayName)" == "HartBeat OS Knowledge Harvester" ]] &&
+    [[ "$(plist "$1" CFBundleName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.1 ]] &&
-    [[ "$(plist "$1" CFBundleVersion)" == 10824 ]] || return 1
-    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC6 ]] || return 1
+    [[ "$(plist "$1" CFBundleVersion)" == 10825 ]] || return 1
+    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC7 ]] || return 1
     for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png; do
         [[ -s "$1/Contents/Resources/$document" ]] || return 1
     done
     /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
     printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeDownloader.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact v1.8.1 RC6 source build ==="
+echo "=== Verify exact v1.8.1 RC7 source build ==="
 verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
-if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit Knowledge Downloader with Command-Q first."; fi
-paths=("$DEST" "$OLD" "$USER_NEW" "$USER_OLD")
-labels=("system-knowledge" "system-video" "user-knowledge" "user-video")
+if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit Knowledge Harvester or Knowledge Downloader with Command-Q first."; fi
+paths=("$DEST" "$PREVIOUS" "$OLD" "$USER_NEW" "$USER_PREVIOUS" "$USER_OLD")
+labels=("system-harvester" "system-knowledge" "system-video" "user-harvester" "user-knowledge" "user-video")
 previous_details=""
 for existing in "${paths[@]}"; do
     if [[ -e "$existing" || -L "$existing" ]]; then
@@ -45,7 +49,7 @@ for existing in "${paths[@]}"; do
                 esac ;;
             1.8.1)
                 case "$(plist "$existing" CFBundleVersion):$(plist "$existing" HartBeatReleaseCandidate)" in
-                    10819:RC1|10820:RC2|10821:RC3|10822:RC4|10823:RC5|10824:RC6) ;;
+                    10819:RC1|10820:RC2|10821:RC3|10822:RC4|10823:RC5|10824:RC6|10825:RC7) ;;
                     *) die "Unexpected installed candidate: $existing";;
                 esac;;
             *) die "Refusing to replace an unexpected version: $existing";;
@@ -65,7 +69,7 @@ fi
 mkdir -p "$ROOT"
 BACKUP=$(mktemp -d "$ROOT/install.XXXXXX")
 STAGE=$(mktemp -d "/Applications/.hartbeat-install.XXXXXX")
-STAGED="$STAGE/HartBeat OS Knowledge Downloader.app"
+STAGED="$STAGE/HartBeat OS Knowledge Harvester.app"
 echo "BACKUP_PATH=$BACKUP"
 echo "=== Stage and verify before replacing any existing copies ==="
 /usr/bin/ditto "$APP" "$STAGED"
@@ -104,7 +108,7 @@ verify_candidate "$DEST"
 trap - ERR
 rmdir "$STAGE"
 "$LSREGISTER" -u "$APP" || true
-echo "=== Installed v1.8.1 RC6 build 10824 ==="
+echo "=== Installed v1.8.1 RC7 build 10825 ==="
 echo "BACKUP_PATH=$BACKUP"
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""

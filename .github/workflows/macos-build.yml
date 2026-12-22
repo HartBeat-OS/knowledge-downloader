@@ -28,5 +28,5 @@ jobs:
       - name: Build, test and verify local code signature
         run: |
           bash build-mac.sh
-          codesign --verify --strict --verbose=2 "build/HartBeat OS Knowledge Downloader.app"
-          /usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "build/HartBeat OS Knowledge Downloader.app/Contents/Info.plist"
+          codesign --verify --strict --verbose=2 "build/HartBeat OS Knowledge Harvester.app"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "build/HartBeat OS Knowledge Harvester.app/Contents/Info.plist"

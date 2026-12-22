@@ -1,10 +1,10 @@
-# About HartBeat OS Knowledge Downloader
+# About HartBeat OS Knowledge Harvester
 
 Turn Content Into Intelligence.
 
 **FREE knowledge capture and transcription for macOS.**
 
-Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC6, build 10824. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction.
+Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC7, build 10825. Formerly Knowledge Downloader. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction; AI Knowledge Package exports remain knowledge-only. The existing bundle identifier and GitHub update address are retained.
 
 Capture knowledge from supported URLs, screen recordings, existing media, podcasts, internet radio, other supported system playback, and screenshots. Generate Markdown speech transcripts locally with Whisper when configured.
 

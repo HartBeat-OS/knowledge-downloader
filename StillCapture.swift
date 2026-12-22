@@ -27,7 +27,7 @@ enum StillCapture {
         else { return nil }
 
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
-            throw CaptureProblem("Allow Screen & System Audio Recording in System Settings, reopen Knowledge Downloader if requested, and click Screenshot — Image Only again.")
+            throw CaptureProblem("Allow Screen & System Audio Recording in System Settings, reopen Knowledge Harvester if requested, and click Screenshot — Image Only again.")
         }
 
         // Restore the main window on cancel, failure, or successful capture.
