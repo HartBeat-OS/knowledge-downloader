@@ -1,10 +1,11 @@
 import AppKit
 import Foundation
 
-/// Save selected derivatives of one capture, then copy its original lossless PNG.
+/// Save selected derivatives of one capture, optionally copying its original lossless PNG.
 @MainActor
 enum ScreenshotOutput {
     private static let openFolderPreferenceKey = "hartbeatScreenshotOpenDestinationFolder"
+    private static let copyPreferenceKey = "hartbeatScreenshotAutomaticallyCopyToClipboard"
     private static let formatPreferenceKey = "hartbeatScreenshotFormats"
 
     enum Format: String, CaseIterable, Hashable {
@@ -43,10 +44,19 @@ enum ScreenshotOutput {
         defaults.set(enabled, forKey: openFolderPreferenceKey)
     }
 
+    static func shouldCopyToClipboard(from defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: copyPreferenceKey)
+    }
+
+    static func rememberCopyToClipboard(_ enabled: Bool, in defaults: UserDefaults = .standard) {
+        defaults.set(enabled, forKey: copyPreferenceKey)
+    }
+
     struct Result {
         let urls: [URL]
         let formats: [Format]
         let failures: [String]
+        let copyRequested: Bool
         let copiedToClipboard: Bool
         let openFolderAfterCapture: Bool
 
@@ -59,6 +69,7 @@ enum ScreenshotOutput {
 
     static func saveOutputs(originalPNG: Data, in folder: URL, stem: String,
                             formats: Set<Format>, openFolderAfterCapture: Bool = false,
+                            copyToClipboardAfterCapture: Bool = false,
                             encodeJPG: () throws -> Data, encodeTransparent: () async throws -> Data,
                             copy: (Data) -> Bool) async throws -> Result {
         guard !formats.isEmpty else { throw ScreenshotImageError.noFormat }
@@ -86,7 +97,9 @@ enum ScreenshotOutput {
         // No saved output means no clipboard change or Finder opening.
         guard !urls.isEmpty else { throw ScreenshotImageError.allOutputsFailed(failures) }
         return Result(urls: urls, formats: savedFormats, failures: failures,
-                      copiedToClipboard: copy(originalPNG), openFolderAfterCapture: openFolderAfterCapture)
+                      copyRequested: copyToClipboardAfterCapture,
+                      copiedToClipboard: copyToClipboardAfterCapture && copy(originalPNG),
+                      openFolderAfterCapture: openFolderAfterCapture)
     }
 
     static func copyPNG(_ png: Data, to pasteboard: NSPasteboard) -> Bool {

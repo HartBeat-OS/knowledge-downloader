@@ -63,7 +63,15 @@ grep -Fq 'case .cancel: return nil' StillCapture.swift
 grep -Fq 'ScreenshotOutput.saveOutputs(originalPNG: png, in: folder, stem: stem' StillCapture.swift
 grep -Fq 'ScreenshotOutput.copyPNG(imageData, to: .general)' StillCapture.swift
 grep -Fq 'saved.copiedToClipboard' main.swift
-echo 'Screen Shot action and clipboard wiring checks passed.'
+grep -Fq 'if saved.copyRequested {' main.swift
+grep -Fq 'Clipboard unchanged.' main.swift
+grep -Fq 'NSButton(checkboxWithTitle: "Automatically copy screen shot to clipboard"' StillCapture.swift
+grep -Fq 'copyClipboard.state = ScreenshotOutput.shouldCopyToClipboard() ? .on : .off' StillCapture.swift
+grep -Fq 'ScreenshotOutput.rememberCopyToClipboard(copyToClipboardAfterCapture)' StillCapture.swift
+grep -Fq 'copyToClipboardAfterCapture: copyToClipboardAfterCapture,' StillCapture.swift
+grep -Fq 'copyToClipboardAfterCapture: Bool = false' ScreenshotOutput.swift
+grep -Fq 'copiedToClipboard: copyToClipboardAfterCapture && copy(originalPNG)' ScreenshotOutput.swift
+echo 'Screen Shot action and opt-in clipboard wiring checks passed.'
 # Native screenshot checkbox, preference and successful-result-only Finder wiring.
 grep -Fq 'NSButton(checkboxWithTitle: "Open destination folder after capture"' StillCapture.swift
 grep -Fq 'openFolder.state = ScreenshotOutput.shouldOpenFolder() ? .on : .off' StillCapture.swift

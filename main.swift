@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC19
+// HartBeat OS Knowledge Harvester v1.8.1 RC20
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -439,7 +439,11 @@ final class VideoModel: ObservableObject {
                 if let saved = try await StillCapture.capture(destination: destination) {
                     let savedLabels = saved.formats.map(\.label).joined(separator: " + ")
                     status = "Screen shot saved in \(LibraryDestination.screenShotsName) (\(savedLabels))."
-                    status += saved.copiedToClipboard ? " Original copied to clipboard. Press ⌘V to paste." : " Clipboard copy failed."
+                    if saved.copyRequested {
+                        status += saved.copiedToClipboard ? " Original copied to clipboard. Press ⌘V to paste." : " Clipboard copy failed."
+                    } else {
+                        status += " Clipboard unchanged."
+                    }
                     if !saved.failures.isEmpty {
                         status += " Some outputs failed: " + saved.failures.joined(separator: " ")
                     }

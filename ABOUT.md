@@ -6,9 +6,9 @@ Turn Content Into Intelligence.
 
 **FREE knowledge capture and transcription for macOS.**
 
-Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC19, build 10837. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction; AI Knowledge Package exports remain knowledge-only. Updates use the new official knowledge-harvester GitHub repository. The internal bundle identifier is retained for safe upgrades.
+Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC20, build 10838. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction; AI Knowledge Package exports remain knowledge-only. Updates use the new official knowledge-harvester GitHub repository. The internal bundle identifier is retained for safe upgrades.
 
-Capture knowledge from supported URLs, screen recordings, existing media, podcasts, internet radio, other supported system playback, and screenshots that are saved and copied to the clipboard, with optional PNG, JPG, two local Intelligent Background Removal modes for transparent PNG output and destination-folder opening. Generate Markdown speech transcripts locally with Whisper when configured.
+Capture knowledge from supported URLs, screen recordings, existing media, podcasts, internet radio, other supported system playback, and screenshots that are saved and optionally copied to the clipboard, with optional PNG, JPG, two local Intelligent Background Removal modes for transparent PNG output and destination-folder opening. Generate Markdown speech transcripts locally with Whisper when configured.
 
 Copyright © 2026 UpperStatus, Inc. (application branding notice retained from existing About).
 Application source license: MIT — preserve the original copyright (c) 2026 HartBeat-OS and complete license text. HartBeat OS names and logo artwork are separately owned.

@@ -1,3 +1,9 @@
+# v1.8.1 RC20 — development candidate
+
+- Build 10838. Add **Automatically copy screen shot to clipboard** as an independent, remembered opt-in checkbox. Unchecked by default (including upgrades); disabled never accesses or writes the clipboard.
+- Copy original lossless PNG only when requested and at least one file saves successfully. Distinguish skipped copying from copy failure; Finder preference unchanged.
+- Update illustrated instructions and version checks; add coverage for all seven output combinations with copying enabled and disabled.
+
 # v1.8.1 RC19 — development candidate
 
 - Build 10837. Removed Automatic screenshot background removal; Graphics is now the default, including when restoring an obsolete Automatic preference. Photos remains available and explicit choices are remembered.
