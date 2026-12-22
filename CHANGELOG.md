@@ -1,3 +1,9 @@
+# v1.8.1 RC3 — development candidate
+- New creator libraries use Destination / Platform / Creator name / Video title; sanitized, bounded components and numbered collisions.
+- Full metadata preserves title, description when provided and IDs; stable identity marker supports creator renames.
+- Recognize validated RC1/RC2 receipts without modifying or duplicating previous files. Include links to earlier transcripts in the new index.
+- Named RC3 source snapshot, exact candidate build 10821 and RC1/RC2 upgrade checks.
+
 # v1.8.1 RC2 — development candidate
 - Default to online creator profiles; choose a platform or paste the URL and detect YouTube/TikTok automatically.
 - Add experimental TikTok creator-library scanning and item acquisition; distinguish unavailable platform batch options.

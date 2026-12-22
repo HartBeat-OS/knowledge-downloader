@@ -18,15 +18,15 @@ verify_candidate() {
     [[ -d "$1" && ! -L "$1" ]] &&
     [[ "$(plist "$1" CFBundleIdentifier)" == com.hartbeatos.videodownloader ]] &&
     [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.1 ]] &&
-    [[ "$(plist "$1" CFBundleVersion)" == 10820 ]] || return 1
-    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC2 ]] || return 1
+    [[ "$(plist "$1" CFBundleVersion)" == 10821 ]] || return 1
+    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC3 ]] || return 1
     for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png; do
         [[ -s "$1/Contents/Resources/$document" ]] || return 1
     done
     /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
     printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeDownloader.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact v1.8.1 RC2 source build ==="
+echo "=== Verify exact v1.8.1 RC3 source build ==="
 verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
 if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit Knowledge Downloader with Command-Q first."; fi
 paths=("$DEST" "$OLD" "$USER_NEW" "$USER_OLD")
@@ -45,7 +45,7 @@ for existing in "${paths[@]}"; do
                 esac ;;
             1.8.1)
                 case "$(plist "$existing" CFBundleVersion):$(plist "$existing" HartBeatReleaseCandidate)" in
-                    10819:RC1|10820:RC2) ;;
+                    10819:RC1|10820:RC2|10821:RC3) ;;
                     *) die "Unexpected installed candidate: $existing";;
                 esac;;
             *) die "Refusing to replace an unexpected version: $existing";;
@@ -104,7 +104,7 @@ verify_candidate "$DEST"
 trap - ERR
 rmdir "$STAGE"
 "$LSREGISTER" -u "$APP" || true
-echo "=== Installed v1.8.1 RC2 build 10820 ==="
+echo "=== Installed v1.8.1 RC3 build 10821 ==="
 echo "BACKUP_PATH=$BACKUP"
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""

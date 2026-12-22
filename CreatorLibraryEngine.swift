@@ -5,18 +5,12 @@ import Darwin
 struct CreatorScan: Sendable {
     let name: String
     let root: URL
+    let legacyRoot: URL?
     let items: [CreatorItem]
     let discovered: Int
     let unavailable: Int
     let limited: Bool
     let local: Bool
-}
-struct CreatorReceipt: Codable, Sendable {
-    let item: CreatorItem
-    let output: CreatorOutput
-    let completedAt: Date
-    let model: String
-    let transcriptSHA256: String
 }
 struct CreatorBatchState: Codable, Sendable {
     let state: String
@@ -45,26 +39,6 @@ enum CreatorLibraryEngine {
         var hash = SHA256()
         while let data = try f.read(upToCount: 1024 * 1024), !data.isEmpty { hash.update(data: data) }
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
-    }
-    // Only create fixed/hash-named directories within the user's selected root.
-    static func directory(_ url: URL) throws {
-        if fm.fileExists(atPath: url.path) {
-            let v = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard v.isDirectory == true, v.isSymbolicLink != true else { throw fail("Unexpected destination path: " + url.lastPathComponent) }
-        } else {
-            try fm.createDirectory(at: url, withIntermediateDirectories: false)
-        }
-    }
-    static func libraryRoot(destination: String, platform: String, identity: String) throws -> URL {
-        let dest = URL(fileURLWithPath: destination).standardizedFileURL.resolvingSymlinksInPath()
-        try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-        let libraries = dest.appendingPathComponent("Creator Libraries", isDirectory: true)
-        try directory(libraries)
-        let platformDir = libraries.appendingPathComponent(platform, isDirectory: true)
-        try directory(platformDir)
-        let root = platformDir.appendingPathComponent(digest(Data(identity.utf8)), isDirectory: true)
-        try directory(root)
-        return root
     }
     // JSON on stdout must never be mixed with stderr. No shell, cookies or user config.
     static func yt(_ args: [String], timeout: TimeInterval) throws -> Data {
@@ -119,8 +93,8 @@ enum CreatorLibraryEngine {
                 items.append(CreatorItem(id: id, title: file.0.deletingPathExtension().lastPathComponent, source: file.0.path, date: file.1.map { date.string(from: $0) }, duration: duration, position: i, local: true, timestamp: file.1?.timeIntervalSince1970))
             } catch { unavailable += 1 }
         }
-        let root = try libraryRoot(destination: destination, platform: "Local", identity: dir.path)
-        return CreatorScan(name: dir.lastPathComponent, root: root, items: items, discovered: files.count, unavailable: unavailable, limited: files.count > CreatorPolicy.cap, local: true)
+        let locations = try CreatorLibraryStorage.libraryRoot(destination: destination, platform: "Local", identity: dir.path, name: dir.lastPathComponent)
+        return CreatorScan(name: dir.lastPathComponent, root: locations.root, legacyRoot: locations.legacy, items: items, discovered: files.count, unavailable: unavailable, limited: files.count > CreatorPolicy.cap, local: true)
     }
     static func remoteOptions(_ platform: CreatorPlatform) throws -> [String] {
         if platform == .youtube {
@@ -138,7 +112,9 @@ enum CreatorLibraryEngine {
         guard let dict = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let entries = dict["entries"] as? [Any],
               let identity = dict["id"] as? String, !identity.isEmpty else { throw fail("No creator library was returned. Check the profile URL and availability.") }
-        let title = dict["title"] as? String ?? platform.rawValue + " Creator"
+        let channelFields = address.path == "/playlist" ? ["title"] : ["channel", "uploader", "title"]
+        let title = channelFields.compactMap { dict[$0] as? String }
+            .first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? address.lastPathComponent
         let dateFormatter = ISO8601DateFormatter(); dateFormatter.formatOptions = [.withFullDate]
         var items: [CreatorItem] = [], unavailable = 0
         for (i, entry) in entries.prefix(CreatorPolicy.cap).enumerated() {
@@ -156,32 +132,21 @@ enum CreatorLibraryEngine {
                 source = video
             default: unavailable += 1; continue
             }
-            let name = e["title"] as? String ?? platform.rawValue + " video " + id
+            let description = e["description"] as? String
+            let name = [e["title"] as? String, description].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "Untitled video"
             let duration = (e["duration"] as? NSNumber)?.doubleValue
             let timestamp = (e["timestamp"] as? NSNumber)?.doubleValue
             let knownTime = timestamp.flatMap { $0.isFinite && $0 > 0 && $0 <= 4102444800 ? $0 : nil }
             let date = CreatorPolicy.date(e["upload_date"] as? String) ?? knownTime.map { dateFormatter.string(from: Date(timeIntervalSince1970: $0)) }
-            items.append(CreatorItem(id: id, title: name, source: source, date: date, duration: duration.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }, position: i, local: false, timestamp: knownTime))
+            items.append(CreatorItem(id: id, title: name, source: source, date: date, duration: duration.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }, position: i, local: false, timestamp: knownTime, description: description))
         }
         guard !items.isEmpty else { throw fail("No accessible videos found for this creator. No media downloaded.") }
         let total = max(entries.count, dict["playlist_count"] as? Int ?? 0)
-        let root = try libraryRoot(destination: destination, platform: platform.rawValue, identity: identity)
-        return CreatorScan(name: title, root: root, items: items, discovered: total, unavailable: unavailable, limited: total > CreatorPolicy.cap, local: false)
+        let locations = try CreatorLibraryStorage.libraryRoot(destination: destination, platform: platform.rawValue, identity: identity, name: title)
+        return CreatorScan(name: title, root: locations.root, legacyRoot: locations.legacy, items: items, discovered: total, unavailable: unavailable, limited: total > CreatorPolicy.cap, local: false)
     }
-    static func itemFolder(_ item: CreatorItem, root: URL, output: CreatorOutput) -> URL {
-        root.appendingPathComponent(digest(Data(item.id.utf8)) + "-" + output.folder, isDirectory: true)
-    }
-    static func receipt(_ item: CreatorItem, root: URL, output: CreatorOutput) -> CreatorReceipt? {
-        let folder = itemFolder(item, root: root, output: output)
-        guard let v = try? folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]), v.isDirectory == true, v.isSymbolicLink != true,
-              let bytes = try? Data(contentsOf: folder.appendingPathComponent("metadata.json")),
-              let saved = try? JSONDecoder().decode(CreatorReceipt.self, from: bytes), saved.item.id == item.id, saved.output == output,
-              let transcript = try? Data(contentsOf: folder.appendingPathComponent("transcript.md")), !transcript.isEmpty,
-              digest(transcript) == saved.transcriptSHA256 else { return nil }
-        for name in output == .video ? ["video.mp4", "audio.mp3"] : output == .audio ? ["audio.mp3"] : [] {
-            guard let size = try? folder.appendingPathComponent(name).resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey]), size.isRegularFile == true, size.isSymbolicLink != true, (size.fileSize ?? 0) > 0 else { return nil }
-        }
-        return saved
+    static func receipt(_ item: CreatorItem, scan: CreatorScan, output: CreatorOutput) -> CreatorReceipt? {
+        CreatorLibraryStorage.verifiedReceipt(item, root: scan.root, legacy: scan.legacyRoot, output: output)
     }
     static func writeJSON<T: Encodable>(_ value: T, to url: URL) throws {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -195,10 +160,10 @@ enum CreatorLibraryEngine {
         guard available >= (item.local ? 1_000_000_000 : 4_000_000_000) else {
             throw fail("Insufficient free storage for media and temporary transcription. Choose another destination.")
         }
-        let target = itemFolder(item, root: root, output: output)
+        let target = try CreatorLibraryStorage.targetFolder(item, root: root, output: output)
         guard !fm.fileExists(atPath: target.path) else { throw fail("Existing item needs review; nothing overwritten.") }
         let stage = root.appendingPathComponent(".incoming-" + UUID().uuidString, isDirectory: true)
-        try directory(stage)
+        try CreatorLibraryStorage.directory(stage)
         let audio = stage.appendingPathComponent("audio.mp3")
         let video = stage.appendingPathComponent("video.mp4")
         let input: String
@@ -236,18 +201,13 @@ enum CreatorLibraryEngine {
         try fm.moveItem(at: stage, to: target)
     }
     static func updateIndex(_ scan: CreatorScan) throws {
-        let dirs = try fm.contentsOfDirectory(at: scan.root, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])
-        let records = dirs.compactMap { dir -> CreatorReceipt? in
-            guard let values = try? dir.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]), values.isDirectory == true, values.isSymbolicLink != true,
-                  let data = try? Data(contentsOf: dir.appendingPathComponent("metadata.json")),
-                  let saved = try? JSONDecoder().decode(CreatorReceipt.self, from: data), itemFolder(saved.item, root: scan.root, output: saved.output).path == dir.path else { return nil }
-            return receipt(saved.item, root: scan.root, output: saved.output)
-        }.sorted { ($0.item.date ?? "") > ($1.item.date ?? "") }
-        try writeJSON(records, to: scan.root.appendingPathComponent("creator-index.json"))
+        let records = CreatorLibraryStorage.records(root: scan.root, legacy: scan.legacyRoot)
+        try writeJSON(records.map { $0.receipt }, to: scan.root.appendingPathComponent("creator-index.json"))
         var md = "# " + CreatorPolicy.safeText(scan.name) + "\n\nMachine-generated transcripts; verify against authorized sources. Newest known dates first.\n\n"
         for record in records {
-            let folder = itemFolder(record.item, root: scan.root, output: record.output).lastPathComponent
-            md += "- " + (record.item.date ?? "Unknown date") + " — " + CreatorPolicy.safeText(record.item.title) + " (" + record.output.rawValue + "): [" + "transcript](" + folder + "/transcript.md)\n"
+            let saved = record.receipt
+            let link = CreatorLibraryStorage.transcriptLink(folder: record.folder, root: scan.root)
+            md += "- " + (saved.item.date ?? "Unknown date") + " — " + CreatorPolicy.safeText(saved.item.title) + " (" + saved.output.rawValue + "): [transcript](" + link + ")\n"
         }
         try Data(md.utf8).write(to: scan.root.appendingPathComponent("knowledge-library.md"), options: .atomic)
     }

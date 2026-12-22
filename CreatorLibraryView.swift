@@ -67,19 +67,25 @@ final class CreatorLibraryModel: ObservableObject {
         Task {
             do {
                 let result = try await Task.detached(priority: .userInitiated) {
-                    if isLocal { return try CreatorLibraryEngine.scanLocal(path: path, destination: destination) }
-                    return try CreatorLibraryEngine.scanRemote(platform: selectedPlatform, url: path, destination: destination)
+                    if isLocal { let result = try CreatorLibraryEngine.scanLocal(path: path, destination: destination)
+                        try CreatorLibraryEngine.updateIndex(result)
+                        return result
+                    }
+                    let result = try CreatorLibraryEngine.scanRemote(platform: selectedPlatform, url: path, destination: destination)
+                    try CreatorLibraryEngine.updateIndex(result)
+                    return result
                 }.value
                 scan = result
                 var ready: [CreatorItem] = []
                 for item in CreatorPolicy.selection(result.items, order: order, scope: scope) {
-                    if CreatorLibraryEngine.receipt(item, root: result.root, output: mode) != nil { skipped += 1 }
+                    if CreatorLibraryEngine.receipt(item, scan: result, output: mode) != nil { skipped += 1 }
                     else { ready.append(item) }
                 }
                 rows = ready; selected = Set(ready.map(\.id)); previewExpanded = true
                 status = "\(result.discovered) reported · \(ready.count) ready · \(skipped) already complete · \(result.unavailable) unavailable in scanned items."
                 if result.limited { status += " Only the first 100 source entries were inspected." }
                 if !result.local { status += " Only accessible videos returned by the platform are listed." }
+                if result.legacyRoot != nil { status += " Earlier downloads retained; linked in the index." }
             } catch { status = "Scan failed: " + error.localizedDescription }
             busy = false; scanning = false
         }
@@ -114,7 +120,7 @@ final class CreatorLibraryModel: ObservableObject {
                 try persist(scan, state: "running")
                 while let item = pending.first, !pauseRequested, !stopRequested {
                     status = "Processing: " + item.title
-                    if CreatorLibraryEngine.receipt(item, root: scan.root, output: mode) != nil {
+                    if CreatorLibraryEngine.receipt(item, scan: scan, output: mode) != nil {
                         skipped += 1
                     } else {
                         do {

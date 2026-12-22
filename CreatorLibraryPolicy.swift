@@ -37,6 +37,7 @@ struct CreatorItem: Codable, Identifiable, Hashable, Sendable {
     let position: Int
     let local: Bool
     var timestamp: Double? = nil
+    var description: String? = nil
 }
 enum CreatorPolicy {
     static let cap = 100
