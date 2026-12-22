@@ -1,0 +1,88 @@
+Region editor adapted from G-Cap (greggman/g-cap)
+Source: https://github.com/greggman/g-cap/blob/a0216c25517f06c6b35077d834af6544c93630c1/Sources/GCap/RegionEditor.swift
+License: https://github.com/greggman/g-cap/blob/a0216c25517f06c6b35077d834af6544c93630c1/LICENSE.md
+Modifications: cursor compatibility, explicit region confirmation and recording controls.
+MIT License
+
+Copyright (c) 2026 Gregg Tavares
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+TECHNOLOGY ACKNOWLEDGMENTS — v1.8.0
+-------------------------------------------------------------------------------
+The G-Cap code above is adapted and included in the application. Preserve its
+full MIT notice in source and binary distributions.
+
+The following independently installed tools, models and services are used by
+specific features. The reviewed build script does not copy their executables
+into the app; verify the exact artifacts and any additional components before
+distribution. Their licenses are separate from the HartBeat OS MIT code license.
+
+yt-dlp — yt-dlp contributors; supported URL media and caption extraction.
+Source repository: https://github.com/yt-dlp/yt-dlp
+License information: https://github.com/yt-dlp/yt-dlp#license
+Source is released under the Unlicense; packaged binaries may incorporate
+components under other licenses, including GPLv3+ for certain distributions.
+yt-dlp EJS — yt-dlp contributors; JavaScript extraction components.
+https://github.com/yt-dlp/ejs — upstream Unlicense, MIT and ISC notices.
+Deno — Deno contributors; JavaScript runtime for YouTube extraction.
+https://github.com/denoland/deno — MIT plus applicable third-party notices.
+
+FFmpeg / FFprobe — FFmpeg developers; media conversion and validation.
+https://ffmpeg.org/legal.html — LGPL 2.1+ by default; GPL applies to builds
+with GPL-enabled components. Exact configuration and licenses matter.
+The app uses H.264/AAC and MP3 processing, including libx264 and libmp3lame.
+Credit their developers as applicable and verify the installed build's
+component notices and codec/patent obligations for the intended distribution.
+https://www.videolan.org/developers/x264.html
+https://lame.sourceforge.io/
+
+Whisper — OpenAI and contributors; speech recognition and original models.
+https://github.com/openai/whisper — MIT license for code and model weights.
+whisper.cpp — Georgi Gerganov, ggml contributors and project contributors;
+local inference implementation. https://github.com/ggml-org/whisper.cpp — MIT.
+GGML Whisper model conversions hosted by Hugging Face:
+https://huggingface.co/ggerganov/whisper.cpp — MIT shown on model repository.
+Record the exact downloaded model, revision, checksum and license when
+distributing model files. Managed model downloads are user-initiated.
+
+Homebrew — Homebrew contributors; package management.
+https://github.com/Homebrew/brew — BSD 2-Clause.
+Swift — Swift project contributors; Apple language/toolchain.
+https://www.swift.org/about/ — Apache 2.0 with Runtime Library Exception.
+macOS frameworks and SDK tools — Apple Inc.; SwiftUI, AppKit, Foundation,
+ScreenCaptureKit, CoreGraphics, CoreAudio, AudioToolbox, AVFoundation,
+CryptoKit, Combine, Dispatch, UniformTypeIdentifiers and system utilities
+as applicable. Apple SDK/system components are governed by their own terms,
+not asserted to be third-party MIT code. SF Symbols are Apple assets subject
+to Apple's applicable terms. Xcode Command Line Tools are build prerequisites.
+https://developer.apple.com/documentation/
+https://developer.apple.com/sf-symbols/
+
+Development/testing tools: Git (Git project), Python (Python Software
+Foundation and contributors), and Apple-supplied shell/system utilities.
+External hosting/distribution services: GitHub, Hugging Face and npm.
+See respective upstream licenses/terms for the exact versions used.
+Third-party product and platform names identify their respective services;
+no endorsement or affiliation is implied.
+
+HartBeat OS source code: see LICENSE (MIT, copyright (c) 2026 HartBeat-OS).
+HartBeat OS names and logo artwork are not granted under the MIT code license.
+Credits are acknowledgments, not a blanket licensing or legal clearance.
