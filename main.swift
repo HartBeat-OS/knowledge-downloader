@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC16
+// HartBeat OS Knowledge Harvester v1.8.1 RC17
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1046,43 +1046,57 @@ struct BundledHelpView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack { Text(page.title).font(.title2.bold()); Spacer(); Button("Close") { dismiss() } }
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 7) {
-                    if page == .credits {
-                        Text("Thank you to all the developers and open-source communities supporting this application.").font(.headline)
-                        Text(document).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
-                    } else {
-                        let blocks = document.components(separatedBy: "```")
-                        ForEach(blocks.indices, id: \.self) { index in
-                            if index % 2 == 1 {
-                                let code = blocks[index].hasPrefix("bash\n") ? String(blocks[index].dropFirst(5)) : blocks[index]
-                                Text(code.trimmingCharacters(in: .newlines))
-                                    .font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(8).background(Color.secondary.opacity(0.1))
-                            } else {
-                                let lines = blocks[index].components(separatedBy: "\n")
-                                ForEach(lines.indices, id: \.self) { i in
-                                    let line = lines[i]
-                                    if line.hasPrefix("## ") {
-                                        Text(String(line.dropFirst(3))).font(.headline).padding(.top, 8)
-                                    } else if line.hasPrefix("# ") {
-                                        Text(String(line.dropFirst(2))).font(.title3.bold())
-                                    } else if line.isEmpty {
-                                        Color.clear.frame(height: 2)
-                                    } else if let styled = try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
-                                        Text(styled).font(.system(size: 13)).textSelection(.enabled)
-                                    } else {
-                                        Text(line).font(.system(size: 13)).textSelection(.enabled)
+            ScrollViewReader { proxy in
+                if page == .instructions {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: 5)], spacing: 5) {
+                        ForEach(GuideIllustration.allCases, id: \.rawValue) { illustration in
+                            Button(illustration.title) { proxy.scrollTo(illustration.anchor, anchor: .top) }
+                                .buttonStyle(.bordered).controlSize(.small)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 7) {
+                        if page == .credits {
+                            Text("Thank you to all the developers and open-source communities supporting this application.").font(.headline)
+                            Text(document).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                        } else {
+                            let blocks = document.components(separatedBy: "```")
+                            ForEach(blocks.indices, id: \.self) { index in
+                                if index % 2 == 1 {
+                                    let code = blocks[index].hasPrefix("bash\n") ? String(blocks[index].dropFirst(5)) : blocks[index]
+                                    Text(code.trimmingCharacters(in: .newlines))
+                                        .font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(8).background(Color.secondary.opacity(0.1))
+                                } else {
+                                    let lines = blocks[index].components(separatedBy: "\n")
+                                    ForEach(lines.indices, id: \.self) { i in
+                                        let line = lines[i]
+                                        if page == .instructions, let illustration = GuideIllustration.allCases.first(where: { $0.marker == line }) {
+                                            IllustratedGuidePanel(illustration: illustration).id(illustration.anchor)
+                                        } else if line.hasPrefix("### ") {
+                                            Text(String(line.dropFirst(4))).font(.subheadline.bold()).padding(.top, 6)
+                                        } else if line.hasPrefix("## ") {
+                                            Text(String(line.dropFirst(3))).font(.headline).padding(.top, 8)
+                                        } else if line.hasPrefix("# ") {
+                                            Text(String(line.dropFirst(2))).font(.title3.bold())
+                                        } else if line.isEmpty {
+                                            Color.clear.frame(height: 2)
+                                        } else if let styled = try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
+                                            Text(styled).font(.system(size: 13)).textSelection(.enabled)
+                                        } else {
+                                            Text(line).font(.system(size: 13)).textSelection(.enabled)
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(height: min(480, max(160, (NSScreen.main?.visibleFrame.height ?? 680) - (page == .instructions ? 210 : 150))))
             }
-            .frame(height: min(480, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 150)))
-        }.padding(20).frame(width: 570)
+        }.padding(20).frame(width: page == .instructions ? min(660, max(300, (NSScreen.main?.visibleFrame.width ?? 680) - 50)) : 570)
     }
 }
 

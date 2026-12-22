@@ -1,3 +1,7 @@
+# v1.8.1 RC17 — development candidate
+
+- Build 10835. Replace the wrapped Instructions folder code block with five native illustrations, full-width expandable folder examples, current configured library path, file-purpose guide, and in-sheet jump navigation. Clarify single vs batch paths and visual ZIP contents. No changes to capture, storage or processing.
+
 # v1.8.1 RC16 — development candidate
 
 - Build 10834. Screen Shot offers independently selectable PNG, JPG and AI Background Removal — Transparent PNG; confirmed choices remembered, default PNG only.
