@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC12
+// HartBeat OS Knowledge Harvester v1.8.1 RC13
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -437,7 +437,7 @@ final class VideoModel: ObservableObject {
             defer { busy = false }
             do {
                 if let saved = try await StillCapture.capture(destination: destination) {
-                    status = "Image saved in ScreenCaptures: " + saved.lastPathComponent
+                    status = "Image saved in \(LibraryDestination.screenShotsName): " + saved.lastPathComponent
                 } else {
                     status = "Exited Screenshot. Nothing saved."
                 }

@@ -1,3 +1,9 @@
+# v1.8.1 RC13 — development candidate
+
+- Build 10831. New still-image screenshots save in Screen Shots. Screen Capture (video recordings) and Audio Captures are unchanged.
+- Update the capture dialog, save status, README and in-app instructions. Never rename, merge, migrate or delete existing ScreenCaptures folders.
+- Add destination regression coverage for the new folder, reuse, old-image preservation and file/symlink collisions. Stable v1.8.0 unchanged.
+
 # v1.8.1 RC12 — development candidate
 
 - Build 10830. User-chosen master folder; fixed HartBeat_OS_Knowledge_Harvester_Library child for all new knowledge outputs. Show both master and fixed library name. Avoid double nesting and preserve existing files.

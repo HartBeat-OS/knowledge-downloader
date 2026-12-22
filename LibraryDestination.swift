@@ -3,6 +3,7 @@ import Foundation
 // The user controls the parent location; the app controls the library name.
 enum LibraryDestination {
     static let name = "HartBeat_OS_Knowledge_Harvester_Library"
+    static let screenShotsName = "Screen Shots"
     static let masterKey = "knowledgeHarvesterMasterDestination"
     static let legacyKey = "videoDestination"
     private static let formerNames = ["HartBeatOS-Knowledge-Library", "HartBeatOS-Research-Videos"]
@@ -59,6 +60,26 @@ enum LibraryDestination {
 
     static func prepare(path: String) throws -> URL {
         try prepare(URL(fileURLWithPath: path, isDirectory: true))
+    }
+
+    // New screenshots use the fixed new name. Leave any older ScreenCaptures
+    // directory and its contents completely untouched.
+    static func screenShotsFolder(path: String) throws -> URL {
+        let fm = FileManager.default
+        let root = try prepare(path: path)
+        let folder = root.appendingPathComponent(screenShotsName, isDirectory: true)
+        if let attributes = try? fm.attributesOfItem(atPath: folder.path) {
+            guard attributes[.type] as? FileAttributeType == .typeDirectory else {
+                throw fail("Screen Shots must be a real folder inside the knowledge library.")
+            }
+        } else {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+        }
+        guard try fm.attributesOfItem(atPath: folder.path)[.type] as? FileAttributeType == .typeDirectory,
+              try fm.contentsOfDirectory(atPath: root.path).contains(screenShotsName) else {
+            throw fail("Screen Shots must be a real folder with the exact name inside the knowledge library.")
+        }
+        return folder
     }
 
     static func nextTranscript(in folder: URL) throws -> URL {

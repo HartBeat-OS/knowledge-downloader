@@ -33,6 +33,40 @@ struct LibraryDestinationTests {
         precondition(next.lastPathComponent == "transcript-local-2.md")
         precondition(LibraryDestination.contains(first, in: prepared))
         precondition(!LibraryDestination.contains(oldFile, in: prepared))
+        // New still images have a distinct branded-library subfolder, with no migration.
+        let legacyShots = prepared.appendingPathComponent("ScreenCaptures", isDirectory: true)
+        try fm.createDirectory(at: legacyShots, withIntermediateDirectories: false)
+        let oldShot = legacyShots.appendingPathComponent("old.png")
+        let original = Data("sentinel older screenshot".utf8)
+        try original.write(to: oldShot)
+        let shots = try LibraryDestination.screenShotsFolder(path: prepared.path)
+        precondition(shots.lastPathComponent == "Screen Shots")
+        precondition(shots.deletingLastPathComponent().path == prepared.path)
+        let reused = try LibraryDestination.screenShotsFolder(path: prepared.path)
+        precondition(reused.path == shots.path)
+        let newShot = shots.appendingPathComponent("new.png")
+        try Data("sentinel new screenshot".utf8).write(to: newShot)
+        let retained = try Data(contentsOf: oldShot)
+        precondition(retained == original)
+        precondition(fm.fileExists(atPath: newShot.path))
+        let collisionMaster = base.appendingPathComponent("Screenshot collisions", isDirectory: true)
+        try fm.createDirectory(at: collisionMaster, withIntermediateDirectories: false)
+        let collisionRoot = try LibraryDestination.prepare(LibraryDestination.library(in: collisionMaster.path))
+        let collision = collisionRoot.appendingPathComponent("Screen Shots", isDirectory: false)
+        func rejectShots() {
+            do { _ = try LibraryDestination.screenShotsFolder(path: collisionRoot.path); fatalError("Accepted unsafe screenshot destination") }
+            catch {}
+        }
+        try original.write(to: collision)
+        rejectShots()
+        let collisionData = try Data(contentsOf: collision)
+        precondition(collisionData == original)
+        try fm.removeItem(at: collision)
+        try fm.createSymbolicLink(at: collision, withDestinationURL: legacyShots)
+        rejectShots()
+        let stillRetained = try Data(contentsOf: oldShot)
+        precondition(stillRetained == original)
+        print("Screen Shots folder tests passed (exact name, reuse, legacy preservation, file and symlink rejection).")
         // Reject missing master, file collision and symlinks without deleting anything.
         func reject(_ url: URL) {
             do { _ = try LibraryDestination.prepare(url); fatalError("Accepted unsafe destination") }

@@ -16,7 +16,7 @@ enum StillCapture {
 
         let alert = NSAlert()
         alert.messageText = "Screenshot — Image Only"
-        alert.informativeText = "Capture the entire display containing the pointer when you clicked Screenshot, or choose and resize a region on any connected display. The PNG is saved in ScreenCaptures."
+        alert.informativeText = "Capture the entire display containing the pointer when you clicked Screenshot, or choose and resize a region on any connected display. The PNG is saved in \(LibraryDestination.screenShotsName)."
         alert.addButton(withTitle: "Full Screen")
         alert.addButton(withTitle: "Selected Region")
         alert.addButton(withTitle: "Exit Capture").keyEquivalent = "\u{1b}"
@@ -100,12 +100,7 @@ enum StillCapture {
         }
         guard let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]),
               !png.isEmpty else { throw CaptureProblem("Could not encode the screenshot as PNG.") }
-        let folder = try LibraryDestination.prepare(path: destination).appendingPathComponent("ScreenCaptures", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let values = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        guard values.isDirectory == true, values.isSymbolicLink != true else {
-            throw CaptureProblem("ScreenCaptures must be a real folder inside the selected destination.")
-        }
+        let folder = try LibraryDestination.screenShotsFolder(path: destination)
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss-SSS"

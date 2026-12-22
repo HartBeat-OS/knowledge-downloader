@@ -46,3 +46,12 @@ if grep -Fq 'NSSavePanel()' main.swift; then
     exit 1
 fi
 echo 'Destination Parent Folder wiring checks passed.'
+# Still-image output is separate from video and audio recording folders.
+grep -Fq 'LibraryDestination.screenShotsFolder(path: destination)' StillCapture.swift
+grep -Fq 'static let screenShotsName = "Screen Shots"' LibraryDestination.swift
+grep -Fq 'LibraryDestination.screenShotsName' main.swift
+if grep -Fq 'ScreenCaptures' main.swift StillCapture.swift; then
+    echo 'Old screenshot output name remains in active capture code.' >&2
+    exit 1
+fi
+echo 'Screen Shots destination wiring checks passed.'
