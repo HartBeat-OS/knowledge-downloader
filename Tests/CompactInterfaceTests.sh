@@ -18,14 +18,34 @@ grep -Fq 'isExpanded.toggle()' main.swift
 grep -Fq '.contentShape(Rectangle())' main.swift
 grep -Fq 'model.refreshWhisperOnLaunch()' main.swift
 grep -Fq 'Bundle.main.url(forResource: "HartBeatOS-KnowledgeMultitool", withExtension: "png")' main.swift
-grep -Fq 'KnowledgeMultitoolBadge().frame(width: 64, height: 76)' main.swift
+grep -Fq 'KnowledgeMultitoolBadge()' main.swift
+grep -Fq '.frame(width: 80, height: 95)' main.swift
+grep -Fq '.rotationEffect(.degrees(15))' main.swift
+grep -Fq '.frame(width: 80, height: 81)' main.swift
 grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)' main.swift
 grep -Fq '.help("The Swiss Army Knife of Knowledge Harvesting")' main.swift
 grep -Fq '.frame(width: 560, height:' main.swift
 test -s Resources/HartBeatOS-KnowledgeMultitool.png
 grep -Fq 'HartBeatOS-KnowledgeMultitool.png" | /usr/bin/shasum -a 256 -c -' build-mac.sh
 grep -Fq 'HartBeatOS-KnowledgeMultitool.png" | /usr/bin/shasum -a 256 -c -' install-mac.sh
-echo 'Compact interface source checks passed (default Single Mode, full-width headers, section order/colors, startup check, multitool branding).'
+echo 'Compact interface source checks passed (default Single Mode, full-width headers, section order/colors, startup check, enlarged multitool branding).'
+# Recording animation starts only from the native recording-start delegate.
+grep -Fq 'item.button?.title = "Starting Capture…"' Capture.swift
+grep -Fq 'Task { @MainActor in self.started() }' Capture.swift
+sed -n '/private func didStart()/,/private func makeRecordingDot/p' Capture.swift | grep -Fq 'beginRecordingIndicator()'
+test "$(grep -c 'beginRecordingIndicator()' Capture.swift)" = 2
+grep -Fq 'ProcessInfo.processInfo.systemUptime - started' Capture.swift
+grep -Fq 'NSWorkspace.shared.accessibilityDisplayShouldReduceMotion' Capture.swift
+grep -Fq 'guard !Task.isCancelled, let self, self.state == .recording' Capture.swift
+grep -Fq 'button.title = "Stop Capture · " + sample.elapsed' Capture.swift
+grep -Fq 'item?.button?.title = "Saving Capture…"' Capture.swift
+grep -Fq 'recordingIndicatorTask?.cancel()' Capture.swift
+grep -Fq 'item?.button?.image = nil' Capture.swift
+for method in 'func stop()' 'private func streamEnded(' 'private func fail(' 'private func finish('; do
+  sed -n "/$method/,/^    }/p" Capture.swift | grep -Fq 'endRecordingIndicator()'
+done
+grep -Fq '"$ROOT/Tests/RecordingIndicatorPolicyTests.swift"' build-mac.sh
+echo 'Screen recording indicator lifecycle wiring checks passed.' 
 
 # Model management belongs in Settings, not the daily action list or creator workspace.
 if grep -nE 'case .*screenshot, whisper|case \.whisper: model\.|showWhisperManager|openModelManager' CompactActionPolicy.swift main.swift CreatorLibraryView.swift; then

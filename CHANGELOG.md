@@ -1,3 +1,9 @@
+# v1.8.1 RC22 — development candidate
+
+- Build 10840. Enlarge the original multitool illustration by 25%, tilt it 15° clockwise and reserve the same header height; unchanged application artwork and window width.
+- Native screen recording menu-bar indicator pulses red once per second, with monotonic elapsed time and preserved microphone label. Start only on confirmed recording; stop the pulse/timer on saving or failure; retain retry warning if macOS cannot confirm stop. Respect Reduce Motion with a steady dot.
+- No GIF, dependency, capture engine, screen-shot, or standalone audio capture changes. Add timing and source lifecycle tests and update instructions.
+
 # v1.8.1 RC21 — development candidate
 
 - Build 10839. Add an original transparent HartBeat OS red/gold/silver multitool illustration between the logo and Batch Mode/Settings controls; hover tooltip explains the metaphor.

@@ -219,6 +219,9 @@ final class CaptureCoordinator: NSObject {
     private var job: CaptureJob?
     private var deadline: Task<Void, Never>?
     private var startedAt: Date?
+    private var recordingIndicatorTask: Task<Void, Never>?
+    private lazy var brightRecordingDot = makeRecordingDot(bright: true)
+    private lazy var dimRecordingDot = makeRecordingDot(bright: false)
     private var recordingMicrophone = false
     private var failurePending: Error?
     private var streamStopped = false
@@ -399,7 +402,9 @@ final class CaptureCoordinator: NSObject {
         self.bridge = delegate; self.stream = stream; self.output = recording
         // The user gets a visible stop control before the stream can start.
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.title = "● Starting Capture"
+        item.button?.title = "Starting Capture…"
+        item.button?.toolTip = "Screen recording is starting. Click to stop."
+        item.button?.imagePosition = .imageLeft
         item.button?.target = self
         item.button?.action = #selector(stopFromMenu(_:))
         self.item = item
@@ -431,8 +436,49 @@ final class CaptureCoordinator: NSObject {
         deadline?.cancel()
         state = .recording
         startedAt = Date()
-        item?.button?.title = recordingMicrophone ? "🔴 Stop Capture · Mic On" : "🔴 Stop Capture"
+        beginRecordingIndicator()
         update("Recording screen + system audio" + (recordingMicrophone ? " + microphone" : "") + ". Click Stop Capture in the menu bar.", true)
+    }
+
+    private func makeRecordingDot(bright: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
+            NSColor.systemRed.withAlphaComponent(bright ? 1.0 : 0.35).setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1)).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+
+    private func beginRecordingIndicator() {
+        endRecordingIndicator()
+        let started = ProcessInfo.processInfo.systemUptime
+        refreshRecordingIndicator(started: started)
+        recordingIndicatorTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                guard !Task.isCancelled, let self, self.state == .recording else { return }
+                self.refreshRecordingIndicator(started: started)
+            }
+        }
+    }
+
+    private func refreshRecordingIndicator(started: TimeInterval) {
+        guard state == .recording, let button = item?.button else { return }
+        let sample = RecordingIndicatorPolicy.sample(
+            elapsed: ProcessInfo.processInfo.systemUptime - started,
+            reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        button.image = sample.bright ? brightRecordingDot : dimRecordingDot
+        button.title = "Stop Capture · " + sample.elapsed + (recordingMicrophone ? " · Mic On" : "")
+        button.toolTip = recordingMicrophone ?
+            "Screen and microphone recording is active. Click to stop." :
+            "Screen recording is active. Click to stop."
+    }
+
+    private func endRecordingIndicator() {
+        recordingIndicatorTask?.cancel()
+        recordingIndicatorTask = nil
+        item?.button?.image = nil
     }
 
     @objc private func stopFromMenu(_ sender: Any?) { stop() }
@@ -442,7 +488,9 @@ final class CaptureCoordinator: NSObject {
         guard let stream else { return }
         state = .stopping
         stopInFlight = true
-        item?.button?.title = "Finalizing Capture…"
+        endRecordingIndicator()
+        item?.button?.title = "Saving Capture…"
+        item?.button?.toolTip = "Stopping and saving the recording."
         update("Stopping and finalizing the recording…", false)
         armTimeout(seconds: 35, message: "Recording finalization timed out. Any raw file was preserved.")
         Task {
@@ -460,7 +508,9 @@ final class CaptureCoordinator: NSObject {
                 // A failed stop is ambiguous. Keep a visible stop control and
                 // offer another explicit stop (or quit) instead of hiding it.
                 deadline?.cancel()
+                endRecordingIndicator()
                 item?.button?.title = "⚠ Retry Stop Capture"
+                item?.button?.toolTip = "Recording stop could not be confirmed. Click to retry."
                 update("Could not confirm capture stopped. Retry Stop Capture; if still active, quit the app.", true)
                 NSApp.unhide(nil)
                 NSApp.activate(ignoringOtherApps: true)
@@ -479,6 +529,7 @@ final class CaptureCoordinator: NSObject {
         guard state != .finished else { return }
         streamStopped = true
         failurePending = failurePending ?? error
+        endRecordingIndicator()
         resolveIfStopped()
     }
 
@@ -505,6 +556,7 @@ final class CaptureCoordinator: NSObject {
     private func fail(_ error: Error) {
         guard state != .finished else { return }
         failurePending = failurePending ?? error
+        endRecordingIndicator()
         if stream == nil || streamStopped {
             streamStopped = true
             resolveIfStopped()
@@ -513,6 +565,7 @@ final class CaptureCoordinator: NSObject {
         if stopInFlight {
             // Keep the stop indicator visible while the OS reports completion.
             item?.button?.title = "⚠ Capture stopping"
+            item?.button?.toolTip = "Waiting for macOS to stop recording."
             update("Waiting for macOS to stop capture. If it remains active, quit the app.", false)
             NSApp.unhide(nil)
         } else {
@@ -523,6 +576,7 @@ final class CaptureCoordinator: NSObject {
     private func finish(_ result: Result<CaptureJob?, Error>) {
         guard state != .finished else { return }
         state = .finished
+        endRecordingIndicator()
         deadline?.cancel()
         deadline = nil
         outline.hide()

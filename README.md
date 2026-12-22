@@ -1,15 +1,15 @@
-# HartBeat OS Knowledge Harvester — v1.8.1 RC21
+# HartBeat OS Knowledge Harvester — v1.8.1 RC22
 
 Harvest. Extract. Organize. Empower. Turn Content Into Intelligence. FREE knowledge capture and local speech transcription for macOS.
 
 The official repository is [HartBeat-OS/knowledge-harvester](https://github.com/HartBeat-OS/knowledge-harvester). The installer installs the canonical Harvester app and backs up supported previous app bundles. The internal bundle identifier, preference keys and model locations remain unchanged for safe upgrades.
 
-Development candidate v1.8.1 RC21 (build 10839) is based on stable v1.8.0. The compact header includes an original HartBeat OS red, gold and silver multitool illustration, symbolizing the application’s many knowledge harvesting capabilities. It is not a public stable release. No signed/notarized binary installer is included.
+Development candidate v1.8.1 RC22 (build 10840) is based on stable v1.8.0. The compact header includes an original HartBeat OS red, gold and silver multitool illustration, symbolizing the application’s many knowledge harvesting capabilities. RC22 enlarges the illustration by 25% and tilts it 15° clockwise. It is not a public stable release. No signed/notarized binary installer is included.
 
 ## Features
 
 - URL Video + Audio + Transcript — supported media URLs, source captions or local transcription when available.
-- Screen Capture + Audio + Transcript — selected region, complete display or selected window; optional cursor and microphone.
+- Screen Capture + Audio + Transcript — selected region, complete display or selected window; optional cursor and microphone. The native menu-bar Stop Capture control has a pulsing red dot and elapsed timer once recording is confirmed; Reduce Motion retains a steady dot.
 - Local Media — Generate Transcript Only — existing media to a Markdown transcript inside the fixed library.
 - Podcast/Radio/System Audio Capture + Transcript — supported Mac audio playback without video or microphone; optional transcription.
 - Screen Shot — full display or selected region; saves independently selected PNG, JPG and/or Intelligent Background Removal (transparent PNG) under Screen Shots; optionally copies the original lossless image to the macOS clipboard regardless of saved format. The Automatically copy screen shot to clipboard checkbox starts unchecked, remembers the last confirmed choice, and leaves existing clipboard contents untouched when off. PNG is initially checked; JPG and background removal are initially unchecked. Choices are remembered. Background removal runs entirely locally with two explicit radio-button modes: Logos/Graphics/Illustrations (default; perimeter-connected matte with edge color recovery), and Photos/People/Objects (Apple Vision plus edge refinement). No extra dependencies, model downloads or image upload. Preserves the original canvas up to 24 million pixels; graphics requires a nearly uniform perimeter and may retain enclosed background-colored gaps. Results are heuristic. A failed derivative does not discard successful originals. When copying is enabled, paste with ⌘V into a compatible app. The capture dialog has an optional Open destination folder after capture checkbox (unchecked initially, remembers the choice); when checked, Finder opens the saved image’s Screen Shots folder after a successful save. Video recordings remain under Screen Capture. Earlier screenshots are left in their existing folders.
@@ -24,17 +24,17 @@ Choose a master folder (default `~/Downloads`). All new saved knowledge goes in 
 
 Open Instructions from the main window or About for a workflow overview, capture routes, expandable example folder tree showing the current configured library path, file-purpose guide, and visual knowledge package diagram. Click the navigation buttons to jump to each illustration. All help is bundled locally; no web content or added dependencies.
 
-## Batch Mode (RC21)
+## Batch Mode (RC22)
 Check **Batch Mode** beside Settings. The main window switches to the collapsible Creator Library workspace. Uncheck to restore all five single-item actions; the last selected action is remembered; Batch Mode always starts unchecked after a full app quit and relaunch. Switching modes does not start a job.
 
 - Online creator profiles are the default. Experimental authorized YouTube channel Videos tab / playlist and TikTok creator-profile scanning and download; paste a supported profile URL or enter @handle. At most 100 source entries are inspected. Choose the processing order and number of items, preview, then explicitly start. Remaining platforms are visible but marked unavailable for creator batch. Full-library coverage, Shorts/Streams tabs and pinned-first are deferred.
 - Local files — transcribe only is an optional source for existing media; originals remain intact. Ordering uses file modification dates rather than publication dates. Known dates are sorted within the inspected set, unknown dates last.
 - Output: video + audio + transcript (online default), audio + transcript, or transcript only. Local Whisper is required. Completed matching outputs are skipped, and per-item receipts and an index preserve provenance. New folders use Destination / Platform / Creator name / Video title. Earlier RC1/RC2 folders stay unchanged and are linked from the new index.
-- Pause/stop after the current item; after restart rescan to skip completed matching outputs. No background auto-resume. See [RC21 test plan and limitations](V1.8.1-RC21-TEST-PLAN.md).
+- Pause/stop after the current item; after restart rescan to skip completed matching outputs. No background auto-resume. See [RC22 test plan and limitations](V1.8.1-RC22-TEST-PLAN.md).
 
-## Intelligent Visual Knowledge Extraction (RC21)
+## Intelligent Visual Knowledge Extraction (RC22)
 
-Expand the panel in either Single or Batch Mode, choose one or more existing authorized local videos (up to 20), choose Intelligent, Fixed Interval or Hybrid, and start. Intelligent samples once per second, compares grayscale fingerprints, waits for stable changes and optionally uses Apple's local Vision OCR. Fixed uses the chosen 1–600 second interval; Hybrid does both. JPEG/PNG snapshots have numbered names and actual frame timestamps. Optionally create an AI Knowledge Package ZIP containing only Markdown (transcript, timestamped cues, description and snapshot guide when available), hashtags.txt, source-url.txt and numbered JPEG snapshots. Local PNGs are converted to JPEG for export; raw JSON, SRT, original audio/video and other files stay outside the archive. The ZIP contents and integrity are verified before saving. The original files are untouched, and each run creates a distinct package. Native visual detection is heuristic; short/animated changes can be missed. No cloud vision or Ollama LLM in RC21; automatic post-download extraction is deferred. Limits: 4 hours, 2,000 snapshots per video. See the RC21 test plan.
+Expand the panel in either Single or Batch Mode, choose one or more existing authorized local videos (up to 20), choose Intelligent, Fixed Interval or Hybrid, and start. Intelligent samples once per second, compares grayscale fingerprints, waits for stable changes and optionally uses Apple's local Vision OCR. Fixed uses the chosen 1–600 second interval; Hybrid does both. JPEG/PNG snapshots have numbered names and actual frame timestamps. Optionally create an AI Knowledge Package ZIP containing only Markdown (transcript, timestamped cues, description and snapshot guide when available), hashtags.txt, source-url.txt and numbered JPEG snapshots. Local PNGs are converted to JPEG for export; raw JSON, SRT, original audio/video and other files stay outside the archive. The ZIP contents and integrity are verified before saving. The original files are untouched, and each run creates a distinct package. Native visual detection is heuristic; short/animated changes can be missed. No cloud vision or Ollama LLM in RC22; automatic post-download extraction is deferred. Limits: 4 hours, 2,000 snapshots per video. See the RC22 test plan.
 
 ## Setup and documentation
 
@@ -46,6 +46,6 @@ Expand the panel in either Single or Batch Mode, choose one or more existing aut
 - [Acceptance tests](V1.8.0-TEST-PLAN.md)
 - [Release readiness audit](RELEASE_AUDIT.md)
 
-Use the [RC21 source branch](https://github.com/HartBeat-OS/knowledge-harvester/tree/1.8.1-RC21). Follow the Git checkout procedure in Setup & Installation and verify the commit against the candidate handoff. The [official Releases page](https://github.com/HartBeat-OS/knowledge-harvester/releases) remains the stable channel. The build runs automated checks before producing a locally ad-hoc-signed app. No dependencies are installed silently.
+Use the [RC22 source branch](https://github.com/HartBeat-OS/knowledge-harvester/tree/1.8.1-RC22). Follow the Git checkout procedure in Setup & Installation and verify the commit against the candidate handoff. The [official Releases page](https://github.com/HartBeat-OS/knowledge-harvester/releases) remains the stable channel. The build runs automated checks before producing a locally ad-hoc-signed app. No dependencies are installed silently.
 
 Use authorized media only. Verify machine-generated transcripts. All features remain free. Contributions are voluntary; payment routes are not configured.
