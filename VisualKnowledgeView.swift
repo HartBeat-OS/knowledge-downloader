@@ -101,8 +101,8 @@ struct VisualKnowledgeView: View {
                         ForEach(VisualImageFormat.allCases) { item in Text(item.rawValue).tag(item) }
                     }.pickerStyle(.segmented)
                     Toggle("Generate timestamped transcript if needed (Whisper)", isOn: $timestampTranscript)
-                    Toggle("Create AI Knowledge Package ZIP", isOn: $zip)
-                    Text("Existing library items: a new package beside the video. Other videos: Visual Knowledge in Destination folder. Originals are never altered.").font(.caption).foregroundStyle(.secondary)
+                    Toggle("Create AI Knowledge Package ZIP (Markdown + JPEG)", isOn: $zip)
+                    Text("Existing library items: a new package beside the video. Other videos: Visual Knowledge in Destination folder. Originals are never altered. ZIP contains only Markdown, hashtags, source URL and JPEGs.").font(.caption).foregroundStyle(.secondary)
                 }.disabled(otherBusy || model.busy)
                 if model.busy {
                     ProgressView(value: model.progress)

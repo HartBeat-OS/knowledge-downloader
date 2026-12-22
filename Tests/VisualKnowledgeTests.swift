@@ -81,13 +81,71 @@ enum VisualKnowledgeTests {
             let unpacked = root.appendingPathComponent("unpacked-" + UUID().uuidString)
             try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: false)
             try VisualKnowledgeEngine.run("/usr/bin/unzip", ["-q", output.appendingPathComponent("AI-Knowledge-Package.zip").path, "-d", unpacked.path])
-            precondition(FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("snapshot-index.json").path))
+            precondition(!FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("snapshot-index.json").path))
+            precondition(FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("knowledge-package.md").path))
             for frame in index.snapshots { precondition(FileManager.default.fileExists(atPath: unpacked.appendingPathComponent(frame.file).path)) }
             precondition(!FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("AI-Knowledge-Package.zip").path))
             for frame in index.snapshots { precondition(FileManager.default.fileExists(atPath: output.appendingPathComponent(frame.file).path)) }
         }
+        // Exercise the complete export contract with legacy/local sidecars and PNG selection.
+        let item = dest.appendingPathComponent("TikTok/Test Creator/Example", isDirectory: true)
+        try FileManager.default.createDirectory(at: item, withIntermediateDirectories: true)
+        let managed = item.appendingPathComponent("video.mp4")
+        try FileManager.default.copyItem(at: src, to: managed)
+        let fixture: [String: String] = [
+            "transcript.md": "# Example transcript\n\nAuthentic fixture text.",
+            "hashtags.txt": "#Example\n",
+            "source-url.txt": "https://example.com/media\n",
+            "description.txt": "Slide description from the source.",
+            "metadata.json": "{\"internal\":true}",
+            "captions.srt": "1\n00:00:00,000 --> 00:00:02,000\nAuthentic fixture cue.\n",
+            "audio.mp3": "Fixture: not media to export.",
+            "unrelated.txt": "Do not export."
+        ]
+        for (name, content) in fixture {
+            try Data(content.utf8).write(to: item.appendingPathComponent(name))
+        }
+        let pngOptions = VisualOptions(mode: .fixed, sensitivity: .balanced, interval: 2, format: .png,
+                                       recognizeText: false, timestampTranscript: false, zip: true)
+        let output = try await VisualKnowledgeEngine.extract(video: managed, destination: dest.path, options: pngOptions, whisperModel: nil) { _, _ in }
+        let manifest = try JSONDecoder().decode(VisualManifest.self, from: Data(contentsOf: output.appendingPathComponent("snapshot-index.json")))
+        precondition(manifest.snapshots.count == 3)
+        let exported = root.appendingPathComponent("knowledge-only")
+        try FileManager.default.createDirectory(at: exported, withIntermediateDirectories: false)
+        try VisualKnowledgeEngine.run("/usr/bin/unzip", ["-q", output.appendingPathComponent("AI-Knowledge-Package.zip").path, "-d", exported.path])
+        let expectedTop = Set(["transcript.md", "transcript-timestamped.md", "description.md", "hashtags.txt", "source-url.txt", "knowledge-package.md", "Snapshots"])
+        let top = try FileManager.default.contentsOfDirectory(atPath: exported.path)
+        precondition(Set(top) == expectedTop)
+        for name in ["transcript.md", "hashtags.txt", "source-url.txt"] {
+            let bytes = try Data(contentsOf: exported.appendingPathComponent(name))
+            precondition(bytes == Data(fixture[name]!.utf8))
+        }
+        let markdown = try String(contentsOf: exported.appendingPathComponent("transcript-timestamped.md"), encoding: .utf8)
+        precondition(markdown.contains("00:00:00,000 --> 00:00:02,000") && markdown.contains("Authentic fixture cue."))
+        let description = try String(contentsOf: exported.appendingPathComponent("description.md"), encoding: .utf8)
+        precondition(description.contains(fixture["description.txt"]!))
+        let guide = try String(contentsOf: exported.appendingPathComponent("knowledge-package.md"), encoding: .utf8)
+        let expectedImages = manifest.snapshots.enumerated().map { VisualPolicy.filename(index: $0.offset + 1, time: $0.element.seconds, format: .jpeg) }
+        let images = try FileManager.default.contentsOfDirectory(atPath: exported.appendingPathComponent("Snapshots").path)
+        precondition(Set(images) == Set(expectedImages))
+        for (i, frame) in manifest.snapshots.enumerated() {
+            let local = output.appendingPathComponent(frame.file)
+            precondition(local.pathExtension == "png" && FileManager.default.fileExists(atPath: local.path))
+            let jpeg = try Data(contentsOf: exported.appendingPathComponent("Snapshots").appendingPathComponent(expectedImages[i]))
+            precondition(Array(jpeg.prefix(2)) == [0xff, 0xd8])
+            precondition(guide.contains("Snapshots/" + expectedImages[i]))
+        }
+        for name in ["metadata.json", "captions.srt", "description.txt", "snapshot-index.json"] {
+            precondition(FileManager.default.fileExists(atPath: output.appendingPathComponent(name).path))
+        }
+        let managedAfter = try Data(contentsOf: managed)
+        precondition(managedAfter == original)
+        for (name, content) in fixture {
+            let retained = try Data(contentsOf: item.appendingPathComponent(name))
+            precondition(retained == Data(content.utf8))
+        }
         let after = try Data(contentsOf: src)
         precondition(original == after)
-        print("Visual Knowledge tests passed (smart/fixed/hybrid, real synthetic video, chronological images, verified ZIP, input preservation, bounds).")
+        print("Visual Knowledge tests passed (smart/fixed/hybrid, real synthetic video, chronological images, knowledge-only ZIP allowlist, PNG-to-JPEG export, Markdown cues and descriptions, input preservation, bounds).")
     }
 }

@@ -1,3 +1,9 @@
+# v1.8.1 RC6 — development candidate
+- AI Knowledge Package ZIP restricted to curated Markdown, hashtags.txt, source-url.txt and chronological JPEG snapshots.
+- Include available description and timestamped subtitle cues as Markdown; preserve full local metadata, SRT and selected image format outside the ZIP.
+- Verify the actual entry list and archive integrity; synthetic fixture checks for excluded files and genuine JPEG conversion.
+- Existing libraries are never deleted or migrated automatically. Build 10824.
+
 # v1.8.1 RC5 — development candidate
 - Collapsible Intelligent Visual Knowledge Extraction post-processing in Single and Batch Mode; remembered Intelligent, Fixed Interval and Hybrid options, sensitivity, OCR, image format and ZIP.
 - Chronological snapshot filenames and actual timestamp index; preserve authorized source metadata and existing transcripts, optionally create local timestamped SRT. Visual-only fallback with status when speech unavailable.
