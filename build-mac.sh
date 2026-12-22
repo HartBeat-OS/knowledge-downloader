@@ -65,17 +65,23 @@ echo "=== Test Creator Library storage ==="
   -o "$STAGE/creator-storage-tests"
 "$STAGE/creator-storage-tests"
 mv "$STAGE/creator-storage-tests" "$ROOT/build/creator-storage-tests"
+echo "=== Test source description and hashtags ==="
+/usr/bin/xcrun swiftc -warnings-as-errors -parse-as-library -target arm64-apple-macos13.0 \
+  "$ROOT/SourceMetadata.swift" "$ROOT/Tests/SourceMetadataTests.swift" \
+  -o "$STAGE/source-metadata-tests"
+"$STAGE/source-metadata-tests"
+mv "$STAGE/source-metadata-tests" "$ROOT/build/source-metadata-tests"
 echo "=== Compile application (warnings are errors) ==="
 /usr/bin/xcrun swiftc -warnings-as-errors -O -parse-as-library -target arm64-apple-macos13.0 \
-  "$ROOT/main.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/CreatorLibraryEngine.swift" "$ROOT/CreatorLibraryView.swift" "$ROOT/CompactActionPolicy.swift" "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/ReleaseUpdateView.swift" "$ROOT/SystemAudioCapture.swift" "$ROOT/Capture.swift" "$ROOT/StillCapture.swift" "$ROOT/CaptureOptions.swift" "$ROOT/CaptureSource.swift" "$ROOT/RegionEditor.swift" "$ROOT/WhisperModelManager.swift" \
+  "$ROOT/main.swift" "$ROOT/SourceMetadata.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/CreatorLibraryEngine.swift" "$ROOT/CreatorLibraryView.swift" "$ROOT/CompactActionPolicy.swift" "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/ReleaseUpdateView.swift" "$ROOT/SystemAudioCapture.swift" "$ROOT/Capture.swift" "$ROOT/StillCapture.swift" "$ROOT/CaptureOptions.swift" "$ROOT/CaptureSource.swift" "$ROOT/RegionEditor.swift" "$ROOT/WhisperModelManager.swift" \
   -o "$BUNDLE/Contents/MacOS/HartBeatVideo"
 /usr/bin/plutil -lint "$ROOT/CaptureEntitlements.plist"
 /usr/bin/codesign --force --sign - --entitlements "$ROOT/CaptureEntitlements.plist" "$BUNDLE"
 /usr/bin/codesign --verify --strict --verbose=2 "$BUNDLE"
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE/Contents/Info.plist")
 [[ "$VERSION" == 1.8.1 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC3 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10821 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC4 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10822 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

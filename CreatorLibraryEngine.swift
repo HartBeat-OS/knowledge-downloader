@@ -132,13 +132,14 @@ enum CreatorLibraryEngine {
                 source = video
             default: unavailable += 1; continue
             }
-            let description = e["description"] as? String
+            let metadata = SourceMetadata.extract(from: e)
+            let description = metadata.description
             let name = [e["title"] as? String, description].compactMap { $0 }.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? "Untitled video"
             let duration = (e["duration"] as? NSNumber)?.doubleValue
             let timestamp = (e["timestamp"] as? NSNumber)?.doubleValue
             let knownTime = timestamp.flatMap { $0.isFinite && $0 > 0 && $0 <= 4102444800 ? $0 : nil }
             let date = CreatorPolicy.date(e["upload_date"] as? String) ?? knownTime.map { dateFormatter.string(from: Date(timeIntervalSince1970: $0)) }
-            items.append(CreatorItem(id: id, title: name, source: source, date: date, duration: duration.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }, position: i, local: false, timestamp: knownTime, description: description))
+            items.append(CreatorItem(id: id, title: name, source: source, date: date, duration: duration.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }, position: i, local: false, timestamp: knownTime, description: description, hashtags: metadata.hashtags.isEmpty ? nil : metadata.hashtags))
         }
         guard !items.isEmpty else { throw fail("No accessible videos found for this creator. No media downloaded.") }
         let total = max(entries.count, dict["playlist_count"] as? Int ?? 0)
@@ -193,7 +194,10 @@ enum CreatorLibraryEngine {
         let md = "# " + CreatorPolicy.safeText(item.title) + "\n\nSource: " + CreatorPolicy.safeText(item.source) + "\n\n" + dateLabel + ": " + (item.date ?? "Unknown") + "\n\nMachine-generated with local whisper.cpp (" + URL(fileURLWithPath: model).lastPathComponent + "); not independently verified.\n\n## Transcript\n\n" + body + "\n"
         let bytes = Data(md.utf8)
         try bytes.write(to: stage.appendingPathComponent("transcript.md"), options: .atomic)
-        if !item.local { try Data(item.source.utf8).write(to: stage.appendingPathComponent("source-url.txt")) }
+        if !item.local {
+            try Data(item.source.utf8).write(to: stage.appendingPathComponent("source-url.txt"))
+            try SourceMetadata(description: item.description, hashtags: item.hashtags ?? []).writeSidecars(to: stage)
+        }
         let record = CreatorReceipt(item: item, output: output, completedAt: Date(), model: URL(fileURLWithPath: model).lastPathComponent, transcriptSHA256: digest(bytes))
         try writeJSON(record, to: stage.appendingPathComponent("metadata.json"))
         // Only remove our temporary audio after recording a valid nonempty transcript.

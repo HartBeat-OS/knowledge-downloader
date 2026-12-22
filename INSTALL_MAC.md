@@ -1,6 +1,6 @@
 # HartBeat OS Knowledge Downloader — macOS setup and installation
 
-Version-matched setup for v1.8.1 RC3 (build 10821), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
+Version-matched setup for v1.8.1 RC4 (build 10822), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
 
 ## Requirements
 
@@ -28,12 +28,12 @@ Omit packages that you have not installed or do not use. Platform changes can br
 
 ## Build and install from the source release
 
-1. Download the exact RC3 source archive supplied by the maintainer, not the stable release. Extract it to a new folder.
+1. Download the exact RC4 source archive supplied by the maintainer, not the stable release. Extract it to a new folder.
 2. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
 3. Open Terminal and change into the extracted directory (adjust the path to match its actual name). Review the scripts, then run:
 
 ```bash
-cd "$HOME/Downloads/knowledge-downloader-v1.8.1-RC3"
+cd "$HOME/Downloads/knowledge-downloader-v1.8.1-RC4"
 bash build-mac.sh && bash install-mac.sh --install
 ```
 
@@ -51,7 +51,7 @@ APP="/Applications/HartBeat OS Knowledge Downloader.app"
 open "$APP"
 ```
 
-Expected: version 1.8.1, build 10821, RC3. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
+Expected: version 1.8.1, build 10822, RC4. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
 ## macOS recording permissions
 
@@ -74,3 +74,5 @@ Open About. The app reads its installed version and build from its own bundle an
 ## Distribution limitations
 
 This development candidate provides source, not a signed/notarized installer. The macOS build and all local model/tool installations are performed on the user's machine. Dependency versions, platform accessibility and codec obligations can vary. See Credits & Licenses and the release notes. Do not interpret an available URL, a media file, or machine-generated transcript as an authorization to redistribute that material.
+
+New installations default to `~/Downloads/HartBeatOS-Knowledge-Library`. Upgrades keep the saved destination; see Instructions for an optional manual rename. No automatic migration.

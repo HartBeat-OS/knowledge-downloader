@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Downloader v1.8.1 RC3
+// HartBeat OS Knowledge Downloader v1.8.1 RC4
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -123,7 +123,7 @@ final class VideoModel: ObservableObject {
         folder = UserDefaults.standard.string(
             forKey: "videoDestination"
         ) ?? NSHomeDirectory() +
-            "/Downloads/HartBeatOS-Research-Videos"
+            "/Downloads/HartBeatOS-Knowledge-Library"
 
         if let clip = NSPasteboard.general.string(forType: .string),
            clip.hasPrefix("https://") {
@@ -728,7 +728,7 @@ final class VideoModel: ObservableObject {
         do {
             output = try run(videoTool, youtubeOptions + authenticationOptions + [
             "--no-playlist", "--no-progress", "--ffmpeg-location", ffmpegDir,
-            "--no-write-subs", "--no-write-auto-subs",
+            "--no-write-subs", "--no-write-auto-subs", "--write-info-json",
             // Prefer media already containing sound, then merge video+audio.
             "-f", "b[ext=mp4][acodec!=none]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/best/bestaudio",
             "--merge-output-format", "mp4",
@@ -812,6 +812,13 @@ final class VideoModel: ObservableObject {
         try (mediaNote + "\n").write(
             toFile: videoFolder + "/media-status.txt", atomically: true, encoding: .utf8
         )
+
+        // Read only the useful fields from the temporary extractor metadata.
+        // Never copy the raw info JSON into the permanent library.
+        let infoFile = originalURL.deletingPathExtension().appendingPathExtension("info.json")
+        if let metadata = SourceMetadata.readExtractorFile(infoFile) {
+            try metadata.writeSidecars(to: URL(fileURLWithPath: videoFolder, isDirectory: true))
+        }
 
         // Attempt source captions before local speech recognition.
         var captionError = ""

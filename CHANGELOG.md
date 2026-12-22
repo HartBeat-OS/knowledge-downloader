@@ -1,3 +1,8 @@
+# v1.8.1 RC4 — development candidate
+- Default output folder for new installations: HartBeatOS-Knowledge-Library; keep saved destinations and existing files unchanged.
+- Save verbatim source description and deduplicated published hashtags as separate UTF-8 text files for new creator batch items and direct URL downloads; omit absent fields and preserve existing sidecars.
+- Named RC4 source candidate, build 10822; test missing data, Unicode, duplicates and existing sidecars.
+
 # v1.8.1 RC3 — development candidate
 - New creator libraries use Destination / Platform / Creator name / Video title; sanitized, bounded components and numbered collisions.
 - Full metadata preserves title, description when provided and IDs; stable identity marker supports creator renames.
