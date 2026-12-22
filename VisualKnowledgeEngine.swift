@@ -20,6 +20,10 @@ struct VisualManifest: Codable, Sendable {
     let rawSourceMetadataIncluded: [String]
     let note: String
 }
+struct VisualBatchResult: Sendable {
+    let outputs: [URL]
+    let summary: String
+}
 enum VisualKnowledgeEngine {
     private static let fm = FileManager.default
     static func fail(_ message: String) -> NSError {
@@ -108,6 +112,31 @@ enum VisualKnowledgeEngine {
         if !fm.fileExists(atPath: transcript.path) {
             try Data(("# Transcript\n\nMachine-generated locally with Whisper; verify against the original.\n\n" + body + "\n").utf8).write(to: transcript, options: .withoutOverwriting)
         }
+    }
+    static func processFiles(_ files: [URL], destination: String, options: VisualOptions, whisperModel: String?,
+                             report: @escaping @Sendable (String, Double) async -> Void) async -> VisualBatchResult {
+        var completed: [URL] = []
+        var failures: [String] = []
+        let count = files.count
+        for (i, file) in files.enumerated() {
+            if Task.isCancelled { break }
+            let prefix = "Video " + String(i + 1) + "/" + String(count) + " · "
+            let progress: @Sendable (String, Double) async -> Void = { message, fraction in
+                let overall = (Double(i) + fraction) / Double(count)
+                await report(prefix + message, overall)
+            }
+            do {
+                let result = try await extract(video: file, destination: destination, options: options,
+                                               whisperModel: whisperModel, progress: progress)
+                completed.append(result)
+            } catch is CancellationError { break }
+            catch { failures.append(file.lastPathComponent + ": " + error.localizedDescription) }
+        }
+        var summary = Task.isCancelled ? "Cancelled. " : "Finished. "
+        summary += String(completed.count) + " package(s) saved, "
+        summary += String(failures.count) + " failed."
+        if !failures.isEmpty { summary += "\n" + failures.joined(separator: "\n") }
+        return VisualBatchResult(outputs: completed, summary: summary)
     }
     static func checkSpace(_ directory: URL) throws {
         if let capacity = try directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,

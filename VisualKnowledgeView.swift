@@ -31,23 +31,13 @@ final class VisualKnowledgeModel: ObservableObject {
         let model = options.timestampTranscript ? VideoModel.localWhisperModel() : nil
         busy = true; progress = 0; results = []
         status = "Preparing visual extraction…"
+        let reporter: @Sendable (String, Double) async -> Void = { [weak self] message, fraction in
+            await self?.update(status: message, progress: fraction)
+        }
         task = Task.detached(priority: .userInitiated) { [weak self] in
-            var succeeded: [URL] = [], failures: [String] = []
-            for (i, file) in files.enumerated() {
-                if Task.isCancelled { break }
-                do {
-                    let result = try await VisualKnowledgeEngine.extract(video: file, destination: destination, options: options, whisperModel: model) { [weak self] message, fraction in
-                        await self?.update(status: "Video " + String(i + 1) + "/" + String(files.count) + " · " + message,
-                                           progress: (Double(i) + fraction) / Double(files.count))
-                    }
-                    succeeded.append(result)
-                } catch is CancellationError { break }
-                catch { failures.append(file.lastPathComponent + ": " + error.localizedDescription) }
-            }
-            let cancelled = Task.isCancelled
-            let summary = (cancelled ? "Cancelled. " : "Finished. ") + String(succeeded.count) + " package(s) saved, " + String(failures.count) + " failed." +
-                (failures.isEmpty ? "" : "\n" + failures.joined(separator: "\n"))
-            await self?.finish(results: succeeded, summary: summary)
+            let result = await VisualKnowledgeEngine.processFiles(files, destination: destination, options: options,
+                                                                  whisperModel: model, report: reporter)
+            await self?.finish(results: result.outputs, summary: result.summary)
         }
     }
     private func update(status: String, progress: Double) {

@@ -78,6 +78,12 @@ enum VisualKnowledgeTests {
             precondition(index.transcriptStatus.contains("No source transcript"))
             precondition(FileManager.default.fileExists(atPath: output.appendingPathComponent("AI-Knowledge-Package.zip").path))
             precondition(!FileManager.default.fileExists(atPath: output.appendingPathComponent("video.mp4").path))
+            let unpacked = root.appendingPathComponent("unpacked-" + UUID().uuidString)
+            try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: false)
+            try VisualKnowledgeEngine.run("/usr/bin/unzip", ["-q", output.appendingPathComponent("AI-Knowledge-Package.zip").path, "-d", unpacked.path])
+            precondition(FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("snapshot-index.json").path))
+            for frame in index.snapshots { precondition(FileManager.default.fileExists(atPath: unpacked.appendingPathComponent(frame.file).path)) }
+            precondition(!FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("AI-Knowledge-Package.zip").path))
             for frame in index.snapshots { precondition(FileManager.default.fileExists(atPath: output.appendingPathComponent(frame.file).path)) }
         }
         let after = try Data(contentsOf: src)
