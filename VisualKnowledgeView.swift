@@ -75,7 +75,7 @@ struct VisualKnowledgeView: View {
     }
 
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
+        PanelDisclosure(number: 3, tint: .purple, isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack {
@@ -110,7 +110,7 @@ struct VisualKnowledgeView: View {
                 } else {
                     HStack {
                         Button("Extract Visual Knowledge") { model.start(destination: destination, options: options) }
-                            .buttonStyle(.borderedProminent).tint(.teal)
+                            .buttonStyle(.borderedProminent).tint(.purple)
                             .disabled(otherBusy || model.inputs.isEmpty)
                         Spacer()
                         if !model.results.isEmpty {
@@ -127,8 +127,6 @@ struct VisualKnowledgeView: View {
                 Text(model.busy ? "Processing…" : mode.rawValue).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }
-        .padding(9)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.teal.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.teal.opacity(0.45), lineWidth: 1))
+
     }
 }

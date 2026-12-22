@@ -163,7 +163,7 @@ struct CreatorLibraryView: View {
     let openModelManager: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            DisclosureGroup(isExpanded: $batch.expanded) {
+            PanelDisclosure(number: 2, tint: .green, isExpanded: $batch.expanded) {
                 VStack(alignment: .leading, spacing: 8) {
                     Picker("Platform", selection: Binding(get: { batch.platform }, set: { batch.choosePlatform($0) })) {
                         ForEach(CreatorPlatform.allCases) { Text($0.menuLabel).tag($0) }
@@ -222,10 +222,9 @@ struct CreatorLibraryView: View {
                         .font(.headline)
                     Text(batch.summary).font(.caption).foregroundStyle(.secondary)
                 }
-            }.padding(9).background(RoundedRectangle(cornerRadius: 8).fill(Color.teal.opacity(0.13)))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.teal.opacity(0.65)))
+            }
             if let scan = batch.scan {
-                DisclosureGroup(isExpanded: $batch.previewExpanded) {
+                PanelDisclosure(tint: .green, isExpanded: $batch.previewExpanded) {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Button("Select All") { batch.selected = Set(batch.rows.map(\.id)) }
@@ -251,7 +250,7 @@ struct CreatorLibraryView: View {
                     }.disabled(batch.busy || batch.paused)
                 } label: {
                     Text("Review: " + scan.name + " · \(batch.selected.count) selected").lineLimit(2).font(.headline)
-                }.padding(8).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3)))
+                }
                 if !batch.busy && !batch.paused {
                     HStack {
                         Button("Start Selected Batch") { batch.begin() }.disabled(!batch.eligible).buttonStyle(.borderedProminent)

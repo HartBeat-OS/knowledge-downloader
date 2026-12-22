@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC9
+// HartBeat OS Knowledge Harvester v1.8.1 RC10
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -47,9 +47,27 @@ final class VideoModel: ObservableObject {
     private var captureCoordinator: AnyObject?
     @Published var isCapturingSystemAudio = false
     private var systemAudioCoordinator: AnyObject?
-    @Published var whisperReadiness = VideoModel.transcriptionReadiness()
+    @Published var whisperReadiness = "Local Whisper: checking…"
+    private var whisperReadinessRevision = 0
 
-    func refreshWhisper() { whisperReadiness = Self.transcriptionReadiness() }
+    func refreshWhisper() {
+        whisperReadinessRevision += 1
+        whisperReadiness = Self.transcriptionReadiness()
+    }
+
+    // Model discovery may touch external or slow volumes. Do not block the initial UI.
+    func refreshWhisperOnLaunch() {
+        guard !initialModelCheck else { return }
+        initialModelCheck = true
+        let revision = whisperReadinessRevision
+        Task {
+            let readiness = await Task.detached(priority: .utility) {
+                VideoModel.transcriptionReadiness()
+            }.value
+            guard self.whisperReadinessRevision == revision else { return }
+            self.whisperReadiness = readiness
+        }
+    }
 
     func chooseWhisperModel() {
         guard !busy else { return }
@@ -1252,6 +1270,7 @@ final class CompactPresentation: ObservableObject {
     @Published var menuExpanded = false
     @Published var donationExpanded = false
     @Published var visualExpanded = false
+    @Published var batchMode = false
     @Published var panel: MainPanel?
     @Published var measuredHeight: CGFloat = 420
 
@@ -1283,7 +1302,6 @@ struct ContentView: View {
     @StateObject private var whisperManager = WhisperManagerState()
     @StateObject private var creatorLibrary = CreatorLibraryModel()
     @StateObject private var visualKnowledge = VisualKnowledgeModel()
-    @AppStorage(CreatorPolicy.modeKey) private var batchMode = false
     private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused || visualKnowledge.busy }
     private let platforms = ["Screen Capture", "YouTube", "Facebook", "Instagram", "X", "TikTok", "LinkedIn", "Reddit", "Substack"]
 
@@ -1384,7 +1402,7 @@ struct ContentView: View {
                 Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
-                    Toggle("Batch Mode", isOn: $batchMode).toggleStyle(.checkbox)
+                    Toggle("Batch Mode", isOn: $presentation.batchMode).toggleStyle(.checkbox)
                         .help("Switch between single-item tools and Creator Library batch processing.")
                     Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
                 }.disabled(appBusy)
@@ -1393,7 +1411,7 @@ struct ContentView: View {
     }
 
     private var downloadSetup: some View {
-        DisclosureGroup(isExpanded: $presentation.setupExpanded) {
+        PanelDisclosure(number: 2, tint: .green, isExpanded: $presentation.setupExpanded) {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Source").font(.caption).foregroundStyle(.secondary)
@@ -1411,17 +1429,16 @@ struct ContentView: View {
             }.padding(.top, 6)
         } label: {
             HStack {
-                Text("Direct download setup").font(.headline)
+                Label("Direct download setup", systemImage: "arrow.down.circle").font(.headline)
                 Spacer()
                 Text(platformName(model.platform) + (validDownloadURL ? " · URL ready" : " · URL")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-        }.padding(9)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
+        }
         .disabled(appBusy)
     }
 
     private var destination: some View {
-        DisclosureGroup(isExpanded: $presentation.destinationExpanded) {
+        PanelDisclosure(number: 1, tint: .blue, isExpanded: $presentation.destinationExpanded) {
             HStack {
                 Image(systemName: "folder")
                 Text(model.folder).lineLimit(2).font(.caption).textSelection(.enabled)
@@ -1431,12 +1448,11 @@ struct ContentView: View {
             Text("The destination is remembered. Missing folders are recreated when needed.").font(.caption).foregroundStyle(.secondary)
         } label: {
             HStack {
-                Text("Destination folder").font(.headline)
+                Label("Destination Folder", systemImage: "folder").font(.headline)
                 Spacer()
                 Text(URL(fileURLWithPath: model.folder).lastPathComponent).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-        }.padding(9)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
+        }
         .disabled(appBusy)
     }
 
@@ -1487,7 +1503,7 @@ struct ContentView: View {
     }
 
     private var donation: some View {
-        DisclosureGroup(isExpanded: $presentation.donationExpanded) {
+        PanelDisclosure(number: 4, tint: .orange, isExpanded: $presentation.donationExpanded) {
             VStack(spacing: 6) {
                 Text("If our HartBeat OS Knowledge Harvester makes your life better, help us make the world a little better.")
                     .font(.caption).multilineTextAlignment(.center)
@@ -1508,23 +1524,20 @@ struct ContentView: View {
                 Image(systemName: "heart.fill")
                 Text("Love our FREE App?").font(.headline)
                 Text("Pay it forward.").font(.caption)
+                Spacer(minLength: 0)
             }
         }
-        .padding(9)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.09)))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange.opacity(0.48), lineWidth: 1))
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 9) {
             header
-            if batchMode {
-                destination
+            destination
+            if presentation.batchMode {
                 CreatorLibraryView(batch: creatorLibrary, destination: model.folder) { model.showWhisperManager = true }
                     .disabled(visualKnowledge.busy || model.busy)
             } else {
                 downloadSetup
-                destination
                 actions
             }
             VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded)
@@ -1534,7 +1547,7 @@ struct ContentView: View {
                 Spacer()
                 Button("Refresh") { model.refreshWhisper() }.disabled(appBusy)
             }
-            if !batchMode { HStack(alignment: .top, spacing: 6) {
+            if !presentation.batchMode { HStack(alignment: .top, spacing: 6) {
                 if model.busy { ProgressView().controlSize(.small) }
                 Text(model.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             } }
@@ -1588,10 +1601,76 @@ struct ContentView: View {
         .onReceive(model.$folder.dropFirst()) { _ in creatorLibrary.invalidate() }
         .onAppear {
             appearance.apply()
-            model.refreshWhisper()
+            model.refreshWhisperOnLaunch()
             // Missing models are explained in the status and opened only when
             // requested; restoring the action must never run an action.
         }
+    }
+}
+
+// Keep the complete visible header (including its padding and empty space) a native button.
+struct PanelDisclosure<Content: View, Header: View>: View {
+    var number: Int? = nil
+    let tint: Color
+    @Binding var isExpanded: Bool
+    let content: () -> Content
+    let label: () -> Header
+
+    init(number: Int? = nil, tint: Color, isExpanded: Binding<Bool>,
+         @ViewBuilder content: @escaping () -> Content,
+         @ViewBuilder label: @escaping () -> Header) {
+        self.number = number
+        self.tint = tint
+        self._isExpanded = isExpanded
+        self.content = content
+        self.label = label
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: 7) {
+                    if let number {
+                        Text(String(number)).font(.headline.monospacedDigit())
+                            .frame(minWidth: 14, alignment: .center)
+                    }
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                        .font(.caption.bold())
+                        .frame(width: 10)
+                        .accessibilityHidden(true)
+                    label().frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PanelHeaderStyle(tint: tint))
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+            .accessibilityHint(isExpanded ? "Collapse section" : "Expand section")
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 5, content: content)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 10)
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 8).fill(tint.opacity(0.07)))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(0.65), lineWidth: 1).allowsHitTesting(false))
+    }
+}
+
+private struct PanelHeaderStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    let tint: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(tint.opacity(isEnabled ? (configuration.isPressed ? 0.36 : 0.21) : 0.08))
+            .opacity(isEnabled ? 1 : 0.68)
     }
 }
 

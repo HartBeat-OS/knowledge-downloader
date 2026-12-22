@@ -1,3 +1,10 @@
+# v1.8.1 RC10 — development candidate
+
+- Build 10828. Full-width clickable, color-coded numbered section headers shared by Single and Batch Mode, including the nested review section. Expanded controls remain independently interactive.
+- Batch Mode starts unchecked every fresh launch; last single action and other saved preferences remain intact.
+- Initial Whisper model discovery runs off the main UI thread; later explicit refreshes retain existing behavior. Add compact interface source policy checks; preserve all previous tests, permission and signature checks.
+- Stable release remains v1.8.0; RC10 requires founder runtime acceptance.
+
 # v1.8.1 RC9 — development candidate
 
 - Build 10827. Move visual-panel disclosure state into the existing observed presentation object rather than the SDK-dependent State macro. Preserve collapse-on-recording behavior and the SwiftUI binding.
