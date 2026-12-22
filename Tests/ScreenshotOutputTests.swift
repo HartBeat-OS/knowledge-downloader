@@ -14,7 +14,7 @@ struct ScreenshotOutputTests {
         defer { try? FileManager.default.removeItem(at: root) }
 
         let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2,
-                                     bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                     bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
         for y in 0..<2 {
             for x in 0..<2 { bitmap.setColor(.red, atX: x, y: y) }
