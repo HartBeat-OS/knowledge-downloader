@@ -27,25 +27,28 @@ struct ScreenshotOutputTests {
             .appendingPathComponent("screenshot-output-tests-" + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: root) }
-        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2,
-                                     bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                                     colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-        for y in 0..<2 {
-            for x in 0..<2 { bitmap.setColor(.red, atX: x, y: y) }
+        // An explicit sRGB premultiplied RGBA fixture avoids NSBitmapImageRep's
+        // device-dependent color space and ambiguous alpha when setColor is used.
+        func fixture(_ bytes: [UInt8]) -> CGImage {
+            let provider = CGDataProvider(data: Data(bytes) as CFData)!
+            return CGImage(width: 2, height: 2, bitsPerComponent: 8, bitsPerPixel: 32,
+                bytesPerRow: 8, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue |
+                    CGBitmapInfo.byteOrder32Big.rawValue), provider: provider,
+                decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
         }
-        let original = bitmap.cgImage!
+        let red: [UInt8] = [255, 0, 0, 255]
+        let clear: [UInt8] = [0, 0, 0, 0]
+        let original = fixture(red + red + red + red)
         let png = try ScreenshotImageCodec.encode(original)
         let jpg = try ScreenshotImageCodec.encode(original, jpeg: true)
         precondition(!ScreenshotImageCodec.hasUsableTransparency(original))
-        bitmap.setColor(.clear, atX: 0, y: 0)
-        bitmap.setColor(.clear, atX: 1, y: 0)
-        let transparent = try ScreenshotImageCodec.encodeTransparent(bitmap.cgImage!, width: 2, height: 2)
+        let masked = fixture(clear + clear + red + red)
+        precondition(ScreenshotImageCodec.hasUsableTransparency(masked))
+        let transparent = try ScreenshotImageCodec.encodeTransparent(masked, width: 2, height: 2)
         let decodedTransparent = CGImageSourceCreateImageAtIndex(CGImageSourceCreateWithData(transparent as CFData, nil)!, 0, nil)!
         precondition(ScreenshotImageCodec.hasUsableTransparency(decodedTransparent))
-        for y in 0..<2 {
-            for x in 0..<2 { bitmap.setColor(.clear, atX: x, y: y) }
-        }
-        precondition(!ScreenshotImageCodec.hasUsableTransparency(bitmap.cgImage!))
+        precondition(!ScreenshotImageCodec.hasUsableTransparency(fixture(clear + clear + clear + clear)))
         board.clearContents()
         precondition(board.setString("previous clipboard", forType: .string))
         precondition(!ScreenshotOutput.copyPNG(Data(), to: board))
