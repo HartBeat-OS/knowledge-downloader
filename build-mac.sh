@@ -16,7 +16,7 @@ cp "$ROOT/Info.plist" "$BUNDLE/Contents/Info.plist"
 # Explicitly bundle the verified original code license and version-matched offline help.
 cp "$ROOT/LICENSE" "$BUNDLE/Contents/Resources/LICENSE.txt"
 cp "$ROOT/USER_GUIDE.md" "$ROOT/INSTALL_MAC.md" "$BUNDLE/Contents/Resources/"
-for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png; do
+for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png; do
   [[ -s "$BUNDLE/Contents/Resources/$document" ]] || { echo "Missing bundled resource: $document"; exit 1; }
 done
 cmp "$ROOT/LICENSE" "$BUNDLE/Contents/Resources/LICENSE.txt"
@@ -24,6 +24,8 @@ cmp "$ROOT/USER_GUIDE.md" "$BUNDLE/Contents/Resources/USER_GUIDE.md"
 cmp "$ROOT/INSTALL_MAC.md" "$BUNDLE/Contents/Resources/INSTALL_MAC.md"
 cmp "$ROOT/Resources/ThirdPartyNotices.txt" "$BUNDLE/Contents/Resources/ThirdPartyNotices.txt"
 cmp "$ROOT/Resources/HartBeatOS-Header.png" "$BUNDLE/Contents/Resources/HartBeatOS-Header.png"
+cmp "$ROOT/Resources/HartBeatOS-KnowledgeMultitool.png" "$BUNDLE/Contents/Resources/HartBeatOS-KnowledgeMultitool.png"
+printf '%s  %s\n' 'a14e3ac1ce8275f1c2cc70ba6de7cf81cb05dcdfdc7faad94d65ad513cb02e1b' "$BUNDLE/Contents/Resources/HartBeatOS-KnowledgeMultitool.png" | /usr/bin/shasum -a 256 -c -
 /usr/bin/plutil -lint "$BUNDLE/Contents/Info.plist"
 ICON="$BUNDLE/Contents/Resources/HartBeatOS-KnowledgeHarvester.icns"
 printf '%s  %s\n' '7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81' "$ICON" | /usr/bin/shasum -a 256 -c -
@@ -113,8 +115,8 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC20 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10838 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC21 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10839 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

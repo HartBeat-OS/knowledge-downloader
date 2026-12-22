@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC20
+// HartBeat OS Knowledge Harvester v1.8.1 RC21
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1006,6 +1006,25 @@ struct HartBeatLogo: View {
     }
 }
 
+/// The original HartBeat OS multitool illustration is a visual identity,
+/// not another control. The bundle build and installer verify the PNG.
+@MainActor
+struct KnowledgeMultitoolBadge: View {
+    var body: some View {
+        Group {
+            if let imageURL = Bundle.main.url(forResource: "HartBeatOS-KnowledgeMultitool", withExtension: "png"),
+               let image = NSImage(contentsOf: imageURL) {
+                Image(nsImage: image).resizable().scaledToFit()
+            } else {
+                Image(systemName: "wrench.and.screwdriver.fill")
+                    .resizable().scaledToFit().foregroundStyle(.red)
+            }
+        }
+        .accessibilityLabel("The Swiss Army Knife of Knowledge Harvesting")
+        .help("The Swiss Army Knife of Knowledge Harvesting")
+    }
+}
+
 enum HelpPage: String, Identifiable {
     case instructions, installation, credits, dependencies
     var id: String { rawValue }
@@ -1481,9 +1500,11 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center) {
-            HartBeatLogo().frame(width: 245, height: 81)
-            Spacer(minLength: 8)
+        HStack(alignment: .center, spacing: 4) {
+            HartBeatLogo().frame(width: 220, height: 81)
+            Spacer(minLength: 4)
+            KnowledgeMultitoolBadge().frame(width: 64, height: 76)
+            Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 4) {
                 Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
@@ -1492,7 +1513,7 @@ struct ContentView: View {
                         .help("Switch between single-item tools and Creator Library batch processing.")
                     Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
                 }.disabled(appBusy)
-            }
+            }.layoutPriority(1)
         }
     }
 

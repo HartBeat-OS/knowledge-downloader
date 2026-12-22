@@ -1,3 +1,9 @@
+# v1.8.1 RC21 — development candidate
+
+- Build 10839. Add an original transparent HartBeat OS red/gold/silver multitool illustration between the logo and Batch Mode/Settings controls; hover tooltip explains the metaphor.
+- Keep the compact window width and height policy, original app icon and existing controls. Adjust the logo frame slightly to reserve space for the badge. Include and verify the PNG resource in the build and installer.
+- No change to screenshots, background removal, recording, Creator Library, transcription or other processing.
+
 # v1.8.1 RC20 — development candidate
 
 - Build 10838. Add **Automatically copy screen shot to clipboard** as an independent, remembered opt-in checkbox. Unchecked by default (including upgrades); disabled never accesses or writes the clipboard.

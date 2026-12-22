@@ -1,3 +1,7 @@
 # Branding rights
 
 The MIT license in this repository applies to application source code only. HartBeat OS names, logos, artwork, and associated brand assets are excluded and remain subject to the rights of their respective owners. Use requires separate authorization.
+
+## Knowledge Harvester multitool
+
+`Resources/HartBeatOS-KnowledgeMultitool.png` is an original AI-generated illustration commissioned for HartBeat OS RC21 using the founder's transparent multitool image as a conceptual reference. It features a red handle, gold accents and silver tools. The captured reference image is not bundled; there is no third-party manufacturer logo. This secondary brand artwork follows the same separate branding rights policy above. It is not the application icon or an indication of affiliation with a tool manufacturer.

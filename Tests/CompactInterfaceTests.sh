@@ -17,7 +17,16 @@ grep -Fq 'PanelDisclosure(number: 4, tint: .orange, isExpanded: $presentation.do
 grep -Fq 'isExpanded.toggle()' main.swift
 grep -Fq '.contentShape(Rectangle())' main.swift
 grep -Fq 'model.refreshWhisperOnLaunch()' main.swift
-echo 'Compact interface source checks passed (default Single Mode, full-width headers, section order/colors, startup check).'
+grep -Fq 'Bundle.main.url(forResource: "HartBeatOS-KnowledgeMultitool", withExtension: "png")' main.swift
+grep -Fq 'KnowledgeMultitoolBadge().frame(width: 64, height: 76)' main.swift
+grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)' main.swift
+grep -Fq '.help("The Swiss Army Knife of Knowledge Harvesting")' main.swift
+grep -Fq '.frame(width: 560, height:' main.swift
+test -s Resources/HartBeatOS-KnowledgeMultitool.png
+grep -Fq 'HartBeatOS-KnowledgeMultitool.png" | /usr/bin/shasum -a 256 -c -' build-mac.sh
+grep -Fq 'HartBeatOS-KnowledgeMultitool.png" | /usr/bin/shasum -a 256 -c -' install-mac.sh
+echo 'Compact interface source checks passed (default Single Mode, full-width headers, section order/colors, startup check, multitool branding).'
+
 # Model management belongs in Settings, not the daily action list or creator workspace.
 if grep -nE 'case .*screenshot, whisper|case \.whisper: model\.|showWhisperManager|openModelManager' CompactActionPolicy.swift main.swift CreatorLibraryView.swift; then
     echo 'Unexpected standalone Whisper action or shortcut.' >&2
