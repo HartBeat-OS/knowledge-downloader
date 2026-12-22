@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Downloader v1.8.0
+// HartBeat OS Knowledge Downloader v1.8.1 RC1
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1273,6 +1273,9 @@ struct ContentView: View {
     @StateObject private var presentation = CompactPresentation()
     @StateObject private var appearance = DownloaderAppearance()
     @StateObject private var whisperManager = WhisperManagerState()
+    @StateObject private var creatorLibrary = CreatorLibraryModel()
+    @AppStorage(CreatorPolicy.modeKey) private var batchMode = false
+    private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused }
     private let platforms = ["Screen Capture", "YouTube", "Facebook", "Instagram", "X", "TikTok", "LinkedIn", "Reddit", "Substack"]
 
     private var activeAction: KnowledgeAction {
@@ -1290,7 +1293,7 @@ struct ContentView: View {
 
     private var activeDisabled: Bool {
         if model.isCapturing || model.isCapturingSystemAudio { return false }
-        return model.busy || (activeAction == .download && !validDownloadURL)
+        return appBusy || (activeAction == .download && !validDownloadURL)
     }
 
     private func label(_ action: KnowledgeAction, recording: Bool = false) -> String {
@@ -1342,7 +1345,7 @@ struct ContentView: View {
         // regardless of the user's stored selection.
         if model.isCapturing { model.stopScreenCapture(); return }
         if model.isCapturingSystemAudio { model.stopSystemAudioCapture(); return }
-        guard !model.busy else { return }
+        guard !appBusy else { return }
         presentation.menuExpanded = false
         switch presentation.selected {
         case .download: if validDownloadURL { model.download() }
@@ -1370,8 +1373,11 @@ struct ContentView: View {
             VStack(alignment: .trailing, spacing: 4) {
                 Text("Knowledge Downloader").font(.title3.bold()).multilineTextAlignment(.trailing)
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
-                Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
-                    .disabled(model.busy)
+                HStack(spacing: 8) {
+                    Toggle("Batch Mode", isOn: $batchMode).toggleStyle(.checkbox)
+                        .help("Switch between single-item tools and Creator Library batch processing.")
+                    Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
+                }.disabled(appBusy)
             }
         }
     }
@@ -1401,7 +1407,7 @@ struct ContentView: View {
             }
         }.padding(9)
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
-        .disabled(model.busy)
+        .disabled(appBusy)
     }
 
     private var destination: some View {
@@ -1421,7 +1427,7 @@ struct ContentView: View {
             }
         }.padding(9)
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
-        .disabled(model.busy)
+        .disabled(appBusy)
     }
 
     private var actions: some View {
@@ -1443,10 +1449,10 @@ struct ContentView: View {
                     presentation.menuExpanded.toggle()
                 } label: {
                     Label(presentation.menuExpanded ? "Close" : "Change", systemImage: presentation.menuExpanded ? "chevron.up" : "chevron.down")
-                }.disabled(model.busy)
+                }.disabled(appBusy)
                     .help("Choose a different action; choosing does not start it.")
             }
-            if presentation.menuExpanded && !model.busy {
+            if presentation.menuExpanded && !appBusy {
                 VStack(spacing: 5) {
                     ForEach(KnowledgeAction.allCases) { action in
                         Button {
@@ -1464,7 +1470,7 @@ struct ContentView: View {
                 }.padding(7)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
             }
-            if activeAction == .download && !validDownloadURL && !model.busy {
+            if activeAction == .download && !validDownloadURL && !appBusy {
                 Text("Paste a complete HTTPS video URL to enable downloading.").font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -1502,26 +1508,31 @@ struct ContentView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 9) {
             header
-            downloadSetup
-            destination
-            actions
+            if batchMode {
+                destination
+                CreatorLibraryView(batch: creatorLibrary, destination: model.folder) { model.showWhisperManager = true }
+            } else {
+                downloadSetup
+                destination
+                actions
+            }
             Divider()
             HStack {
                 Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Refresh") { model.refreshWhisper() }.disabled(model.busy)
+                Button("Refresh") { model.refreshWhisper() }.disabled(appBusy)
             }
-            HStack(alignment: .top, spacing: 6) {
+            if !batchMode { HStack(alignment: .top, spacing: 6) {
                 if model.busy { ProgressView().controlSize(.small) }
                 Text(model.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-            }
+            } }
             donation
             Divider()
             HStack {
                 Spacer()
                 Button("Instructions") { presentation.panel = .instructions }
                 Button("About") { presentation.panel = .about }
-            }.font(.caption).disabled(model.busy)
+            }.font(.caption).disabled(appBusy)
         }.padding(15)
     }
 
@@ -1562,6 +1573,7 @@ struct ContentView: View {
         .sheet(isPresented: $model.showWhisperManager) {
             WhisperModelManagerView(model: model, manager: whisperManager)
         }
+        .onReceive(model.$folder.dropFirst()) { _ in creatorLibrary.invalidate() }
         .onAppear {
             appearance.apply()
             model.refreshWhisper()

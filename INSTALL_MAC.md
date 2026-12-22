@@ -1,6 +1,6 @@
 # HartBeat OS Knowledge Downloader — macOS setup and installation
 
-Version-matched setup for v1.8.0 (build 10818), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
+Version-matched setup for v1.8.1 RC1 (build 10819), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
 
 ## Requirements
 
@@ -28,18 +28,18 @@ Omit packages that you have not installed or do not use. Platform changes can br
 
 ## Build and install from the source release
 
-1. Download the source ZIP for v1.8.0 from the official [GitHub Releases page](https://github.com/HartBeat-OS/knowledge-downloader/releases). Extract it to a new folder.
+1. Download the exact RC1 source archive supplied by the maintainer, not the stable release. Extract it to a new folder.
 2. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
 3. Open Terminal and change into the extracted directory (adjust the path to match its actual name). Review the scripts, then run:
 
 ```bash
-cd "$HOME/Downloads/knowledge-downloader-1.8.0"
+cd "$HOME/Downloads/HartBeatOS-KnowledgeDownloader-v1.8.1-RC1"
 bash build-mac.sh && bash install-mac.sh --install
 ```
 
 Alternatively, from the extracted directory run `bash install.command` and confirm the interactive build-and-install prompt. No private checkout, developer account, or separate candidate overlay is required. Do not use sudo. The installer requires write permission to /Applications.
 
-The build runs five automated test suites and treats compiler warnings as errors; it creates a locally ad-hoc-signed app. The installer verifies the exact bundle version, signature and icon before replacing supported previous copies, backs those copies up, and opens the canonical installed application. The installer never silently installs third-party software. For build-only evaluation run `bash build-mac.sh`. Rebuild from a fresh extracted directory if a build already exists.
+The build runs six automated test suites and treats compiler warnings as errors; it creates a locally ad-hoc-signed app. The installer verifies the exact bundle version, signature and icon before replacing supported previous copies, backs those copies up, and opens the canonical installed application. The installer never silently installs third-party software. For build-only evaluation run `bash build-mac.sh`. Rebuild from a fresh extracted directory if a build already exists.
 
 Verify the version and signature:
 
@@ -51,7 +51,7 @@ APP="/Applications/HartBeat OS Knowledge Downloader.app"
 open "$APP"
 ```
 
-Expected: version 1.8.0, build 10818. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
+Expected: version 1.8.1, build 10819, RC1. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
 ## macOS recording permissions
 
@@ -73,4 +73,4 @@ Open About. The app reads its installed version and build from its own bundle an
 
 ## Distribution limitations
 
-This release provides source, not a signed/notarized installer. The macOS build and all local model/tool installations are performed on the user's machine. Dependency versions, platform accessibility and codec obligations can vary. See Credits & Licenses and the release notes. Do not interpret an available URL, a media file, or machine-generated transcript as an authorization to redistribute that material.
+This development candidate provides source, not a signed/notarized installer. The macOS build and all local model/tool installations are performed on the user's machine. Dependency versions, platform accessibility and codec obligations can vary. See Credits & Licenses and the release notes. Do not interpret an available URL, a media file, or machine-generated transcript as an authorization to redistribute that material.

@@ -17,16 +17,16 @@ die() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
 verify_candidate() {
     [[ -d "$1" && ! -L "$1" ]] &&
     [[ "$(plist "$1" CFBundleIdentifier)" == com.hartbeatos.videodownloader ]] &&
-    [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.0 ]] &&
-    [[ "$(plist "$1" CFBundleVersion)" == 10818 ]] || return 1
-    if plist "$1" HartBeatReleaseCandidate >/dev/null 2>&1; then return 1; fi
+    [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.1 ]] &&
+    [[ "$(plist "$1" CFBundleVersion)" == 10819 ]] || return 1
+    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC1 ]] || return 1
     for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png; do
         [[ -s "$1/Contents/Resources/$document" ]] || return 1
     done
     /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
     printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeDownloader.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact v1.8.0 source build ==="
+echo "=== Verify exact v1.8.1 RC1 source build ==="
 verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
 if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit Knowledge Downloader with Command-Q first."; fi
 paths=("$DEST" "$OLD" "$USER_NEW" "$USER_OLD")
@@ -43,6 +43,8 @@ for existing in "${paths[@]}"; do
                     10800|10801|10802|10803|10804|10805|10806|10807|10808|10809|10810|10811|10812|10813|10814|10815|10816|10817|10818) ;;
                     *) die "Unexpected installed build: $existing";;
                 esac ;;
+            1.8.1)
+                [[ "$(plist "$existing" CFBundleVersion)" == 10819 && "$(plist "$existing" HartBeatReleaseCandidate)" == RC1 ]] || die "Unexpected installed candidate: $existing";;
             *) die "Refusing to replace an unexpected version: $existing";;
         esac
         [[ -w "$(dirname "$existing")" ]] || die "No write access to existing application's parent."
@@ -99,7 +101,7 @@ verify_candidate "$DEST"
 trap - ERR
 rmdir "$STAGE"
 "$LSREGISTER" -u "$APP" || true
-echo "=== Installed v1.8.0 build 10818 ==="
+echo "=== Installed v1.8.1 RC1 build 10819 ==="
 echo "BACKUP_PATH=$BACKUP"
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""

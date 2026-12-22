@@ -1,3 +1,9 @@
+# v1.8.1 RC1 — development candidate
+
+- Add remembered Batch Mode checkbox beside Settings and a separate collapsible Creator Library workspace.
+- Local folder batch transcription and experimental authorized YouTube channel/playlist processing (100-entry scan cap).
+- Explicit scan/preview/start, output selection, verified receipts, pause/stop between items and chronological index. Native acceptance pending.
+
 # Changelog
 
 ## 1.8.0 — source edition (build 10818)
