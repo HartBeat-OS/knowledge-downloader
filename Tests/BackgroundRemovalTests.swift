@@ -8,13 +8,16 @@ struct BackgroundRemovalTests {
         let suite = "com.hartbeatos.background-tests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
-        precondition(BackgroundRemovalMode.restored(from: defaults) == .automatic)
+        precondition(BackgroundRemovalMode.restored(from: defaults) == .graphics)
+        precondition(BackgroundRemovalMode.allCases == [.graphics, .photos])
+        defaults.set("automatic", forKey: "hartbeatScreenshotBackgroundRemovalMode")
+        precondition(BackgroundRemovalMode.restored(from: defaults) == .graphics)
         for mode in BackgroundRemovalMode.allCases {
             mode.remember(in: defaults)
             precondition(BackgroundRemovalMode.restored(from: defaults) == mode)
         }
         defaults.set("invalid", forKey: "hartbeatScreenshotBackgroundRemovalMode")
-        precondition(BackgroundRemovalMode.restored(from: defaults) == .automatic)
+        precondition(BackgroundRemovalMode.restored(from: defaults) == .graphics)
         precondition(!BackgroundMatting.validSize(width: Int.max, height: 2))
         precondition(!BackgroundMatting.validSize(width: 0, height: 2))
         precondition(!BackgroundMatting.validSize(width: 6000, height: 5000))
@@ -48,7 +51,14 @@ struct BackgroundRemovalTests {
             for x in 31...37 { put(&original, x, y, bg) }
         }
         for y in 9...26 { put(&original, 7, y, blend) }
-        let estimate = BackgroundMatting.flatBackground(original, width: w, height: h, requireGraphicPalette: true)!
+        // Separate colored lettering must survive alongside the main icon.
+        let red: [UInt8] = [218, 30, 35, 255]
+        let gold: [UInt8] = [223, 180, 32, 255]
+        for y in 9...13 {
+            for x in 40...41 { put(&original, x, y, red) }
+            for x in 44...45 { put(&original, x, y, gold) }
+        }
+        let estimate = BackgroundMatting.flatBackground(original, width: w, height: h)!
         let result = BackgroundMatting.graphics(original, width: w, height: h, background: estimate)!
         precondition(result.count == original.count)
         precondition(pixel(result, 0, 0) == [0, 0, 0, 0])
@@ -56,18 +66,20 @@ struct BackgroundRemovalTests {
         precondition(pixel(result, 20, 17) == fill)
         precondition(pixel(result, 14, 12) == fill)
         precondition(pixel(result, 8, 18) == outline)
+        precondition(pixel(result, 40, 11) == red)
+        precondition(pixel(result, 44, 11) == gold)
+        precondition(pixel(result, 43, 11) == [0, 0, 0, 0])
         let edge = pixel(result, 7, 18)
         precondition(abs(Int(edge[3]) - 128) <= 1)
         precondition(abs(Int(edge[0]) - 18) <= 1 && abs(Int(edge[1]) - 28) <= 1 && abs(Int(edge[2]) - 38) <= 1)
         let blank = Array(repeating: bg, count: w * h).flatMap { $0 }
-        precondition(BackgroundMatting.flatBackground(blank, width: w, height: h, requireGraphicPalette: true) == nil)
         precondition(BackgroundMatting.graphics(blank, width: w, height: h, background: estimate) == nil)
         var varied = original
         for y in 0..<h {
             put(&varied, 0, y, [0, 90, 200, 255])
             put(&varied, w - 1, y, [230, 0, 90, 255])
         }
-        precondition(BackgroundMatting.flatBackground(varied, width: w, height: h, requireGraphicPalette: false) == nil)
+        precondition(BackgroundMatting.flatBackground(varied, width: w, height: h) == nil)
         precondition(BackgroundMatting.graphics([], width: w, height: h, background: estimate) == nil)
 
         // A synthetic Vision-like edge: a 50% pixel with contaminated color.
@@ -96,12 +108,12 @@ struct BackgroundRemovalTests {
                                 provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
             let png = try ScreenshotImageCodec.encode(image)
             let graphics = try ScreenshotImageCodec.removeBackground(fromPNG: png, mode: .graphics)
-            let auto = try ScreenshotImageCodec.removeBackground(fromPNG: png, mode: .automatic)
-            precondition(graphics == auto)
+            let defaultGraphics = try ScreenshotImageCodec.removeBackground(fromPNG: png)
+            precondition(graphics == defaultGraphics)
             let decoded = CGImageSourceCreateImageAtIndex(CGImageSourceCreateWithData(graphics as CFData, nil)!, 0, nil)!
             precondition(decoded.width == w && decoded.height == h)
             precondition(ScreenshotImageCodec.hasUsableTransparency(decoded))
         }
-        print("Intelligent Background Removal tests passed (three preferences, size bounds, flat graphic selection, protected light fill, open notch, crisp and matted edges, blank/varied rejection, photo alpha refinement, native PNG dimensions and automatic routing).")
+        print("Intelligent Background Removal tests passed (two modes, obsolete preference migration, disconnected lettering, size bounds, flat graphic selection, protected light fill, open notch, crisp and matted edges, blank/varied rejection, photo alpha refinement, native PNG dimensions and default graphics routing).")
     }
 }

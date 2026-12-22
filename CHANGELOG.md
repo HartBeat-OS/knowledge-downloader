@@ -1,3 +1,9 @@
+# v1.8.1 RC19 — development candidate
+
+- Build 10837. Removed Automatic screenshot background removal; Graphics is now the default, including when restoring an obsolete Automatic preference. Photos remains available and explicit choices are remembered.
+- Replaced the background mode popup with mutually exclusive radio buttons in an owned screenshot options sheet. Restore the main window on cancellation, permission failure and completed capture.
+- Keep local processing, original PNG/JPG output, clipboard and optional Finder behavior. No changes to the specialized removal algorithms or stable release.
+
 # v1.8.1 RC18 — development candidate
 
 - Build 10836. Three local screenshot background removal modes: Automatic (conservative flat graphics detection, otherwise Vision), Logos, Graphics & Illustrations (perimeter-connected removal and narrow edge de-matting), Photos, People & Objects (Vision plus bounded original-pixel alpha and color refinement).

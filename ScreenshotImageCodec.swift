@@ -115,9 +115,9 @@ enum ScreenshotImageCodec {
 
     /// Local, full-canvas processing. Graphics uses perimeter-connected
     /// background removal; photos use Apple's foreground model and local matting.
-    /// Automatic tries graphics only with conservative palette/border evidence.
+    /// No automatic classification or cross-mode fallback.
     @available(macOS 14.0, *)
-    static func removeBackground(fromPNG png: Data, mode: BackgroundRemovalMode = .automatic) throws -> Data {
+    static func removeBackground(fromPNG png: Data, mode: BackgroundRemovalMode = .graphics) throws -> Data {
         guard let source = CGImageSourceCreateWithData(png as CFData, nil),
               let original = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             throw ScreenshotImageError.cannotEncode("source PNG")
@@ -127,15 +127,14 @@ enum ScreenshotImageCodec {
             throw ScreenshotImageError.imageTooLarge
         }
         let pixels = try rgba(original)
-        if mode != .photos,
-           let background = BackgroundMatting.flatBackground(pixels, width: width, height: height,
-                                                             requireGraphicPalette: mode == .automatic),
-           let cutout = BackgroundMatting.graphics(pixels, width: width, height: height, background: background),
-           let encoded = try? encodeTransparent(image(from: cutout, width: width, height: height),
-                                                width: width, height: height) {
-            return encoded
+        if mode == .graphics {
+            guard let background = BackgroundMatting.flatBackground(pixels, width: width, height: height),
+                  let cutout = BackgroundMatting.graphics(pixels, width: width, height: height, background: background) else {
+                throw ScreenshotImageError.unsupportedGraphicsBackground
+            }
+            return try encodeTransparent(image(from: cutout, width: width, height: height),
+                                         width: width, height: height)
         }
-        if mode == .graphics { throw ScreenshotImageError.unsupportedGraphicsBackground }
 
         // Vision is supplied by macOS; no external model or API is used.
         let handler = VNImageRequestHandler(cgImage: original, options: [:])

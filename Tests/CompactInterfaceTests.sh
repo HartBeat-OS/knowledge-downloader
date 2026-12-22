@@ -80,12 +80,24 @@ test "$(grep -c 'SCScreenshotManager.captureImage' StillCapture.swift)" = 1
 grep -Fq 'VNGenerateForegroundInstanceMaskRequest()' ScreenshotImageCodec.swift
 grep -Fq 'croppedToInstancesExtent: false' ScreenshotImageCodec.swift
 grep -Fq 'copy(originalPNG)' ScreenshotOutput.swift
-grep -Fq 'BackgroundRemovalMode.allCases.map' StillCapture.swift
-grep -Fq 'popup.isEnabled = sender.state == .on' StillCapture.swift
+grep -Fq 'NSButton(radioButtonWithTitle: BackgroundRemovalMode.graphics.title' StillCapture.swift
+grep -Fq 'NSButton(radioButtonWithTitle: BackgroundRemovalMode.photos.title' StillCapture.swift
+grep -Fq 'graphics.isEnabled = sender.state == .on' StillCapture.swift
+grep -Fq 'photos.isEnabled = sender.state == .on' StillCapture.swift
+grep -Fq 'let backgroundMode = controls.selectedMode' StillCapture.swift
+grep -Fq 'alert.beginSheetModal(for: previousWindow)' StillCapture.swift
+grep -Fq 'previousWindow.makeKeyAndOrderFront(nil)' StillCapture.swift
+test "$(grep -n 'defer {' StillCapture.swift | head -1 | cut -d: -f1)" -lt "$(grep -n 'let alert = NSAlert()' StillCapture.swift | cut -d: -f1)"
+if grep -E 'NSPopUpButton|alert.runModal' StillCapture.swift; then
+    echo 'Detached modal or popup mode selection remains.' >&2; exit 1
+fi
 grep -Fq 'if selectedFormats.contains(.transparent) { backgroundMode.remember() }' StillCapture.swift
 grep -Fq 'removeBackground(fromPNG: png, mode: backgroundMode)' StillCapture.swift
 grep -Fq 'BackgroundMatting.graphics(' ScreenshotImageCodec.swift
 grep -Fq 'BackgroundMatting.photos(' ScreenshotImageCodec.swift
-grep -Fq 'requireGraphicPalette: mode == .automatic' ScreenshotImageCodec.swift
+grep -Fq 'mode: BackgroundRemovalMode = .graphics' ScreenshotImageCodec.swift
+if grep -E '\.automatic|requireGraphicPalette' BackgroundRemoval.swift ScreenshotImageCodec.swift StillCapture.swift; then
+    echo 'Automatic mode routing remains.' >&2; exit 1
+fi
 grep -Fq '"$ROOT/Tests/BackgroundRemovalTests.swift"' build-mac.sh
 echo 'Screenshot output-format and local intelligent background-mode wiring checks passed.' 

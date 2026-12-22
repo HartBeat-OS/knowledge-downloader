@@ -2,13 +2,41 @@ import AppKit
 import CoreGraphics
 import ScreenCaptureKit
 
-/// AppKit target retained for the life of the modal dialog.
+/// Radio buttons are contained in the same modal sheet. Explicitly maintain
+/// mutual exclusion so selecting a mode never requires a transient menu window.
 @MainActor
 private final class BackgroundRemovalControls: NSObject {
-    let popup: NSPopUpButton
-    init(popup: NSPopUpButton) { self.popup = popup }
+    let graphics = NSButton(radioButtonWithTitle: BackgroundRemovalMode.graphics.title, target: nil, action: nil)
+    let photos = NSButton(radioButtonWithTitle: BackgroundRemovalMode.photos.title, target: nil, action: nil)
+    private(set) var selectedMode: BackgroundRemovalMode
+
+    init(selectedMode: BackgroundRemovalMode) {
+        self.selectedMode = selectedMode
+        super.init()
+        graphics.target = self
+        graphics.action = #selector(selectMode(_:))
+        graphics.toolTip = "Best for logos, lettering, diagrams and graphics with a nearly uniform background."
+        photos.target = self
+        photos.action = #selector(selectMode(_:))
+        photos.toolTip = "Best for people, products and natural images. Uses local Vision."
+        updateSelection()
+    }
+
+    private func updateSelection() {
+        graphics.state = selectedMode == .graphics ? .on : .off
+        photos.state = selectedMode == .photos ? .on : .off
+    }
+
+    @objc func selectMode(_ sender: NSButton) {
+        guard sender.isEnabled else { return }
+        selectedMode = sender === photos ? .photos : .graphics
+        updateSelection()
+    }
+
     @objc func changed(_ sender: NSButton) {
-        popup.isEnabled = sender.state == .on
+        graphics.isEnabled = sender.state == .on
+        photos.isEnabled = sender.state == .on
+        updateSelection()
     }
 }
 
@@ -18,11 +46,21 @@ private final class BackgroundRemovalControls: NSObject {
 @MainActor
 enum StillCapture {
     static func capture(destination: String) async throws -> ScreenshotOutput.Result? {
-        let previousWindow = NSApp.keyWindow ?? NSApp.mainWindow
+        guard let previousWindow = NSApp.keyWindow ?? NSApp.mainWindow else {
+            throw CaptureProblem("Open the main HartBeat OS Knowledge Harvester window and try Screen Shot again.")
+        }
         let mouse = NSEvent.mouseLocation
         let preferredScreen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ??
-            previousWindow?.screen ?? NSScreen.main
+            previousWindow.screen ?? NSScreen.main
         let preferredDisplayID = preferredScreen?.displayID
+
+        // Register restoration BEFORE presenting options. Exit Capture,
+        // permission failure, region cancel and successful capture all use it.
+        defer {
+            NSApp.unhide(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            previousWindow.makeKeyAndOrderFront(nil)
+        }
 
         let alert = NSAlert()
         alert.messageText = "Screen Shot"
@@ -40,22 +78,20 @@ enum StillCapture {
         let options = [pngOption, jpgOption, transparentOption, openFolder]
         for option in options { option.sizeToFit() }
         let width = max(360, options.map { $0.frame.width }.max() ?? 360)
-        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 151))
-        let processingMode = NSPopUpButton(frame: NSRect(x: 22, y: 38, width: width - 22, height: 28), pullsDown: false)
-        processingMode.addItems(withTitles: BackgroundRemovalMode.allCases.map(\.title))
-        processingMode.selectItem(at: BackgroundRemovalMode.allCases.firstIndex(of: .restored()) ?? 0)
-        processingMode.setAccessibilityLabel("Background removal processing mode")
-        processingMode.toolTip = "Automatic detects flat graphics; Photos uses local Vision. No images leave your Mac."
-        let controls = BackgroundRemovalControls(popup: processingMode)
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 177))
+        let controls = BackgroundRemovalControls(selectedMode: .restored())
         transparentOption.target = controls
         transparentOption.action = #selector(BackgroundRemovalControls.changed(_:))
         controls.changed(transparentOption)
         defer { withExtendedLifetime(controls) {} }
-        for (option, y) in zip(options, [126, 99, 72, 4]) {
+        for (option, y) in zip(options, [152, 125, 98, 4]) {
             option.frame = NSRect(x: 0, y: CGFloat(y), width: width, height: 24)
             accessory.addSubview(option)
         }
-        accessory.addSubview(processingMode)
+        controls.graphics.frame = NSRect(x: 22, y: 69, width: width - 22, height: 24)
+        controls.photos.frame = NSRect(x: 22, y: 42, width: width - 22, height: 24)
+        accessory.addSubview(controls.graphics)
+        accessory.addSubview(controls.photos)
         alert.accessoryView = accessory
         alert.addButton(withTitle: "Full Screen")
         alert.addButton(withTitle: "Selected Region")
@@ -63,7 +99,15 @@ enum StillCapture {
         var mode = CaptureMode.region
         var selectedFormats: Set<ScreenshotOutput.Format> = []
         while true {
-            let choice = alert.runModal()
+            // Attach the options to their owner instead of creating a detached
+            // modal alert and its separate popup-menu focus lifecycle.
+            NSApp.activate(ignoringOtherApps: true)
+            previousWindow.makeKeyAndOrderFront(nil)
+            let choice: NSApplication.ModalResponse = await withCheckedContinuation { continuation in
+                alert.beginSheetModal(for: previousWindow) { response in
+                    continuation.resume(returning: response)
+                }
+            }
             if choice != .alertFirstButtonReturn && choice != .alertSecondButtonReturn { return nil }
             selectedFormats = []
             if pngOption.state == .on { selectedFormats.insert(.png) }
@@ -81,24 +125,16 @@ enum StillCapture {
         let openFolderAfterCapture = openFolder.state == .on
         ScreenshotOutput.rememberOpenFolder(openFolderAfterCapture)
         ScreenshotOutput.rememberFormats(selectedFormats)
-        let modeIndex = processingMode.indexOfSelectedItem
-        let modes = BackgroundRemovalMode.allCases
-        let backgroundMode = modes.indices.contains(modeIndex) ? modes[modeIndex] : .automatic
+        let backgroundMode = controls.selectedMode
         if selectedFormats.contains(.transparent) { backgroundMode.remember() }
 
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
             throw CaptureProblem("Allow Screen & System Audio Recording in System Settings, reopen HartBeat OS Knowledge Harvester if requested, and click Screen Shot again.")
         }
 
-        // Restore the main window on cancel, failure, or successful capture.
-        // The region overlay needs the app active, so only order out the main
-        // window until the user has explicitly accepted the selected area.
-        previousWindow?.orderOut(nil)
-        defer {
-            NSApp.unhide(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            previousWindow?.makeKeyAndOrderFront(nil)
-        }
+        // The region overlay needs the app active. Hide the main window only
+        // after the options sheet has finished and permission is confirmed.
+        previousWindow.orderOut(nil)
 
         let region: ScreenRegion
         if mode == .region {

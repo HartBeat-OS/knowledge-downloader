@@ -1,12 +1,11 @@
 import Foundation
 
-/// The three user-facing strategies share the same full-resolution, local output.
+/// The two explicit user-facing strategies share the same full-resolution, local output.
 enum BackgroundRemovalMode: String, CaseIterable, Sendable {
-    case automatic, graphics, photos
+    case graphics, photos
 
     var title: String {
         switch self {
-        case .automatic: return "Automatic (Recommended)"
         case .graphics: return "Logos, Graphics & Illustrations"
         case .photos: return "Photos, People & Objects"
         }
@@ -14,7 +13,8 @@ enum BackgroundRemovalMode: String, CaseIterable, Sendable {
 
     private static let preferenceKey = "hartbeatScreenshotBackgroundRemovalMode"
     static func restored(from defaults: UserDefaults = .standard) -> Self {
-        Self(rawValue: defaults.string(forKey: preferenceKey) ?? "") ?? .automatic
+        // Missing, obsolete RC18 automatic, or invalid values resolve to Graphics.
+        Self(rawValue: defaults.string(forKey: preferenceKey) ?? "") ?? .graphics
     }
     func remember(in defaults: UserDefaults = .standard) {
         defaults.set(rawValue, forKey: Self.preferenceKey)
@@ -48,9 +48,8 @@ enum BackgroundMatting {
     }
 
     /// A dominant, near-flat perimeter is a prerequisite, not a universal
-    /// background detector. Automatic additionally requires a small palette.
-    static func flatBackground(_ bytes: [UInt8], width: Int, height: Int,
-                               requireGraphicPalette: Bool) -> RGB? {
+    /// background detector. This is used only when Graphics is selected.
+    static func flatBackground(_ bytes: [UInt8], width: Int, height: Int) -> RGB? {
         guard validSize(width: width, height: height), width >= 5, height >= 5,
               bytes.count == width * height * 4 else { return nil }
         let step = max(1, max(width, height) / 256)
@@ -75,27 +74,6 @@ enum BackgroundMatting {
                       UInt8(border.map(\.g).sorted()[middle]),
                       UInt8(border.map(\.b).sorted()[middle]), 255], 0)
         guard border.filter({ $0.distance(to: bg) <= 12 }).count * 100 >= border.count * 92 else { return nil }
-        if requireGraphicPalette {
-            var histogram: [Int: Int] = [:]
-            var count = 0
-            var nonBackground = 0
-            let sx = max(1, width / 128)
-            let sy = max(1, height / 128)
-            for y in stride(from: 0, to: height, by: sy) {
-                for x in stride(from: 0, to: width, by: sx) {
-                    let p = y * width + x
-                    guard opaque(bytes, p) else { return nil }
-                    let c = RGB(bytes, p)
-                    if c.distance(to: bg) > 12 { nonBackground += 1 }
-                    let bin = (c.r / 16) * 256 + (c.g / 16) * 16 + c.b / 16
-                    histogram[bin, default: 0] += 1
-                    count += 1
-                }
-            }
-            // Reject near-empty, edge-dominated or highly varied samples.
-            guard nonBackground * 100 >= count, nonBackground * 100 <= count * 85,
-                  histogram.values.sorted(by: >).prefix(16).reduce(0, +) * 100 >= count * 96 else { return nil }
-        }
         return bg
     }
 
