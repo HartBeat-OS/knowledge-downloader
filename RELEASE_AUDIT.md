@@ -1,5 +1,5 @@
 # Release readiness audit — RC17 — 2026-12-21
-Status: NOT PUBLISHED. Local source candidate only. No changes to GitHub or the user's installed application.
+Historical RC17 report. See RELEASE-READINESS.md for the subsequent source-release preparation and current publication status.
 
 ## Verified baseline
 Richard's RC16-WarningFix (10816) native Mac log showed successful source/hash checks, 12 permission-policy tests, source attribution, geometry/options, warning-as-error compile, arm64 executable, code signature and icon checks, install, and scoped ScreenCapture reset. Richard reported both RC16 screenshot modes and podcast audio/transcript working. This does not constitute RC17 native acceptance.

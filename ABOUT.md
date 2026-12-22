@@ -4,7 +4,7 @@ Turn Content Into Intelligence.
 
 **FREE knowledge capture and transcription for macOS.**
 
-Version and build: read dynamically from the installed application bundle. RC17 target: v1.8.0, build 10817.
+Version and build: read dynamically from the installed application bundle. Release source: v1.8.0, build 10818.
 
 Capture knowledge from supported URLs, screen recordings, existing media, podcasts, internet radio, other supported system playback, and screenshots. Generate Markdown speech transcripts locally with Whisper when configured.
 
@@ -20,4 +20,4 @@ Application source license: MIT — preserve the original copyright (c) 2026 Har
 Use only authorized media. Machine-generated transcripts can contain errors. Respect copyright, privacy, access controls and platform terms. All app features remain free.
 
 Love our FREE App? Pay it forward.
-Support Ehsan.ART's Unity & Peace (UP World) Project. Learn more at https://ehsan.art. Contributions are voluntary; no payment account or payment endpoint is verified for this candidate. Do not activate donations or make tax-deductibility claims until the recipient and payment routes are confirmed.
+Support Ehsan.ART's Unity & Peace (UP World) Project. Learn more at https://ehsan.art. Contributions are voluntary; no payment account or payment endpoint is verified for this version. Do not activate donations or make tax-deductibility claims until the recipient and payment routes are confirmed.

@@ -1,7 +1,7 @@
 Region editor adapted from G-Cap (greggman/g-cap)
 Source: https://github.com/greggman/g-cap/blob/a0216c25517f06c6b35077d834af6544c93630c1/Sources/GCap/RegionEditor.swift
 License: https://github.com/greggman/g-cap/blob/a0216c25517f06c6b35077d834af6544c93630c1/LICENSE.md
-Modifications: cursor compatibility, explicit region confirmation and recording controls.
+Modifications: cursor compatibility, region selection, screenshot geometry, cursor options and recording controls.
 MIT License
 
 Copyright (c) 2026 Gregg Tavares

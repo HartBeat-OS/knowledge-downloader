@@ -1,6 +1,6 @@
 # HartBeat OS Knowledge Downloader — macOS setup and installation
 
-Version-matched setup for v1.8.0 RC17 (build 10817). This candidate is intended for local acceptance testing, not general distribution.
+Version-matched setup for v1.8.0 (build 10818), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
 
 ## Requirements
 
@@ -26,18 +26,22 @@ brew upgrade yt-dlp ffmpeg deno whisper-cpp
 
 Omit packages that you have not installed or do not use. Platform changes can break URL downloading even with updated tools. YouTube extraction may retrieve JavaScript components from npm through yt-dlp. Homebrew and other upstream services have their own terms and licenses.
 
-## Install the verified test candidate (Richard's existing development checkout)
+## Build and install from the source release
 
-This is **not** a public installer or an instruction for a new customer to obtain a private development repository. It matches the existing candidate and requires the verified recovered checkout at ~/Developer/HartBeatOS/knowledge-downloader-recovered. Keep the current app and recording data backed up. Quit the current app with Command-Q, extract the ZIP and run:
+1. Download the source ZIP for v1.8.0 from the official [GitHub Releases page](https://github.com/HartBeat-OS/knowledge-downloader/releases). Extract it to a new folder.
+2. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
+3. Open Terminal and change into the extracted directory (adjust the path to match its actual name). Review the scripts, then run:
 
 ```bash
-cd "$HOME/Downloads/HartBeatOS-KnowledgeDownloader-v1.8.0-RC17" && \
-bash prepare-candidate.sh --install-for-test
+cd "$HOME/Downloads/knowledge-downloader-1.8.0"
+bash build-mac.sh && bash install-mac.sh --install
 ```
 
-Build-only evaluation: run `bash prepare-candidate.sh` without the installation flag. The script checks the recovered source baseline and overlay hashes, builds into a fresh candidate directory, runs permission-policy, attribution, capture options, action preference and update-policy tests and treats compiler warnings as errors. The install flag stages and verifies the bundle, backs up the previous app, installs it at the canonical Applications path and applies the scoped developer permission-refresh policy if indicated. The script does not install Homebrew packages or publish GitHub changes.
+Alternatively, from the extracted directory run `bash install.command` and confirm the interactive build-and-install prompt. No private checkout, developer account, or separate candidate overlay is required. Do not use sudo. The installer requires write permission to /Applications.
 
-Check the installed application:
+The build runs five automated test suites and treats compiler warnings as errors; it creates a locally ad-hoc-signed app. The installer verifies the exact bundle version, signature and icon before replacing supported previous copies, backs those copies up, and opens the canonical installed application. The installer never silently installs third-party software. For build-only evaluation run `bash build-mac.sh`. Rebuild from a fresh extracted directory if a build already exists.
+
+Verify the version and signature:
 
 ```bash
 APP="/Applications/HartBeat OS Knowledge Downloader.app"
@@ -47,13 +51,13 @@ APP="/Applications/HartBeat OS Knowledge Downloader.app"
 open "$APP"
 ```
 
-Expected for this candidate: 1.8.0 (RC17), build 10817. Open About and confirm the displayed candidate. Do not launch a stale build from the Dock; remove the old shortcut and pin the running canonical application. For a subsequent candidate, use its own ZIP name and expected build number.
+Expected: version 1.8.0, build 10818. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
 ## macOS recording permissions
 
 Allow only the requested recording mode for the installed application. Under System Settings > Privacy & Security, approve Screen & System Audio Recording for screen/screenshot capture, or System Audio Recording Only if requested for audio. Approve Microphone only when you explicitly enable it for a screen recording. Follow any Quit & Reopen prompt. Exact labels can vary by macOS version.
 
-Ad-hoc signed development builds can change code identity on upgrade. The existing test installer conditionally resets only this application's ScreenCapture grant when its verified ad-hoc code identity changes; the user must approve access again. Never reset all apps' privacy approvals or disable macOS protections. This is a development workaround, not a substitute for stable Developer ID signing and notarization for general distribution. If a permission failure persists, stop, collect the error and troubleshoot the installed version rather than repeatedly toggling approvals.
+Ad-hoc signed development builds can change code identity on upgrade. The local source installer conditionally resets only this application's ScreenCapture grant when its verified ad-hoc code identity changes; the user must approve access again. Never reset all apps' privacy approvals or disable macOS protections. This is a development workaround, not a substitute for stable Developer ID signing and notarization for general distribution. If a permission failure persists, stop, collect the error and troubleshoot the installed version rather than repeatedly toggling approvals.
 
 ## Whisper local transcription
 
@@ -61,12 +65,12 @@ Open Whisper Transcription Model Manager. Select an existing compatible .bin mod
 
 ## Backups and recovery
 
-The test installer prints BACKUP_PATH, under ~/Developer/HartBeatOS/knowledge-downloader-app-backup.XXXXXX. Preserve that directory and your chosen destination. To roll back, quit the app and use Finder to preserve the new bundle separately before restoring the backed-up application to its original name/path. Never delete recording folders or models during rollback. Verify the restored version and approve recording access if requested.
+The local source installer prints BACKUP_PATH, under ~/Library/Application Support/HartBeatOS/Knowledge Downloader/Backups/install.XXXXXX. Preserve that directory and your chosen destination. To roll back, quit the app and use Finder to preserve the new bundle separately before restoring the appropriate backed-up application to its original name/path (system-knowledge = /Applications/HartBeat OS Knowledge Downloader.app; system-video = /Applications/HartBeat OS Video Downloader.app; user-knowledge and user-video = the corresponding paths under ~/Applications). Never delete recording folders or models during rollback. Verify the restored version and approve recording access if requested.
 
 ## Checking for updates
 
 Open About. The app reads its installed version and build from its own bundle and checks the latest stable public GitHub release. If a newer stable version is available, choose Download Latest Version to open the release page in your browser. The app does not download or execute an update automatically. A private repository, missing stable release, offline connection or rate limit is reported as unavailable, not as up to date.
 
-## Public release gate (not yet completed)
+## Distribution limitations
 
-Prepare a self-contained release or documented source-build flow that does not rely on Richard's private recovered checkout. Verify exact distribution contents, licenses, signing/notarization, supported OS/architecture, fresh installation and upgrade behavior on a clean Mac. Do not advertise a signed, notarized public installer before it exists.
+This release provides source, not a signed/notarized installer. The macOS build and all local model/tool installations are performed on the user's machine. Dependency versions, platform accessibility and codec obligations can vary. See Credits & Licenses and the release notes. Do not interpret an available URL, a media file, or machine-generated transcript as an authorization to redistribute that material.

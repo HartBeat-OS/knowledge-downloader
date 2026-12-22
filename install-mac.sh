@@ -1,123 +1,117 @@
 #!/bin/bash
-set -euo pipefail
+set -Eeuo pipefail
 cd "$(dirname "$0")"
 APP="$PWD/build/HartBeat OS Knowledge Downloader.app"
 DEST="/Applications/HartBeat OS Knowledge Downloader.app"
 OLD="/Applications/HartBeat OS Video Downloader.app"
-ROOT="$HOME/Developer/HartBeatOS"
+USER_NEW="$HOME/Applications/HartBeat OS Knowledge Downloader.app"
+USER_OLD="$HOME/Applications/HartBeat OS Video Downloader.app"
+ROOT="$HOME/Library/Application Support/HartBeatOS/Knowledge Downloader/Backups"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-[[ "${1:-}" == "--install-for-test" ]] || { echo "Candidate only. Use --install-for-test to explicitly install locally."; exit 1; }
-[[ "$EUID" -ne 0 ]] || { echo "STOP: Run the test installer as your logged-in user, without sudo."; exit 1; }
+[[ "${1:-}" == "--install" && "$#" -eq 1 ]] || { echo "Run bash install-mac.sh --install after building." >&2; exit 1; }
+[[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 && "$EUID" -ne 0 ]] || { echo "Requires an Apple Silicon Mac; run as your logged-in user, not sudo." >&2; exit 1; }
+[[ -w /Applications ]] || { echo "STOP: No write access to /Applications. Ask your Mac administrator to assist with installing the locally built app." >&2; exit 1; }
 source ./ScreenPermissionPolicy.sh
-
-
 plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist"; }
+die() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
 verify_candidate() {
-    [[ -d "$1" && ! -L "$1" ]]
-    [[ "$(plist "$1" CFBundleIdentifier)" == com.hartbeatos.videodownloader ]]
-    [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.0 ]]
-    [[ "$(plist "$1" CFBundleVersion)" == 10817 ]]
-    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC17 ]]
+    [[ -d "$1" && ! -L "$1" ]] &&
+    [[ "$(plist "$1" CFBundleIdentifier)" == com.hartbeatos.videodownloader ]] &&
+    [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.0 ]] &&
+    [[ "$(plist "$1" CFBundleVersion)" == 10818 ]] || return 1
+    if plist "$1" HartBeatReleaseCandidate >/dev/null 2>&1; then return 1; fi
     for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png; do
-        [[ -s "$1/Contents/Resources/$document" ]]
+        [[ -s "$1/Contents/Resources/$document" ]] || return 1
     done
-    /usr/bin/codesign --verify --strict --verbose=2 "$1"
+    /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
     printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeDownloader.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact RC17 build ==="
-verify_candidate "$APP"
-if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then echo "STOP: Quit Knowledge Downloader with Command-Q."; exit 1; fi
-# Preflight exact application names, identities and version before moving anything.
-for existing in "$OLD" "$DEST"; do
+echo "=== Verify exact v1.8.0 source build ==="
+verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
+if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit Knowledge Downloader with Command-Q first."; fi
+paths=("$DEST" "$OLD" "$USER_NEW" "$USER_OLD")
+labels=("system-knowledge" "system-video" "user-knowledge" "user-video")
+previous_details=""
+for existing in "${paths[@]}"; do
     if [[ -e "$existing" || -L "$existing" ]]; then
-        [[ -d "$existing" && ! -L "$existing" ]] || { echo "STOP: unexpected application path $existing"; exit 1; }
-        [[ "$(plist "$existing" CFBundleIdentifier)" == com.hartbeatos.videodownloader ]] || { echo "STOP: unexpected bundle ID at $existing"; exit 1; }
+        [[ -d "$existing" && ! -L "$existing" ]] || die "Unexpected application path: $existing"
+        [[ "$(plist "$existing" CFBundleIdentifier)" == com.hartbeatos.videodownloader ]] || die "Unexpected bundle ID: $existing"
         case "$(plist "$existing" CFBundleShortVersionString)" in
-            1.7.8|1.7.9) ;;
+            1.7.4|1.7.8|1.7.9) ;;
             1.8.0)
                 case "$(plist "$existing" CFBundleVersion)" in
-                    10800|10801|10802|10803|10804|10805|10806|10807|10808|10809|10810|10811|10812|10813|10814|10815|10816|10817) ;;
-                    *) echo "STOP: unexpected installed build at $existing"; exit 1;;
+                    10800|10801|10802|10803|10804|10805|10806|10807|10808|10809|10810|10811|10812|10813|10814|10815|10816|10817|10818) ;;
+                    *) die "Unexpected installed build: $existing";;
                 esac ;;
-            *) echo "STOP: refusing to replace an unexpected version at $existing"; exit 1 ;;
+            *) die "Refusing to replace an unexpected version: $existing";;
         esac
+        [[ -w "$(dirname "$existing")" ]] || die "No write access to existing application's parent."
+        if [[ -z "$previous_details" ]]; then
+            previous_details=$(/usr/bin/codesign -d --verbose=4 "$existing" 2>&1) || previous_details=""
+        fi
     fi
 done
-# Decide before moving the prior app. Prefer the canonical installed app.
-# Fresh installations, unreadable identities and stable certificate-signed
-# candidates are never automatically reset. Explicit --install-for-test is
-# the consent to this development-only per-upgrade action.
-RESET_SCREEN_PERMISSION=0
 candidate_details=$(/usr/bin/codesign -d --verbose=4 "$APP" 2>&1) || candidate_details=""
-previous_details=""
-if [[ -d "$DEST" ]]; then
-    previous_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || previous_details=""
-elif [[ -d "$OLD" ]]; then
-    previous_details=$(/usr/bin/codesign -d --verbose=4 "$OLD" 2>&1) || previous_details=""
-fi
+RESET_SCREEN_PERMISSION=0
 if hartbeat_should_reset_screen_permission "$candidate_details" "$previous_details"; then
     RESET_SCREEN_PERMISSION=1
-    echo "Screen permission refresh scheduled after this verified ad-hoc upgrade."
-else
-    echo "Screen permission refresh not required or identity could not be determined safely."
+    echo "Screen permission refresh scheduled for this locally ad-hoc-signed upgrade. macOS will request fresh consent."
 fi
-BACKUP=$(mktemp -d "$ROOT/knowledge-downloader-app-backup.XXXXXX")
+mkdir -p "$ROOT"
+BACKUP=$(mktemp -d "$ROOT/install.XXXXXX")
 STAGE=$(mktemp -d "/Applications/.hartbeat-install.XXXXXX")
 STAGED="$STAGE/HartBeat OS Knowledge Downloader.app"
-echo "=== Stage and verify RC17 before changes ==="
-/usr/bin/ditto "$APP" "$STAGED"
-verify_candidate "$STAGED"
-echo "=== Preserve previous installed apps ==="
 echo "BACKUP_PATH=$BACKUP"
-# Explicit, reversible renames of known bundle paths only.
+echo "=== Stage and verify before replacing any existing copies ==="
+/usr/bin/ditto "$APP" "$STAGED"
+verify_candidate "$STAGED" || die "Staging verification failed. Previous application untouched."
+if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit the running app before installation."; fi
+installed=0
 rollback() {
-    echo "Install interrupted. Backups are retained at $BACKUP."
-    if [[ ! -e "$DEST" && ! -L "$DEST" && -e "$BACKUP/HartBeat OS Knowledge Downloader.app.backup" ]]; then
-        mv "$BACKUP/HartBeat OS Knowledge Downloader.app.backup" "$DEST" && "$LSREGISTER" -f "$DEST" || true
+    trap - ERR
+    set +e
+    echo "Installation interrupted. Preserve this backup directory: $BACKUP" >&2
+    if [[ "$installed" == 1 && -d "$DEST" && ! -L "$DEST" && ! -e "$STAGED" ]]; then
+        mv "$DEST" "$STAGED" || echo "Could not preserve new app; restore manually from backup." >&2
     fi
-    if [[ ! -e "$OLD" && ! -L "$OLD" && -e "$BACKUP/HartBeat OS Video Downloader.app.backup" ]]; then
-        mv "$BACKUP/HartBeat OS Video Downloader.app.backup" "$OLD" && "$LSREGISTER" -f "$OLD" || true
-    fi
-}
-if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then
-    echo "STOP: Quit Knowledge Downloader before replacing the installed app. Staged copy retained at $STAGE."
+    for ((i=0;i<${#paths[@]};i++)); do
+        existing="${paths[$i]}"
+        saved="$BACKUP/${labels[$i]}.app.backup"
+        if [[ -d "$saved" && ! -e "$existing" && ! -L "$existing" ]]; then
+            mv "$saved" "$existing" && "$LSREGISTER" -f "$existing" || echo "Manual restore needed: $saved" >&2
+        fi
+    done
     exit 1
-fi
+}
 trap rollback ERR
-for existing in "$OLD" "$DEST"; do
+for ((i=0;i<${#paths[@]};i++)); do
+    existing="${paths[$i]}"
     if [[ -e "$existing" ]]; then
         "$LSREGISTER" -u "$existing" || true
-        mv "$existing" "$BACKUP/$(basename "$existing").backup"
+        mv "$existing" "$BACKUP/${labels[$i]}.app.backup"
     fi
 done
 [[ ! -e "$DEST" && ! -L "$DEST" ]]
 mv "$STAGED" "$DEST"
-rmdir "$STAGE"
+installed=1
 verify_candidate "$DEST"
-trap - ERR
-"$LSREGISTER" -u "$APP" || true
 "$LSREGISTER" -f "$DEST"
-killall Dock || true
-echo "=== Installed v$(plist "$DEST" CFBundleShortVersionString) build $(plist "$DEST" CFBundleVersion) ==="
+trap - ERR
+rmdir "$STAGE"
+"$LSREGISTER" -u "$APP" || true
+echo "=== Installed v1.8.0 build 10818 ==="
 echo "BACKUP_PATH=$BACKUP"
-echo "GitHub unchanged."
-# AT MOST ONE reset, scoped to the project's exact ID and screen recording.
-# Runs only after install, signature verification and registration succeed.
-# A reset removes old consent; macOS must obtain new consent from the user.
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""
     built_hash=$(hartbeat_cdhash "$candidate_details" || true)
     installed_hash=$(hartbeat_cdhash "$installed_details" || true)
-    if [[ -z "$built_hash" || "$built_hash" != "$installed_hash" ]]; then
-        echo "SCREEN_PERMISSION_RESET=SKIPPED (installed identity could not be confirmed)"
-    elif /usr/bin/pgrep -x HartBeatVideo >/dev/null; then
-        echo "SCREEN_PERMISSION_RESET=SKIPPED (app is running)"
+    if [[ -z "$built_hash" || "$built_hash" != "$installed_hash" || "$(/usr/bin/pgrep -x HartBeatVideo || true)" != "" ]]; then
+        echo "SCREEN_PERMISSION_RESET=SKIPPED (identity/process preflight did not pass)"
     elif /usr/bin/tccutil reset ScreenCapture com.hartbeatos.videodownloader; then
         echo "SCREEN_PERMISSION_RESET=SUCCESS"
         echo "Approve Screen & System Audio Recording when macOS asks. No other app grants changed."
     else
-        echo "SCREEN_PERMISSION_RESET=FAILED"
-        echo "Install succeeded. Use HartBeat Screen Permission Reset manually if needed; no retries."
+        echo "SCREEN_PERMISSION_RESET=FAILED. Installation succeeded; reopen the app and follow macOS permission prompts. No automatic retries."
     fi
 else
     echo "SCREEN_PERMISSION_RESET=SKIPPED (no qualifying identity change)"

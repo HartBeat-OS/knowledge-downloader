@@ -21,7 +21,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.8.0</string>
 	<key>CFBundleVersion</key>
-	<string>10817</string>
+	<string>10818</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSAudioCaptureUsageDescription</key>
@@ -30,7 +30,5 @@
 	<string>Record your narration only when you enable Microphone for a screen recording.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
-	<key>HartBeatReleaseCandidate</key>
-	<string>RC17</string>
 </dict>
 </plist>

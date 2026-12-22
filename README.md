@@ -1,8 +1,8 @@
-# HartBeat OS Knowledge Downloader — v1.8.0 RC17
+# HartBeat OS Knowledge Downloader — v1.8.0
 
 Turn Content Into Intelligence. FREE knowledge capture and local speech transcription for macOS.
 
-RC17 (build 10817) is a source candidate for local acceptance testing, based on RC16-WarningFix. It is not the published final v1.8.0 release.
+Version 1.8.0 (build 10818) is the locally compiled Apple Silicon macOS source edition, based on RC17. No signed/notarized binary installer is included.
 
 ## Features
 
@@ -25,6 +25,6 @@ The compact interface remembers the last action, never starts it automatically, 
 - [Acceptance tests](V1.8.0-TEST-PLAN.md)
 - [Release readiness audit](RELEASE_AUDIT.md)
 
-The RC17 overlay package is intended for the verified recovered Apple Silicon development checkout. Follow README-FIRST.txt and prepare-candidate.sh from the extracted package. Native compile and runtime acceptance are required before publication. See the installation guide for macOS requirements, feature-specific dependencies and recovery.
+Download the source ZIP from the [official Releases page](https://github.com/HartBeat-OS/knowledge-downloader/releases), extract it, and follow the installation guide. The source is self-contained; no private checkout is required. The build runs automated checks before producing a locally ad-hoc-signed app. No dependencies are installed silently.
 
 Use authorized media only. Verify machine-generated transcripts. All features remain free. Contributions are voluntary; payment routes are not configured.
