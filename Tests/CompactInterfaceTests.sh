@@ -60,7 +60,14 @@ echo 'Screen Shots destination wiring checks passed.'
 grep -Fq 'case .screenshot: return "Screen Shot"' main.swift
 grep -Fq 'case .screenshot: model.captureStillImage()' main.swift
 grep -Fq 'case .cancel: return nil' StillCapture.swift
-grep -Fq 'ScreenshotOutput.savePNG(png, to: target)' StillCapture.swift
+grep -Fq 'ScreenshotOutput.savePNG(png, to: target, openFolderAfterCapture: openFolderAfterCapture)' StillCapture.swift
 grep -Fq 'ScreenshotOutput.copyPNG(imageData, to: .general)' StillCapture.swift
 grep -Fq 'saved.copiedToClipboard' main.swift
 echo 'Screen Shot action and clipboard wiring checks passed.'
+# Native screenshot checkbox, preference and successful-result-only Finder wiring.
+grep -Fq 'NSButton(checkboxWithTitle: "Open destination folder after capture"' StillCapture.swift
+grep -Fq 'openFolder.state = ScreenshotOutput.shouldOpenFolder() ? .on : .off' StillCapture.swift
+grep -Fq 'alert.accessoryView = openFolder' StillCapture.swift
+grep -Fq 'ScreenshotOutput.rememberOpenFolder(openFolderAfterCapture)' StillCapture.swift
+grep -Fq 'saved.openDestinationIfRequested(using: { NSWorkspace.shared.open($0) })' main.swift
+echo 'Screenshot folder checkbox and Finder wiring checks passed.'

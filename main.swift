@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC14
+// HartBeat OS Knowledge Harvester v1.8.1 RC15
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -441,6 +441,10 @@ final class VideoModel: ObservableObject {
                         status = "Screen shot saved in \(LibraryDestination.screenShotsName) and copied to clipboard. Press ⌘V to paste."
                     } else {
                         status = "Screen shot saved in \(LibraryDestination.screenShotsName), but clipboard copy failed: " + saved.url.lastPathComponent
+                    }
+                    // StillCapture has restored the main window. Open Finder only on request.
+                    if let opened = saved.openDestinationIfRequested(using: { NSWorkspace.shared.open($0) }) {
+                        status += opened ? " Destination folder opened." : " Could not open the destination folder."
                     }
                 } else {
                     status = "Exited Screen Shot. Nothing saved or copied."

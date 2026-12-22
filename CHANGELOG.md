@@ -1,3 +1,9 @@
+# v1.8.1 RC15 — development candidate
+
+- Build 10833. Add native Open destination folder after capture checkbox in the Screen Shot dialog. Initially unchecked, remembers the last confirmed choice, applies to both still-capture modes.
+- Open the exact Screen Shots folder in Finder only after successful save and window restoration, regardless of clipboard result; report if Finder cannot open. No Finder launch on cancellation/save failure. Preserve RC14 clipboard behavior.
+- Add native preference and folder-opening regression tests without launching Finder during automated testing. Stable v1.8.0 unchanged.
+
 # v1.8.1 RC14 — development candidate
 
 - Build 10832. Rename the pink action to Screen Shot; preserve its saved selection, full-screen and selected-region capture modes.
