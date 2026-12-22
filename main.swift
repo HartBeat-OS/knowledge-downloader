@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC11
+// HartBeat OS Knowledge Harvester v1.8.1 RC12
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -37,7 +37,8 @@ final class VideoModel: ObservableObject {
             }
         }
     }
-    @Published var folder: String
+    @Published private(set) var masterFolder: String
+    var folder: String { LibraryDestination.library(in: masterFolder).path }
     @Published var busy = false
     @Published var status = "Ready to download"
     @Published var showCaptureFallback = false
@@ -101,16 +102,7 @@ final class VideoModel: ObservableObject {
         picker.directoryURL = URL(fileURLWithPath: folder)
         picker.prompt = "Transcribe Media"
         guard picker.runModal() == .OK, let media = picker.url else { return }
-        let parent = media.deletingLastPathComponent()
-        let save = NSSavePanel()
-        save.directoryURL = parent
-        let canonical = parent.appendingPathComponent("transcript.md")
-        save.nameFieldStringValue = FileManager.default.fileExists(atPath: canonical.path) ? "transcript-local.md" : "transcript.md"
-        save.prompt = "Save Transcript"
-        guard save.runModal() == .OK, let target = save.url, target.pathExtension.lowercased() == "md" else {
-            status = "Choose a Markdown (.md) output file."; return
-        }
-        guard target.standardizedFileURL != media.standardizedFileURL else { status = "Output cannot replace input media."; return }
+        guard let destination = preparedLibrary() else { return }
         busy = true
         status = "Transcribing existing media locally (no video download)..."
         Task.detached {
@@ -119,14 +111,28 @@ final class VideoModel: ObservableObject {
                 guard let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"].first(where: { fm.isExecutableFile(atPath: $0) }) else {
                     throw NSError(domain: "HartBeatDownloader", code: 2, userInfo: [NSLocalizedDescriptionKey: "FFmpeg missing."])
                 }
-                let transcript = try Self.localTranscription(audioPath: media.path, outputFolder: parent.path, ffmpeg: ffmpeg)
+                let transcript = try Self.localTranscription(audioPath: media.path, outputFolder: destination, ffmpeg: ffmpeg)
+                let root = try LibraryDestination.prepare(path: destination)
+                let actualMedia = media.standardizedFileURL.resolvingSymlinksInPath()
+                let parent = actualMedia.deletingLastPathComponent()
+                let outputFolder: URL
+                if LibraryDestination.contains(parent, in: root) || parent.path == root.path {
+                    outputFolder = parent
+                } else {
+                    let local = root.appendingPathComponent("Local Media", isDirectory: true)
+                    try CreatorLibraryStorage.directory(local)
+                    let name = CreatorLibraryStorage.safeName(media.deletingPathExtension().lastPathComponent, fallback: "Local media")
+                    outputFolder = try CreatorLibraryStorage.unusedName(root: local, base: name)
+                    try fm.createDirectory(at: outputFolder, withIntermediateDirectories: false)
+                }
+                let output = try LibraryDestination.nextTranscript(in: outputFolder)
                 let title = media.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "\n", with: " ")
                 let markdown = "# " + title + "\n\nTranscript source: Local whisper.cpp speech recognition of selected file. Machine-generated; not independently verified.\n\n## Transcript\n\n" + transcript + "\n"
-                try markdown.write(to: target, atomically: true, encoding: .utf8)
+                try Data(markdown.utf8).write(to: output, options: .withoutOverwriting)
                 await MainActor.run {
                     self.busy = false
-                    self.status = "Local transcript saved: " + target.lastPathComponent
-                    NSWorkspace.shared.activateFileViewerSelecting([target])
+                    self.status = "Local transcript saved: " + output.lastPathComponent
+                    NSWorkspace.shared.activateFileViewerSelecting([output])
                 }
             } catch {
                 await MainActor.run {
@@ -138,10 +144,12 @@ final class VideoModel: ObservableObject {
     }
 
     init() {
-        folder = UserDefaults.standard.string(
-            forKey: "videoDestination"
-        ) ?? NSHomeDirectory() +
-            "/Downloads/HartBeatOS-Knowledge-Library"
+        let defaults = UserDefaults.standard
+        masterFolder = LibraryDestination.restoredMaster(
+            saved: defaults.string(forKey: LibraryDestination.masterKey),
+            legacy: defaults.string(forKey: LibraryDestination.legacyKey),
+            downloads: NSHomeDirectory() + "/Downloads")
+        defaults.set(masterFolder, forKey: LibraryDestination.masterKey)
 
         if let clip = NSPasteboard.general.string(forType: .string),
            clip.hasPrefix("https://") {
@@ -154,13 +162,30 @@ final class VideoModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Use This Folder"
-        panel.directoryURL = URL(fileURLWithPath: folder)
+        panel.prompt = "Use Parent Folder"
+        panel.message = "Choose the parent location for " + LibraryDestination.name + "."
+        panel.directoryURL = URL(fileURLWithPath: masterFolder)
 
         if panel.runModal() == .OK, let selected = panel.url {
-            folder = selected.path
-            UserDefaults.standard.set(folder, forKey: "videoDestination")
+            let master = LibraryDestination.master(from: selected.path)
+            do {
+                _ = try LibraryDestination.prepare(LibraryDestination.library(in: master))
+                masterFolder = master
+                UserDefaults.standard.set(masterFolder, forKey: LibraryDestination.masterKey)
+                status = "Library destination updated."
+            } catch {
+                status = "Cannot use master destination: " + error.localizedDescription
+                let alert = NSAlert()
+                alert.messageText = "Cannot use master destination"
+                alert.informativeText = error.localizedDescription
+                alert.runModal()
+            }
         }
+    }
+
+    private func preparedLibrary() -> String? {
+        do { return try LibraryDestination.prepare(path: folder).path }
+        catch { status = "Library unavailable: " + error.localizedDescription; return nil }
     }
 
     func pasteOrClearURL() {
@@ -245,13 +270,14 @@ final class VideoModel: ObservableObject {
             status = "Enter a recording name to create its folder, then try Screen Capture again."
             return
         }
+        guard let destination = preparedLibrary() else { return }
         let recordingTitle = typedTitle
         // Keep the main form synchronized with the confirmed recording source.
         url = cleanURL
         platform = source.platform
         busy = true
         status = "Choose Selected Region, Full Screen or Window; cursor and microphone are optional."
-        let coordinator = CaptureCoordinator(destination: folder, source: source,
+        let coordinator = CaptureCoordinator(destination: destination, source: source,
                                              sourceURL: cleanURL, title: recordingTitle,
             update: { [weak self] message, recording in
                 self?.status = message
@@ -335,7 +361,8 @@ final class VideoModel: ObservableObject {
                                        platform: "System Audio",
                                        attribution: sourceName.isEmpty ? "unspecified" : "user_entered")
         do {
-            let capture = try CaptureJob.make(destination: folder, source: attributed, sourceURL: "",
+            guard let destination = preparedLibrary() else { return }
+            let capture = try CaptureJob.make(destination: destination, source: attributed, sourceURL: "",
                                               title: recordingName, microphoneRequested: false, audioOnly: true)
             let job = SystemAudioJob(capture: capture, transcribe: transcribe.state == .on)
             let metadata: [String: Any] = [
@@ -403,9 +430,9 @@ final class VideoModel: ObservableObject {
             status = "Screenshot — Image Only requires macOS 15 or later."
             return
         }
+        guard let destination = preparedLibrary() else { return }
         busy = true
         status = "Choose Full Screen or Selected Region…"
-        let destination = folder
         Task {
             defer { busy = false }
             do {
@@ -459,8 +486,8 @@ final class VideoModel: ObservableObject {
         // Explicitly recognize hosted Substack newsletters as an experimental source.
         // A publication's custom domain cannot be safely identified by hostname alone.
         // Update the visible radio selection before starting the download.
+        guard let destination = preparedLibrary() else { return }
         platform = source
-        let destination = folder
         let authEnabled = UserDefaults.standard.bool(forKey: "browserAuthenticationEnabled")
         let authBrowser = UserDefaults.standard.string(forKey: "browserAuthenticationBrowser") ?? "chrome"
         let authProfile = UserDefaults.standard.string(forKey: "browserAuthenticationProfile") ?? "Default"
@@ -712,7 +739,8 @@ final class VideoModel: ObservableObject {
             ])
         }
         let target = destination + "/" + platform
-        try fm.createDirectory(atPath: target, withIntermediateDirectories: true)
+        _ = try LibraryDestination.prepare(path: destination)
+        try CreatorLibraryStorage.directory(URL(fileURLWithPath: target, isDirectory: true))
         let staging = target + "/.hb-incoming-" + UUID().uuidString
         try fm.createDirectory(atPath: staging, withIntermediateDirectories: true)
         defer { try? fm.removeItem(atPath: staging) }
@@ -779,7 +807,7 @@ final class VideoModel: ObservableObject {
             of: "[^A-Za-z0-9_-]", with: "", options: .regularExpression
         ).prefix(50))
         let videoFolder = target + "/" + folderTitle + " - " + (safeID.isEmpty ? "unknown" : safeID)
-        try fm.createDirectory(atPath: videoFolder, withIntermediateDirectories: true)
+        try CreatorLibraryStorage.directory(URL(fileURLWithPath: videoFolder, isDirectory: true))
         // Distinguish video+audio, silent video, and audio-only sources.
         func hasStream(_ file: String, _ kind: String) -> Bool {
             (try? requireStream(file: file, type: kind, ffprobe: ffprobe)) != nil
@@ -1472,16 +1500,23 @@ struct ContentView: View {
         PanelDisclosure(number: 1, tint: .blue, isExpanded: $presentation.destinationExpanded) {
             HStack {
                 Image(systemName: "folder")
-                Text(model.folder).lineLimit(2).font(.caption).textSelection(.enabled)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Selected parent").font(.caption.bold())
+                    Text(model.masterFolder).lineLimit(2).font(.caption).textSelection(.enabled)
+                }
                 Spacer()
                 Button("Choose…") { model.chooseFolder() }
             }.padding(.top, 6)
-            Text("The destination is remembered. Missing folders are recreated when needed.").font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Knowledge Library (fixed name)").font(.caption.bold())
+                Text(LibraryDestination.name).font(.caption).textSelection(.enabled)
+                Text("All new output is saved inside this library. The master folder is remembered.").font(.caption).foregroundStyle(.secondary)
+            }.frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             HStack {
-                Label("Destination Folder", systemImage: "folder").font(.headline)
+                Label("Destination Parent Folder", systemImage: "folder").font(.headline)
                 Spacer()
-                Text(URL(fileURLWithPath: model.folder).lastPathComponent).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(URL(fileURLWithPath: model.masterFolder).lastPathComponent).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }
         .disabled(appBusy)
@@ -1629,7 +1664,7 @@ struct ContentView: View {
                 }
             }
         }
-        .onReceive(model.$folder.dropFirst()) { _ in creatorLibrary.invalidate() }
+        .onReceive(model.$masterFolder.dropFirst()) { _ in creatorLibrary.invalidate() }
         .onAppear {
             appearance.apply()
             model.refreshWhisperOnLaunch()

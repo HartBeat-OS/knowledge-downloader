@@ -1,3 +1,9 @@
+# v1.8.1 RC12 — development candidate
+
+- Build 10830. User-chosen master folder; fixed HartBeat_OS_Knowledge_Harvester_Library child for all new knowledge outputs. Show both master and fixed library name. Avoid double nesting and preserve existing files.
+- Local single-file transcription saves inside the fixed library, beside existing library media or in a distinct Local Media folder, without overwrites. Refuse missing masters, file collisions and substituted library symlinks.
+- Preserve existing capture, creator, visual extraction and Settings workflows. Stable v1.8.0 unchanged; native UI acceptance pending.
+
 # v1.8.1 RC11 — development candidate
 
 - Build 10829. Move local Whisper model management, readiness and Refresh to Settings in both modes. Retain model verification, downloads, manual selection and all media functions.

@@ -100,7 +100,7 @@ enum StillCapture {
         }
         guard let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]),
               !png.isEmpty else { throw CaptureProblem("Could not encode the screenshot as PNG.") }
-        let folder = URL(fileURLWithPath: destination, isDirectory: true).appendingPathComponent("ScreenCaptures", isDirectory: true)
+        let folder = try LibraryDestination.prepare(path: destination).appendingPathComponent("ScreenCaptures", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let values = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         guard values.isDirectory == true, values.isSymbolicLink != true else {

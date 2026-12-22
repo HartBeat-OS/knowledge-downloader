@@ -47,7 +47,7 @@ struct CaptureJob {
         name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw CaptureProblem("Please enter a visible recording name.") }
 
-        let base = URL(fileURLWithPath: destination, isDirectory: true)
+        let base = try LibraryDestination.prepare(path: destination)
             .appendingPathComponent(audioOnly ? "Audio Captures" : "Screen Capture", isDirectory: true)
         try fm.createDirectory(at: base, withIntermediateDirectories: true)
         let values = try base.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])

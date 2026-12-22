@@ -27,6 +27,9 @@ final class VisualKnowledgeModel: ObservableObject {
     }
     func start(destination: String, options: VisualOptions) {
         guard !busy, !inputs.isEmpty, inputs.count <= VisualPolicy.maxInputs else { return }
+        let library: String
+        do { library = try LibraryDestination.prepare(path: destination).path }
+        catch { status = "Library unavailable: " + error.localizedDescription; return }
         let files = inputs
         let model = options.timestampTranscript ? VideoModel.localWhisperModel() : nil
         busy = true; progress = 0; results = []
@@ -35,7 +38,7 @@ final class VisualKnowledgeModel: ObservableObject {
             await self?.update(status: message, progress: fraction)
         }
         task = Task.detached(priority: .userInitiated) { [weak self] in
-            let result = await VisualKnowledgeEngine.processFiles(files, destination: destination, options: options,
+            let result = await VisualKnowledgeEngine.processFiles(files, destination: library, options: options,
                                                                   whisperModel: model, report: reporter)
             await self?.finish(results: result.outputs, summary: result.summary)
         }
@@ -102,7 +105,7 @@ struct VisualKnowledgeView: View {
                     }.pickerStyle(.segmented)
                     Toggle("Generate timestamped transcript if needed (Whisper)", isOn: $timestampTranscript)
                     Toggle("Create AI Knowledge Package ZIP (Markdown + JPEG)", isOn: $zip)
-                    Text("Existing library items: a new package beside the video. Other videos: Visual Knowledge in Destination folder. Originals are never altered. ZIP contains only Markdown, hashtags, source URL and JPEGs.").font(.caption).foregroundStyle(.secondary)
+                    Text("Existing library items: a new package beside the video. Other videos: Visual Knowledge in the fixed Knowledge Library. Originals are never altered. ZIP contains only Markdown, hashtags, source URL and JPEGs.").font(.caption).foregroundStyle(.secondary)
                 }.disabled(otherBusy || model.busy)
                 if model.busy {
                     ProgressView(value: model.progress)

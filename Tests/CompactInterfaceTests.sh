@@ -34,3 +34,15 @@ if sed -n '/private var content: some View {/,/^    var body: some View {/p' mai
     exit 1
 fi
 echo 'Settings-only Whisper placement checks passed.'
+# Single and batch entry points use the derived fixed library, never the raw parent.
+grep -Fq 'Label("Destination Parent Folder", systemImage: "folder")' main.swift
+grep -Fq 'var folder: String { LibraryDestination.library(in: masterFolder).path }' main.swift
+grep -Fq 'model.$masterFolder.dropFirst()' main.swift
+grep -Fq 'try LibraryDestination.prepare(path: destination)' CreatorLibraryView.swift
+grep -Fq 'try LibraryDestination.prepare(path: destination)' VisualKnowledgeView.swift
+grep -Fq 'LibraryDestination.nextTranscript(in: outputFolder)' main.swift
+if grep -Fq 'NSSavePanel()' main.swift; then
+    echo 'Local transcript output must stay in the branded library.' >&2
+    exit 1
+fi
+echo 'Destination Parent Folder wiring checks passed.'

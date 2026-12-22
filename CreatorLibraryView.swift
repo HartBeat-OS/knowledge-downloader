@@ -67,11 +67,12 @@ final class CreatorLibraryModel: ObservableObject {
         Task {
             do {
                 let result = try await Task.detached(priority: .userInitiated) {
-                    if isLocal { let result = try CreatorLibraryEngine.scanLocal(path: path, destination: destination)
+                    let library = try LibraryDestination.prepare(path: destination).path
+                    if isLocal { let result = try CreatorLibraryEngine.scanLocal(path: path, destination: library)
                         try CreatorLibraryEngine.updateIndex(result)
                         return result
                     }
-                    let result = try CreatorLibraryEngine.scanRemote(platform: selectedPlatform, url: path, destination: destination)
+                    let result = try CreatorLibraryEngine.scanRemote(platform: selectedPlatform, url: path, destination: library)
                     try CreatorLibraryEngine.updateIndex(result)
                     return result
                 }.value
