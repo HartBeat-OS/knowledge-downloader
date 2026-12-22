@@ -112,7 +112,7 @@ final class CreatorLibraryModel: ObservableObject {
         guard let scan, !busy, authorized else { return }
         let mode = format
         guard VideoModel.localWhisperModel() != nil, (try? CreatorLibraryEngine.tool("whisper-cli")) != nil else {
-            status = "Select and test a Whisper model in the model manager first."; return
+            status = "Select and test a Whisper model in Settings > Whisper Transcription Model Manager first."; return
         }
         busy = true; paused = false; pauseRequested = false; stopRequested = false
         Task {
@@ -160,7 +160,6 @@ final class CreatorLibraryModel: ObservableObject {
 struct CreatorLibraryView: View {
     @ObservedObject var batch: CreatorLibraryModel
     let destination: String
-    let openModelManager: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             PanelDisclosure(number: 2, tint: .green, isExpanded: $batch.expanded) {
@@ -212,7 +211,6 @@ struct CreatorLibraryView: View {
                         Button(batch.local ? "Find Media Files" : "Find Creator Videos") { batch.startScan(destination: destination) }
                             .buttonStyle(.borderedProminent).disabled(!batch.canScan)
                         Spacer()
-                        Button("Whisper Transcription Model Manager", action: openModelManager)
                     }
                     }
                 }.padding(.top, 6).disabled(batch.busy || batch.paused)

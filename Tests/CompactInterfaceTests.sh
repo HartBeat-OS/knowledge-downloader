@@ -18,3 +18,19 @@ grep -Fq 'isExpanded.toggle()' main.swift
 grep -Fq '.contentShape(Rectangle())' main.swift
 grep -Fq 'model.refreshWhisperOnLaunch()' main.swift
 echo 'Compact interface source checks passed (default Single Mode, full-width headers, section order/colors, startup check).'
+# Model management belongs in Settings, not the daily action list or creator workspace.
+if grep -nE 'case .*screenshot, whisper|case \.whisper: model\.|showWhisperManager|openModelManager' CompactActionPolicy.swift main.swift CreatorLibraryView.swift; then
+    echo 'Unexpected standalone Whisper action or shortcut.' >&2
+    exit 1
+fi
+grep -Fq 'case .settings: DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager)' main.swift
+grep -Fq 'case .whisper: WhisperModelManagerView(model: model, manager: whisperManager)' main.swift
+grep -Fq 'presentation.panel = .whisper' main.swift
+grep -Fq 'Button("Refresh") { model.refreshWhisper() }.disabled(whisperManager.running || model.busy)' main.swift
+grep -Fq 'showWhisperSettings = true' main.swift
+# The main window's content must not expose model readiness or Refresh.
+if sed -n '/private var content: some View {/,/^    var body: some View {/p' main.swift | grep -E 'whisperReadiness|refreshWhisper|WhisperModelManagerView'; then
+    echo 'Whisper controls remain in main content.' >&2
+    exit 1
+fi
+echo 'Settings-only Whisper placement checks passed.'

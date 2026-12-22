@@ -1,3 +1,10 @@
+# v1.8.1 RC11 — development candidate
+
+- Build 10829. Move local Whisper model management, readiness and Refresh to Settings in both modes. Retain model verification, downloads, manual selection and all media functions.
+- Five daily media actions remain. Legacy stored Whisper action falls back to URL download without starting; all five other selections and saved model paths are preserved. Missing-model guidance directs to Settings.
+- Preserve original tests, update action preference tests and strengthen source checks for Settings-only placement.
+- Stable v1.8.0 unchanged; runtime acceptance pending.
+
 # v1.8.1 RC10 — development candidate
 
 - Build 10828. Full-width clickable, color-coded numbered section headers shared by Single and Batch Mode, including the nested review section. Expanded controls remain independently interactive.

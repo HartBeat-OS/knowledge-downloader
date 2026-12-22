@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC10
+// HartBeat OS Knowledge Harvester v1.8.1 RC11
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -41,7 +41,7 @@ final class VideoModel: ObservableObject {
     @Published var busy = false
     @Published var status = "Ready to download"
     @Published var showCaptureFallback = false
-    @Published var showWhisperManager = false
+    @Published var showWhisperSettings = false
     var initialModelCheck = false
     @Published var isCapturing = false
     private var captureCoordinator: AnyObject?
@@ -93,7 +93,7 @@ final class VideoModel: ObservableObject {
     func transcriptOnly() {
         guard !busy else { return }
         refreshWhisper()
-        guard Self.localWhisperModel() != nil else { status = "Install a Whisper model with Whisper Transcription Model Manager."; showWhisperManager = true; return }
+        guard Self.localWhisperModel() != nil else { status = "Install a Whisper model in Settings."; showWhisperSettings = true; return }
         let picker = NSOpenPanel()
         picker.canChooseFiles = true
         picker.canChooseDirectories = false
@@ -638,7 +638,7 @@ final class VideoModel: ObservableObject {
         }
         guard let model = localWhisperModel() else {
             throw NSError(domain: "HartBeatDownloader", code: 11, userInfo: [
-                NSLocalizedDescriptionKey: "Whisper model missing. Open Whisper Transcription Model Manager to install or select a model."
+                NSLocalizedDescriptionKey: "Whisper model missing. Open Settings > Whisper Transcription Model Manager to install or select a model."
             ])
         }
         // whisper.cpp expects 16 kHz, mono WAV; keep the user's original MP3.
@@ -1101,25 +1101,60 @@ struct AboutDownloaderView: View {
     }
 }
 
+private enum SettingsPanel: String, Identifiable {
+    case whisper, dependencies, installation
+    var id: String { rawValue }
+}
+
+@MainActor
+private final class SettingsPresentation: ObservableObject {
+    @Published var panel: SettingsPanel?
+}
+
 @MainActor
 struct DownloaderSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var appearance: DownloaderAppearance
-    @StateObject private var presentation = HelpPresentation()
+    @ObservedObject var model: VideoModel
+    @ObservedObject var whisperManager: WhisperManagerState
+    @StateObject private var presentation = SettingsPresentation()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack { Text("Settings").font(.title2.bold()); Spacer(); Button("Close") { dismiss() } }
+            HStack { Text("Settings").font(.title2.bold()); Spacer(); Button("Close") { dismiss() }.disabled(whisperManager.running) }
             Picker("Appearance", selection: $appearance.choice) {
                 Text("System").tag("System")
                 Text("Light").tag("Light")
                 Text("Dark").tag("Dark")
             }.pickerStyle(.segmented)
             Divider()
-            Button("Software & Dependencies") { presentation.page = .dependencies }
-            Button("Setup & Installation") { presentation.page = .installation }
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Local Whisper", systemImage: "waveform").font(.headline)
+                HStack(alignment: .center) {
+                    Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Button("Refresh") { model.refreshWhisper() }.disabled(whisperManager.running || model.busy)
+                }
+                Button {
+                    presentation.panel = .whisper
+                } label: {
+                    Label("Whisper Transcription Model Manager", systemImage: "list.bullet.rectangle")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }.disabled(model.busy || whisperManager.running)
+            }
+            Divider()
+            Button("Software & Dependencies") { presentation.panel = .dependencies }
+            Button("Setup & Installation") { presentation.panel = .installation }
         }.padding(20).frame(width: 410)
-        .sheet(item: $presentation.page) { HelpSheet(page: $0) }
+        .interactiveDismissDisabled(whisperManager.running)
+        .sheet(item: $presentation.panel) { panel in
+            switch panel {
+            case .whisper: WhisperModelManagerView(model: model, manager: whisperManager)
+            case .dependencies: HelpSheet(page: .dependencies)
+            case .installation: HelpSheet(page: .installation)
+            }
+        }
     }
 }
 
@@ -1330,7 +1365,6 @@ struct ContentView: View {
         case .local: return "Local Media — Generate Transcript Only"
         case .audio: return recording ? "Stop System Audio Capture" : "Podcast/Radio/System Audio Capture + Transcript"
         case .screenshot: return "Screenshot — Image Only"
-        case .whisper: return "Whisper Transcription Model Manager"
         }
     }
 
@@ -1341,7 +1375,6 @@ struct ContentView: View {
         case .local: return .init(fill: Color(red: 0.00, green: 0.40, blue: 0.84), ink: .white)
         case .audio: return .init(fill: Color(red: 1.0, green: 0.68, blue: 0.20), ink: .black)
         case .screenshot: return .init(fill: Color(red: 1.0, green: 0.40, blue: 0.70), ink: .black)
-        case .whisper: return .init(fill: Color.secondary.opacity(0.22), ink: .primary)
         }
     }
 
@@ -1355,7 +1388,6 @@ struct ContentView: View {
             case .local: Image(systemName: "doc.text")
             case .audio: ReelToReelIcon().stroke(lineWidth: 1.15).frame(width: 21, height: 15)
             case .screenshot: Image(systemName: "camera")
-            case .whisper: Image(systemName: "list.bullet.rectangle")
             }
         }
     }
@@ -1381,7 +1413,6 @@ struct ContentView: View {
         case .local: model.transcriptOnly()
         case .audio: model.beginSystemAudioCapture()
         case .screenshot: model.captureStillImage()
-        case .whisper: model.showWhisperManager = true
         }
     }
 
@@ -1534,19 +1565,13 @@ struct ContentView: View {
             header
             destination
             if presentation.batchMode {
-                CreatorLibraryView(batch: creatorLibrary, destination: model.folder) { model.showWhisperManager = true }
+                CreatorLibraryView(batch: creatorLibrary, destination: model.folder)
                     .disabled(visualKnowledge.busy || model.busy)
             } else {
                 downloadSetup
                 actions
             }
             VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded)
-            Divider()
-            HStack {
-                Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button("Refresh") { model.refreshWhisper() }.disabled(appBusy)
-            }
             if !presentation.batchMode { HStack(alignment: .top, spacing: 6) {
                 if model.busy { ProgressView().controlSize(.small) }
                 Text(model.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
@@ -1591,12 +1616,18 @@ struct ContentView: View {
         .sheet(item: $presentation.panel) { panel in
             switch panel {
             case .about: AboutDownloaderView()
-            case .settings: DownloaderSettingsView(appearance: appearance)
+            case .settings: DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager)
             case .instructions: BundledHelpView(page: .instructions)
             }
         }
-        .sheet(isPresented: $model.showWhisperManager) {
-            WhisperModelManagerView(model: model, manager: whisperManager)
+        .onReceive(model.$showWhisperSettings) { requested in
+            if requested {
+                // Published emits before storage changes; defer clearing to the main actor.
+                Task { @MainActor in
+                    presentation.panel = .settings
+                    model.showWhisperSettings = false
+                }
+            }
         }
         .onReceive(model.$folder.dropFirst()) { _ in creatorLibrary.invalidate() }
         .onAppear {
