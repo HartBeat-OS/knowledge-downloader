@@ -33,8 +33,10 @@ enum CreatorLibraryStorage {
     }
     static func childDirectories(_ root: URL) -> [URL] {
         guard isSafeDirectory(root) else { return [] }
-        return ((try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])) ?? [])
-            .filter { isSafeDirectory($0) }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { return [] }
+        return names.filter { !$0.hasPrefix(".") }.sorted()
+            .map { root.appendingPathComponent($0, isDirectory: true) }
+            .filter { isSafeDirectory($0) }
     }
     static func directory(_ url: URL) throws {
         if fm.fileExists(atPath: url.path) {
@@ -140,7 +142,7 @@ enum CreatorLibraryStorage {
         for parent in [root] + (legacy.map { [$0] } ?? []) {
             for dir in childDirectories(parent) {
                 guard let saved = readReceipt(dir), validReceipt(dir, saved: saved) else { continue }
-                if parent != root && dir.lastPathComponent != digest(Data(saved.item.id.utf8)) + "-" + saved.output.folder { continue }
+                if parent.standardizedFileURL.path != root.standardizedFileURL.path && dir.lastPathComponent != digest(Data(saved.item.id.utf8)) + "-" + saved.output.folder { continue }
                 if seen.insert(saved.item.id + ":" + saved.output.folder).inserted { result.append((dir, saved)) }
             }
         }
@@ -152,7 +154,7 @@ enum CreatorLibraryStorage {
     // Encode each path component to protect spaces, parentheses, hashes, and Unicode in Markdown.
     static func transcriptLink(folder: URL, root: URL) -> String {
         let components: [String]
-        if folder.deletingLastPathComponent() == root {
+        if folder.deletingLastPathComponent().standardizedFileURL.path == root.standardizedFileURL.path {
             components = [folder.lastPathComponent, "transcript.md"]
         } else {
             let old = folder.deletingLastPathComponent()
