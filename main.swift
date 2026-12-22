@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Downloader v1.8.1 RC4
+// HartBeat OS Knowledge Downloader v1.8.1 RC5
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1281,8 +1281,10 @@ struct ContentView: View {
     @StateObject private var appearance = DownloaderAppearance()
     @StateObject private var whisperManager = WhisperManagerState()
     @StateObject private var creatorLibrary = CreatorLibraryModel()
+    @StateObject private var visualKnowledge = VisualKnowledgeModel()
+    @State private var visualExpanded = false
     @AppStorage(CreatorPolicy.modeKey) private var batchMode = false
-    private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused }
+    private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused || visualKnowledge.busy }
     private let platforms = ["Screen Capture", "YouTube", "Facebook", "Instagram", "X", "TikTok", "LinkedIn", "Reddit", "Substack"]
 
     private var activeAction: KnowledgeAction {
@@ -1345,6 +1347,7 @@ struct ContentView: View {
         presentation.setupExpanded = false
         presentation.destinationExpanded = false
         presentation.donationExpanded = false
+        visualExpanded = false
     }
 
     private func executeSelected() {
@@ -1518,11 +1521,13 @@ struct ContentView: View {
             if batchMode {
                 destination
                 CreatorLibraryView(batch: creatorLibrary, destination: model.folder) { model.showWhisperManager = true }
+                    .disabled(visualKnowledge.busy || model.busy)
             } else {
                 downloadSetup
                 destination
                 actions
             }
+            VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $visualExpanded)
             Divider()
             HStack {
                 Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)

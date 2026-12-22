@@ -1,3 +1,8 @@
+# v1.8.1 RC5 — development candidate
+- Collapsible Intelligent Visual Knowledge Extraction post-processing in Single and Batch Mode; remembered Intelligent, Fixed Interval and Hybrid options, sensitivity, OCR, image format and ZIP.
+- Chronological snapshot filenames and actual timestamp index; preserve authorized source metadata and existing transcripts, optionally create local timestamped SRT. Visual-only fallback with status when speech unavailable.
+- Distinct output folders, no original media copied into ZIP; verify ZIP integrity. Local on-device heuristics/OCR, no cloud or LLM model. Automated synthetic video and selection tests.
+
 # v1.8.1 RC4 — development candidate
 - Default output folder for new installations: HartBeatOS-Knowledge-Library; keep saved destinations and existing files unchanged.
 - Save verbatim source description and deduplicated published hashtags as separate UTF-8 text files for new creator batch items and direct URL downloads; omit absent fields and preserve existing sidecars.

@@ -1,8 +1,8 @@
-# HartBeat OS Knowledge Downloader — v1.8.1 RC4
+# HartBeat OS Knowledge Downloader — v1.8.1 RC5
 
 Turn Content Into Intelligence. FREE knowledge capture and local speech transcription for macOS.
 
-Development candidate v1.8.1 RC4 (build 10822) is based on stable v1.8.0. It is not a public stable release. No signed/notarized binary installer is included.
+Development candidate v1.8.1 RC5 (build 10823) is based on stable v1.8.0. It is not a public stable release. No signed/notarized binary installer is included.
 
 ## Features
 
@@ -17,13 +17,17 @@ The compact interface remembers the last action, never starts it automatically, 
 
 New installations default to `~/Downloads/HartBeatOS-Knowledge-Library`. Existing saved destinations and files are preserved. New remote downloads save `description.txt` and `hashtags.txt` whenever provided by the source; no automatic backfill.
 
-## Batch Mode (RC4)
+## Batch Mode (RC5)
 Check **Batch Mode** beside Settings. The main window switches to the collapsible Creator Library workspace. Uncheck to restore all six single-item actions; the last selected action and mode are remembered. Switching modes does not start a job.
 
 - Online creator profiles are the default. Experimental authorized YouTube channel Videos tab / playlist and TikTok creator-profile scanning and download; paste a supported profile URL or enter @handle. At most 100 source entries are inspected. Choose the processing order and number of items, preview, then explicitly start. Remaining platforms are visible but marked unavailable for creator batch. Full-library coverage, Shorts/Streams tabs and pinned-first are deferred.
 - Local files — transcribe only is an optional source for existing media; originals remain intact. Ordering uses file modification dates rather than publication dates. Known dates are sorted within the inspected set, unknown dates last.
 - Output: video + audio + transcript (online default), audio + transcript, or transcript only. Local Whisper is required. Completed matching outputs are skipped, and per-item receipts and an index preserve provenance. New folders use Destination / Platform / Creator name / Video title. Earlier RC1/RC2 folders stay unchanged and are linked from the new index.
-- Pause/stop after the current item; after restart rescan to skip completed matching outputs. No background auto-resume. See [RC4 test plan and limitations](V1.8.1-RC4-TEST-PLAN.md).
+- Pause/stop after the current item; after restart rescan to skip completed matching outputs. No background auto-resume. See [RC5 test plan and limitations](V1.8.1-RC5-TEST-PLAN.md).
+
+## Intelligent Visual Knowledge Extraction (RC5)
+
+Expand the panel in either Single or Batch Mode, choose one or more existing authorized local videos (up to 20), choose Intelligent, Fixed Interval or Hybrid, and start. Intelligent samples once per second, compares grayscale fingerprints, waits for stable changes and optionally uses Apple's local Vision OCR. Fixed uses the chosen 1–600 second interval; Hybrid does both. JPEG/PNG snapshots have numbered names and actual frame timestamps. Optionally create a ZIP with index, available source metadata, transcript and timestamped SRT (local Whisper if needed); no original video or audio in the archive. The original files are untouched, and each run creates a distinct package. Native visual detection is heuristic; short/animated changes can be missed. No cloud vision or Ollama LLM in RC5; automatic post-download extraction is deferred. Limits: 4 hours, 2,000 snapshots per video. See the RC5 test plan.
 
 ## Setup and documentation
 
