@@ -4,7 +4,7 @@ Turn Content Into Intelligence.
 
 **FREE knowledge capture and transcription for macOS.**
 
-Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC7, build 10825. Formerly Knowledge Downloader. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction; AI Knowledge Package exports remain knowledge-only. The existing bundle identifier and GitHub update address are retained.
+Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC8, build 10826. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction; AI Knowledge Package exports remain knowledge-only. Updates use the new official knowledge-harvester GitHub repository. The internal bundle identifier is retained for safe upgrades.
 
 Capture knowledge from supported URLs, screen recordings, existing media, podcasts, internet radio, other supported system playback, and screenshots. Generate Markdown speech transcripts locally with Whisper when configured.
 
@@ -15,7 +15,7 @@ Application source license: MIT — preserve the original copyright (c) 2026 Har
 - Setup & Installation — bundled version-matched instructions.
 - Software & Dependencies — local detected paths/versions, per-feature requirements, reviewed install/update commands.
 - Credits & Licenses — full HartBeat OS MIT license, full adapted G-Cap MIT notice, upstream acknowledgment links and distribution distinctions.
-- Check for Updates — automatically query the verified repository's latest stable public release on opening About. Show the installed and latest versions side by side. Offer Download Latest Version only for a newer stable release (including the final release at the same version as an installed RC). Open https://github.com/HartBeat-OS/knowledge-downloader/releases/latest; never install updates automatically. If a public release is not accessible, show the unavailable state and Retry.
+- Check for Updates — automatically query the verified repository's latest stable public release on opening About. Show the installed and latest versions side by side. Offer Download Latest Version only for a newer stable release (including the final release at the same version as an installed RC). Open https://github.com/HartBeat-OS/knowledge-harvester/releases/latest; never install updates automatically. If a public release is not accessible, show the unavailable state and Retry.
 
 Use only authorized media. Machine-generated transcripts can contain errors. Respect copyright, privacy, access controls and platform terms. All app features remain free.
 

@@ -1,3 +1,8 @@
+# v1.8.1 RC8 — development candidate
+- Complete the public name change to HartBeat OS Knowledge Harvester, including the renamed public repository, named source ZIP and extracted folder, release/update links, icon resource filename and new app backup directory.
+- Build 10826; preserve existing app identity and recovery checks. Do not migrate or delete media, models, settings, or previous backups. Keep v1.8.0 as the stable release while RC8 is tested.
+- Retain all RC7 features and knowledge-only ZIP behavior.
+
 # v1.8.1 RC7 — development candidate
 - Rename the application to HartBeat OS Knowledge Harvester, including its window/header, About, setup and instructions.
 - Install at the renamed Applications path; verify the new display name and build 10825. Back up recognized previous Harvester, Knowledge Downloader and Video Downloader application bundles from system and user Applications directories; preserve original backup labels for recovery.

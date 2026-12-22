@@ -18,7 +18,7 @@ jobs:
           SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           SOURCE_REPO: ${{ github.repository }}
         run: |
-          [[ "$SOURCE_REPO" == "HartBeat-OS/knowledge-downloader" ]]
+          [[ "$SOURCE_REPO" == "HartBeat-OS/knowledge-harvester" ]]
           [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
           git init .
           git remote add origin "https://github.com/$SOURCE_REPO.git"

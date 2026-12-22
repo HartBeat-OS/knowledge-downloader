@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC7
+// HartBeat OS Knowledge Harvester v1.8.1 RC8
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1222,7 +1222,7 @@ struct DependenciesView: View {
                         .textFieldStyle(.roundedBorder)
                 }
             }.disabled(!browserAuthenticationEnabled)
-            Text("Off by default. Browser cookies contain sensitive login sessions. yt-dlp reads them locally with your permission; macOS may request Keychain access. HartBeat OS does not export or store cookies. The downloader app may need additional macOS permissions for some browsers. Use only for content your account is permitted to access.")
+            Text("Off by default. Browser cookies contain sensitive login sessions. yt-dlp reads them locally with your permission; macOS may request Keychain access. HartBeat OS does not export or store cookies. HartBeat OS Knowledge Harvester may need additional macOS permissions for some browsers. Use only for content your account is permitted to access.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Text("An installed version is not a guarantee of platform compatibility. Check GitHub Issues if a site changes.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -1381,7 +1381,7 @@ struct ContentView: View {
             HartBeatLogo().frame(width: 245, height: 81)
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 4) {
-                Text("Knowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
+                Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Toggle("Batch Mode", isOn: $batchMode).toggleStyle(.checkbox)
@@ -1489,7 +1489,7 @@ struct ContentView: View {
     private var donation: some View {
         DisclosureGroup(isExpanded: $presentation.donationExpanded) {
             VStack(spacing: 6) {
-                Text("If our Knowledge Harvester makes your life better, help us make the world a little better.")
+                Text("If our HartBeat OS Knowledge Harvester makes your life better, help us make the world a little better.")
                     .font(.caption).multilineTextAlignment(.center)
                 Text("Support Ehsan.ART’s Unity & Peace (UP World) Project.").font(.caption.bold())
                 HStack {

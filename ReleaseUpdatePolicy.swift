@@ -54,8 +54,8 @@ enum ReleaseCheckResult: Equatable {
 }
 
 enum ReleaseUpdatePolicy {
-    static let endpoint = URL(string: "https://api.github.com/repos/HartBeat-OS/knowledge-downloader/releases/latest")!
-    static let releasePage = URL(string: "https://github.com/HartBeat-OS/knowledge-downloader/releases/latest")!
+    static let endpoint = URL(string: "https://api.github.com/repos/HartBeat-OS/knowledge-harvester/releases/latest")!
+    static let releasePage = URL(string: "https://github.com/HartBeat-OS/knowledge-harvester/releases/latest")!
 
     private struct Response: Decodable {
         let tag_name: String

@@ -1,6 +1,6 @@
 # HartBeat OS Knowledge Harvester — macOS setup and installation
 
-Version-matched setup for v1.8.1 RC7 (build 10825), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
+Version-matched setup for v1.8.1 RC8 (build 10826), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
 
 ## Requirements
 
@@ -28,12 +28,12 @@ Omit packages that you have not installed or do not use. Platform changes can br
 
 ## Build and install from the source release
 
-1. Download the exact RC7 source archive supplied by the maintainer, not the stable release. Extract it to a new folder.
+1. Download HartBeatOS-KnowledgeHarvester-v1.8.1-RC8.zip, not the stable release, and extract it in Downloads. If using the [GitHub source archive](https://github.com/HartBeat-OS/knowledge-harvester/archive/refs/heads/1.8.1-RC8.zip) instead, substitute its extracted directory name `knowledge-harvester-1.8.1-RC8` below.
 2. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
 3. Open Terminal and change into the extracted directory (adjust the path to match its actual name). Review the scripts, then run:
 
 ```bash
-cd "$HOME/Downloads/knowledge-downloader-v1.8.1-RC7"
+cd "$HOME/Downloads/HartBeatOS-KnowledgeHarvester-v1.8.1-RC8"
 bash build-mac.sh && bash install-mac.sh --install
 ```
 
@@ -51,7 +51,7 @@ APP="/Applications/HartBeat OS Knowledge Harvester.app"
 open "$APP"
 ```
 
-Expected: version 1.8.1, build 10825, RC7, under the new Knowledge Harvester name. The installer backs up supported Downloader copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
+Expected: version 1.8.1, build 10826, RC8, under the new Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
 ## macOS recording permissions
 
@@ -65,7 +65,7 @@ Open Whisper Transcription Model Manager. Select an existing compatible .bin mod
 
 ## Backups and recovery
 
-The local source installer prints BACKUP_PATH, under ~/Library/Application Support/HartBeatOS/Knowledge Downloader/Backups/install.XXXXXX. The legacy backup directory name is intentional to preserve continuity. Preserve that directory and your chosen destination. To roll back, quit the app and use Finder to preserve the new bundle separately before restoring the appropriate backed-up application to its original name/path (system-harvester = /Applications/HartBeat OS Knowledge Harvester.app; system-knowledge = /Applications/HartBeat OS Knowledge Downloader.app; system-video = /Applications/HartBeat OS Video Downloader.app; user-harvester, user-knowledge and user-video = the corresponding paths under ~/Applications). Never delete recording folders or models during rollback. Verify the restored version and approve recording access if requested.
+The local source installer prints BACKUP_PATH, under ~/Library/Application Support/HartBeatOS/Knowledge Harvester/Backups/install.XXXXXX. New app backups use the Harvester directory; previous backups are not modified. Preserve that directory and your chosen destination. To roll back, quit the app and use Finder to preserve the new bundle separately before restoring the appropriate backed-up application to its original name/path (system-harvester = /Applications/HartBeat OS Knowledge Harvester.app; system-knowledge = /Applications/HartBeat OS Knowledge Downloader.app; system-video = /Applications/HartBeat OS Video Downloader.app; user-harvester, user-knowledge and user-video = the corresponding paths under ~/Applications). Never delete recording folders or models during rollback. Verify the restored version and approve recording access if requested.
 
 ## Checking for updates
 

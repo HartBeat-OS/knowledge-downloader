@@ -26,8 +26,8 @@ struct ReleaseUpdatePolicyTests {
         for data in [payload("2.0.0", draft: true), payload("2.0.0", prerelease: true), Data(), Data("{}".utf8)] {
             if case .unavailable = ReleaseUpdatePolicy.evaluate(status: 200, data: data, installed: stable) {} else { fatalError("Invalid response accepted") }
         }
-        precondition(ReleaseUpdatePolicy.endpoint.absoluteString == "https://api.github.com/repos/HartBeat-OS/knowledge-downloader/releases/latest")
-        precondition(ReleaseUpdatePolicy.releasePage.absoluteString == "https://github.com/HartBeat-OS/knowledge-downloader/releases/latest")
+        precondition(ReleaseUpdatePolicy.endpoint.absoluteString == "https://api.github.com/repos/HartBeat-OS/knowledge-harvester/releases/latest")
+        precondition(ReleaseUpdatePolicy.releasePage.absoluteString == "https://github.com/HartBeat-OS/knowledge-harvester/releases/latest")
         print("Release update policy tests passed (stable/current/RC/newer, invalid versions, HTTP errors and draft/prerelease rejection).")
     }
 }

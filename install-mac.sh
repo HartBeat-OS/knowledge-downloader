@@ -8,7 +8,7 @@ OLD="/Applications/HartBeat OS Video Downloader.app"
 USER_NEW="$HOME/Applications/HartBeat OS Knowledge Harvester.app"
 USER_PREVIOUS="$HOME/Applications/HartBeat OS Knowledge Downloader.app"
 USER_OLD="$HOME/Applications/HartBeat OS Video Downloader.app"
-ROOT="$HOME/Library/Application Support/HartBeatOS/Knowledge Downloader/Backups"
+ROOT="$HOME/Library/Application Support/HartBeatOS/Knowledge Harvester/Backups"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 [[ "${1:-}" == "--install" && "$#" -eq 1 ]] || { echo "Run bash install-mac.sh --install after building." >&2; exit 1; }
 [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 && "$EUID" -ne 0 ]] || { echo "Requires an Apple Silicon Mac; run as your logged-in user, not sudo." >&2; exit 1; }
@@ -22,17 +22,17 @@ verify_candidate() {
     [[ "$(plist "$1" CFBundleDisplayName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.1 ]] &&
-    [[ "$(plist "$1" CFBundleVersion)" == 10825 ]] || return 1
-    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC7 ]] || return 1
+    [[ "$(plist "$1" CFBundleVersion)" == 10826 ]] || return 1
+    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC8 ]] || return 1
     for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png; do
         [[ -s "$1/Contents/Resources/$document" ]] || return 1
     done
     /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
-    printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeDownloader.icns" | /usr/bin/shasum -a 256 -c -
+    printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeHarvester.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact v1.8.1 RC7 source build ==="
+echo "=== Verify exact v1.8.1 RC8 source build ==="
 verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
-if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit Knowledge Harvester or Knowledge Downloader with Command-Q first."; fi
+if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit any running previous or current version with Command-Q first."; fi
 paths=("$DEST" "$PREVIOUS" "$OLD" "$USER_NEW" "$USER_PREVIOUS" "$USER_OLD")
 labels=("system-harvester" "system-knowledge" "system-video" "user-harvester" "user-knowledge" "user-video")
 previous_details=""
@@ -49,7 +49,7 @@ for existing in "${paths[@]}"; do
                 esac ;;
             1.8.1)
                 case "$(plist "$existing" CFBundleVersion):$(plist "$existing" HartBeatReleaseCandidate)" in
-                    10819:RC1|10820:RC2|10821:RC3|10822:RC4|10823:RC5|10824:RC6|10825:RC7) ;;
+                    10819:RC1|10820:RC2|10821:RC3|10822:RC4|10823:RC5|10824:RC6|10825:RC7|10826:RC8) ;;
                     *) die "Unexpected installed candidate: $existing";;
                 esac;;
             *) die "Refusing to replace an unexpected version: $existing";;
@@ -108,7 +108,7 @@ verify_candidate "$DEST"
 trap - ERR
 rmdir "$STAGE"
 "$LSREGISTER" -u "$APP" || true
-echo "=== Installed v1.8.1 RC7 build 10825 ==="
+echo "=== Installed v1.8.1 RC8 build 10826 ==="
 echo "BACKUP_PATH=$BACKUP"
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""

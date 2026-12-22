@@ -25,7 +25,7 @@ cmp "$ROOT/INSTALL_MAC.md" "$BUNDLE/Contents/Resources/INSTALL_MAC.md"
 cmp "$ROOT/Resources/ThirdPartyNotices.txt" "$BUNDLE/Contents/Resources/ThirdPartyNotices.txt"
 cmp "$ROOT/Resources/HartBeatOS-Header.png" "$BUNDLE/Contents/Resources/HartBeatOS-Header.png"
 /usr/bin/plutil -lint "$BUNDLE/Contents/Info.plist"
-ICON="$BUNDLE/Contents/Resources/HartBeatOS-KnowledgeDownloader.icns"
+ICON="$BUNDLE/Contents/Resources/HartBeatOS-KnowledgeHarvester.icns"
 printf '%s  %s\n' '7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81' "$ICON" | /usr/bin/shasum -a 256 -c -
 echo "=== Test screen permission decision policy ==="
 /bin/bash "$ROOT/Tests/ScreenPermissionPolicyTests.sh"
@@ -89,8 +89,8 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC7 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10825 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC8 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10826 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"
