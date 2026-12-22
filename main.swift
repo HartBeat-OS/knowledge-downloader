@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC13
+// HartBeat OS Knowledge Harvester v1.8.1 RC14
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -427,7 +427,7 @@ final class VideoModel: ObservableObject {
     func captureStillImage() {
         guard !busy else { return }
         guard #available(macOS 15.0, *) else {
-            status = "Screenshot — Image Only requires macOS 15 or later."
+            status = "Screen Shot requires macOS 15 or later."
             return
         }
         guard let destination = preparedLibrary() else { return }
@@ -437,9 +437,13 @@ final class VideoModel: ObservableObject {
             defer { busy = false }
             do {
                 if let saved = try await StillCapture.capture(destination: destination) {
-                    status = "Image saved in \(LibraryDestination.screenShotsName): " + saved.lastPathComponent
+                    if saved.copiedToClipboard {
+                        status = "Screen shot saved in \(LibraryDestination.screenShotsName) and copied to clipboard. Press ⌘V to paste."
+                    } else {
+                        status = "Screen shot saved in \(LibraryDestination.screenShotsName), but clipboard copy failed: " + saved.url.lastPathComponent
+                    }
                 } else {
-                    status = "Exited Screenshot. Nothing saved."
+                    status = "Exited Screen Shot. Nothing saved or copied."
                 }
             } catch {
                 status = "Image capture failed: " + error.localizedDescription
@@ -1392,7 +1396,7 @@ struct ContentView: View {
         case .video: return recording ? "Stop Screen Capture" : "Screen Capture + Audio + Transcript"
         case .local: return "Local Media — Generate Transcript Only"
         case .audio: return recording ? "Stop System Audio Capture" : "Podcast/Radio/System Audio Capture + Transcript"
-        case .screenshot: return "Screenshot — Image Only"
+        case .screenshot: return "Screen Shot"
         }
     }
 

@@ -1,3 +1,9 @@
+# v1.8.1 RC14 — development candidate
+
+- Build 10832. Rename the pink action to Screen Shot; preserve its saved selection, full-screen and selected-region capture modes.
+- After a successful PNG save, copy the actual PNG data to the macOS clipboard and show the paste-ready status. Save errors and cancellation do not copy; a clipboard write failure retains the saved PNG and reports the partial success. No automatic paste or network transfer.
+- Add isolated native clipboard and save-before-copy regression tests. Stable v1.8.0 unchanged.
+
 # v1.8.1 RC13 — development candidate
 
 - Build 10831. New still-image screenshots save in Screen Shots. Screen Capture (video recordings) and Audio Captures are unchanged.

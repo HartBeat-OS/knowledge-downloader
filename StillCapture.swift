@@ -3,11 +3,11 @@ import CoreGraphics
 import ScreenCaptureKit
 
 /// A deliberate still image of one display or a selected region of one display.
-/// Never opens a microphone, starts a recording, or writes to the clipboard.
+/// Never opens a microphone or starts a recording. Copies the saved PNG to the clipboard.
 @available(macOS 15.0, *)
 @MainActor
 enum StillCapture {
-    static func capture(destination: String) async throws -> URL? {
+    static func capture(destination: String) async throws -> ScreenshotOutput.Result? {
         let previousWindow = NSApp.keyWindow ?? NSApp.mainWindow
         let mouse = NSEvent.mouseLocation
         let preferredScreen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ??
@@ -15,8 +15,8 @@ enum StillCapture {
         let preferredDisplayID = preferredScreen?.displayID
 
         let alert = NSAlert()
-        alert.messageText = "Screenshot — Image Only"
-        alert.informativeText = "Capture the entire display containing the pointer when you clicked Screenshot, or choose and resize a region on any connected display. The PNG is saved in \(LibraryDestination.screenShotsName)."
+        alert.messageText = "Screen Shot"
+        alert.informativeText = "Capture the entire display containing the pointer when you clicked Screen Shot, or choose and resize a region on any connected display. The PNG is saved in \(LibraryDestination.screenShotsName) and automatically copied to the clipboard. Press ⌘V to paste into a compatible app."
         alert.addButton(withTitle: "Full Screen")
         alert.addButton(withTitle: "Selected Region")
         alert.addButton(withTitle: "Exit Capture").keyEquivalent = "\u{1b}"
@@ -27,7 +27,7 @@ enum StillCapture {
         else { return nil }
 
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
-            throw CaptureProblem("Allow Screen & System Audio Recording in System Settings, reopen HartBeat OS Knowledge Harvester if requested, and click Screenshot — Image Only again.")
+            throw CaptureProblem("Allow Screen & System Audio Recording in System Settings, reopen HartBeat OS Knowledge Harvester if requested, and click Screen Shot again.")
         }
 
         // Restore the main window on cancel, failure, or successful capture.
@@ -106,7 +106,8 @@ enum StillCapture {
         formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss-SSS"
         let filename = "Screenshot_" + formatter.string(from: Date()) + "_" + UUID().uuidString + ".png"
         let target = folder.appendingPathComponent(filename, isDirectory: false)
-        try png.write(to: target, options: .withoutOverwriting)
-        return target
+        return try ScreenshotOutput.savePNG(png, to: target) { imageData in
+            ScreenshotOutput.copyPNG(imageData, to: .general)
+        }
     }
 }

@@ -55,3 +55,12 @@ if grep -Fq 'ScreenCaptures' main.swift StillCapture.swift; then
     exit 1
 fi
 echo 'Screen Shots destination wiring checks passed.'
+# Selecting the action is separate from capturing, and both capture modes save
+# before copying. Never copy in the picker, on cancellation or on save failure.
+grep -Fq 'case .screenshot: return "Screen Shot"' main.swift
+grep -Fq 'case .screenshot: model.captureStillImage()' main.swift
+grep -Fq 'case .cancel: return nil' StillCapture.swift
+grep -Fq 'ScreenshotOutput.savePNG(png, to: target)' StillCapture.swift
+grep -Fq 'ScreenshotOutput.copyPNG(imageData, to: .general)' StillCapture.swift
+grep -Fq 'saved.copiedToClipboard' main.swift
+echo 'Screen Shot action and clipboard wiring checks passed.'

@@ -628,7 +628,7 @@ private struct RegionHUD: View {
         VStack(alignment: .leading, spacing: 10) {
             if model.forScreenshot {
                 HStack {
-                    Text("Screenshot area: " + String(model.pixelWidth) + " × " + String(model.pixelHeight) + " px")
+                    Text("Screen shot area: " + String(model.pixelWidth) + " × " + String(model.pixelHeight) + " px")
                         .font(.headline)
                     Spacer(minLength: 12)
                 }
@@ -638,7 +638,7 @@ private struct RegionHUD: View {
                     Spacer(minLength: 12)
                     Button("Exit Capture", action: onCancel)
                     Button(action: onRecord) {
-                        Label("Capture Screenshot", systemImage: "camera")
+                        Label("Capture Screen Shot", systemImage: "camera")
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.pink)
