@@ -1,3 +1,8 @@
+# v1.8.2 RC1 — development candidate (build 10850)
+
+- Add a native Share icon above the main application name and a matching entry in About. Open one independent movable, resizable window with the public GitHub link, editable invitation, Copy Link, Copy Invitation & Link, native Share menu and GitHub browser link. No automatic clipboard replacement, recipient selection, network access or submission.
+- Share only the invitation text and public repository URL; no capture, private files, analytics or new dependencies. Sharing services depend on the configured Mac. Existing feedback stays separate. Candidate installer retains backup and permission policies. Stable v1.8.1 is unchanged.
+
 # v1.8.1 — stable source edition (build 10849)
 
 - Founder-approved RC30 features, promoted to stable source with no candidate marker. The stable installer recognizes earlier supported releases and RC1–RC30, preserves backups and verifies the local bundle.
