@@ -13,7 +13,8 @@ grep -Fq 'Label("Copy Message", systemImage: "doc.on.doc")' ShareInvitationView.
 grep -Fq 'Share this app with anyone! Click Copy Message, then paste it into a text message, messaging app, or email' ShareInvitationView.swift
 ! grep -Fq 'Share this app with anyone!' ShareInvitationPolicy.swift
 grep -Fq 'Hi there!' ShareInvitationPolicy.swift
-grep -Fq 'Download your FREE copy today:' ShareInvitationPolicy.swift
+grep -Fq 'Download your FREE copy today!' ShareInvitationPolicy.swift
+grep -Fq 'Available for Apple Silicon Macs (M1 and newer). Not currently available for Windows or mobile devices.' ShareInvitationPolicy.swift
 grep -Fq '\(repository.absoluteString)' ShareInvitationPolicy.swift
 grep -Fq '.disabled(ShareInvitationPolicy.clipboardMessage(state.message) == nil)' ShareInvitationView.swift
 grep -Fq '.keyboardShortcut(.cancelAction)' ShareInvitationView.swift

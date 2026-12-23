@@ -1,3 +1,8 @@
+# v1.8.2 RC3 — development candidate (build 10852)
+
+- Update the default share message to clarify that the free app is for Apple Silicon Macs (M1 and newer), not currently Windows or mobile devices. Preserve the visible download URL, greeting, editable text, and single Copy Message workflow from RC2.
+- Version-matched docs/tests and backup-preserving installer verification; RC2 accepted for upgrade. No other runtime changes.
+
 # v1.8.2 RC2 — development candidate (build 10851)
 
 - Founder feedback from RC1: simplify the Share window to one editable complete message beginning with “Hi there!” and containing the public GitHub URL. Copy Message copies exactly what is displayed; no hidden suffix or separate copy-link action.

@@ -15,7 +15,9 @@ enum ShareInvitationPolicy {
 
     Go Beyond Prompting. Feed Your AI with Harvested Knowledge. Create Better Anything.
 
-    Download your FREE copy today:
+    Download your FREE copy today!
+    Available for Apple Silicon Macs (M1 and newer). Not currently available for Windows or mobile devices.
+
     \(repository.absoluteString)
     """
 
