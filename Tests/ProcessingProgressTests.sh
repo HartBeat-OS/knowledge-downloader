@@ -21,4 +21,5 @@ grep -Fq 'ProcessingProgressView(session: monitor)' WhisperModelManager.swift
 grep -Fq 'advances >= 2' ProcessingProgress.swift
 grep -Fq 'now - $0 > 30' ProcessingProgress.swift
 grep -Fq '"$ROOT/Tests/ProcessingProgressTests.swift"' build-mac.sh
+grep -Fq 'mv "$STAGE/processing-progress-tests" "$ROOT/build/processing-progress-tests"' build-mac.sh
 echo 'How It Works route, pinned stage timer and all long-processing workflow source checks passed.'

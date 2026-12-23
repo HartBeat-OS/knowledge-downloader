@@ -119,6 +119,7 @@ echo "=== Check SwiftUI source compatibility ==="
 /usr/bin/xcrun swiftc -warnings-as-errors -parse-as-library -target arm64-apple-macos13.0 \
   "$ROOT/ProcessingProgress.swift" "$ROOT/Tests/ProcessingProgressTests.swift" -o "$STAGE/processing-progress-tests"
 "$STAGE/processing-progress-tests"
+mv "$STAGE/processing-progress-tests" "$ROOT/build/processing-progress-tests"
 echo "=== Check compact interface source policy ==="
 /bin/bash "$ROOT/Tests/CompactInterfaceTests.sh"
 echo "=== Check illustrated Instructions ==="
