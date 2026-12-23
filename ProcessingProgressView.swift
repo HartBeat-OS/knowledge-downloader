@@ -158,7 +158,8 @@ struct VisualExtractionHelpView: View {
                         Text("No audio? No problem.").font(.headline)
                         Text("Especially useful for silent reels, slide-only videos, screen demonstrations and visual presentations. Even without speech to transcribe, the selected images can provide knowledge your AI would otherwise miss.")
                             .font(.callout).fixedSize(horizontal: false, vertical: true)
-                        Text("Extract once, reuse your knowledge. Open the optional AI Knowledge ZIP and provide the relevant transcript and images in whatever format your chosen AI supports. Sending that material to an external AI may still consume tokens or incur charges. Output quality and token savings depend on the material, your prompt and model; improvement is not guaranteed.")
+                        step("One ZIP. All your harvested frames.", detail: "With Create AI Knowledge Package ZIP enabled, every saved video frame is included as a numbered, timestamped JPEG in one AI-Knowledge-Package.zip per video. Available transcripts, source information and a Markdown index linking each image to its video timestamp are bundled with them. Instead of managing many separate images, you have one organized package ready to feed your AI. Upload the ZIP if your AI supports it, or unzip it and attach the relevant files within your AI’s limits. Your chosen JPEG or PNG images remain available individually in your local library.", icon: "archivebox")
+                        Text("Extract once, reuse your knowledge. Sending that material to an external AI may still consume tokens or incur charges. Output quality and token savings depend on the material, your prompt and model; improvement is not guaranteed.")
                             .font(.callout).fixedSize(horizontal: false, vertical: true)
                         Text("Good Input = Good Output.").font(.headline).foregroundStyle(accent)
                         Text("Harvest. Extract. Organize Knowledge. Empower Your AI.").font(.callout.bold())
@@ -182,7 +183,7 @@ struct VisualExtractionHelpView: View {
                     arrow
                     step("HartBeat OS Intelligent Frame Selector", detail: "Saves the first frame and qualifying stable visual or text changes. It compares frames against the last saved frame and checks stability against the previous sample. Fixed Interval uses scheduled snapshots; Hybrid also saves scheduled snapshots even if no change qualifies.", icon: "photo.on.rectangle.angled")
                     arrow
-                    step("JPEG / PNG + optional transcript + AI Knowledge ZIP", detail: "Images are timestamped and saved at up to 1920 × 1080. A configured local Whisper model can generate timestamped speech transcripts. The optional ZIP contains Markdown, source information and JPEGs; selected PNG originals stay in your local package.", icon: "archivebox")
+                    step("JPEG / PNG + optional transcript + AI Knowledge ZIP", detail: "Images are timestamped and saved at up to 1920 × 1080. A configured local Whisper model can generate timestamped speech transcripts. The optional ZIP bundles every saved frame as JPEG with available transcripts, source information and a timestamped Markdown index. Selected PNG originals stay in your local package.", icon: "archivebox")
                     Divider()
                     samplingExample
                     timeSavingsExample
