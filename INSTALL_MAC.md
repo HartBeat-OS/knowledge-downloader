@@ -1,6 +1,6 @@
-# HartBeat OS Knowledge Downloader — macOS setup and installation
+# HartBeat OS Knowledge Harvester — macOS setup and installation
 
-Version-matched setup for v1.8.0 (build 10818), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
+Version-matched setup for v1.8.1 (build 10849), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
 
 ## Requirements
 
@@ -28,44 +28,52 @@ Omit packages that you have not installed or do not use. Platform changes can br
 
 ## Build and install from the source release
 
-1. Download the source ZIP for v1.8.0 from the official [GitHub Releases page](https://github.com/HartBeat-OS/knowledge-downloader/releases). Extract it to a new folder.
-2. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
-3. Open Terminal and change into the extracted directory (adjust the path to match its actual name). Review the scripts, then run:
+1. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
+2. Open Terminal and create a fresh checkout from the official public v1.8.1 tag:
 
 ```bash
-cd "$HOME/Downloads/knowledge-downloader-1.8.0"
+mkdir -p "$HOME/Developer/HartBeatOS" && \
+RELEASE_DIR=$(mktemp -d "$HOME/Developer/HartBeatOS/HartBeatOS-KnowledgeHarvester-v1.8.1.XXXXXX") && \
+git clone --branch v1.8.1 --single-branch \
+  https://github.com/HartBeat-OS/knowledge-harvester.git "$RELEASE_DIR" && \
+cd "$RELEASE_DIR" && git rev-parse HEAD
+```
+
+3. Verify the displayed commit against the tagged source on the [official v1.8.1 release page](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.1). Review the scripts, then run:
+
+```bash
 bash build-mac.sh && bash install-mac.sh --install
 ```
 
-Alternatively, from the extracted directory run `bash install.command` and confirm the interactive build-and-install prompt. No private checkout, developer account, or separate candidate overlay is required. Do not use sudo. The installer requires write permission to /Applications.
+Alternatively run `bash install.command` from the verified checkout. No private checkout, developer account, or separate overlay is required. Do not use sudo. The installer requires write permission to /Applications. The direct Git checkout is recommended for this release because a browser-extracted RC8 source tree failed to execute a freshly compiled test on one Mac; the exact cause of that earlier denial was not established.
 
-The build runs five automated test suites and treats compiler warnings as errors; it creates a locally ad-hoc-signed app. The installer verifies the exact bundle version, signature and icon before replacing supported previous copies, backs those copies up, and opens the canonical installed application. The installer never silently installs third-party software. For build-only evaluation run `bash build-mac.sh`. Rebuild from a fresh extracted directory if a build already exists.
+The build runs automated Swift tests, permission policy checks and interface source checks and treats compiler warnings as errors; it creates a locally ad-hoc-signed app. The installer verifies the exact bundle version, signature and icon before replacing supported previous copies, backs those copies up, and opens the canonical installed application. The installer never silently installs third-party software. For build-only evaluation run `bash build-mac.sh`. Rebuild from a fresh checkout if a build already exists.
 
 Verify the version and signature:
 
 ```bash
-APP="/Applications/HartBeat OS Knowledge Downloader.app"
+APP="/Applications/HartBeat OS Knowledge Harvester.app"
 /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info.plist"
 /usr/bin/codesign --verify --strict --verbose=2 "$APP"
 open "$APP"
 ```
 
-Expected: version 1.8.0, build 10818. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
+Expected: version 1.8.1, build 10849, with no RC marker, under the Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
 ## macOS recording permissions
 
 Allow only the requested recording mode for the installed application. Under System Settings > Privacy & Security, approve Screen & System Audio Recording for screen/screenshot capture, or System Audio Recording Only if requested for audio. Approve Microphone only when you explicitly enable it for a screen recording. Follow any Quit & Reopen prompt. Exact labels can vary by macOS version.
 
-Ad-hoc signed development builds can change code identity on upgrade. The local source installer conditionally resets only this application's ScreenCapture grant when its verified ad-hoc code identity changes; the user must approve access again. Never reset all apps' privacy approvals or disable macOS protections. This is a development workaround, not a substitute for stable Developer ID signing and notarization for general distribution. If a permission failure persists, stop, collect the error and troubleshoot the installed version rather than repeatedly toggling approvals.
+Ad-hoc signed local builds can change code identity on upgrade. The local source installer conditionally resets only this application's ScreenCapture grant when its verified ad-hoc code identity changes; the user must approve access again. Never reset all apps' privacy approvals or disable macOS protections. This is a local-source installation workaround, not a substitute for stable Developer ID signing and notarization for general distribution. If a permission failure persists, stop, collect the error and troubleshoot the installed version rather than repeatedly toggling approvals.
 
 ## Whisper local transcription
 
-Open Whisper Transcription Model Manager. Select an existing compatible .bin model or explicitly download a listed model after reviewing its size and origin. Managed models are stored in ~/.local/share/whisper.cpp/models; managed downloads are checksum-verified. Detected does not mean successfully tested. Test a short sample of speech. Models and whisper-cli are separate from the app; no paid cloud transcription API is required.
+Open Settings, check Local Whisper status (Refresh rechecks readiness), then open Whisper Transcription Model Manager. Select an existing compatible .bin model or explicitly download a listed model after reviewing its size and origin. Managed models are stored in ~/.local/share/whisper.cpp/models; managed downloads are checksum-verified. Detected does not mean successfully tested. Test a short sample of speech. Models and whisper-cli are separate from the app; no paid cloud transcription API is required.
 
 ## Backups and recovery
 
-The local source installer prints BACKUP_PATH, under ~/Library/Application Support/HartBeatOS/Knowledge Downloader/Backups/install.XXXXXX. Preserve that directory and your chosen destination. To roll back, quit the app and use Finder to preserve the new bundle separately before restoring the appropriate backed-up application to its original name/path (system-knowledge = /Applications/HartBeat OS Knowledge Downloader.app; system-video = /Applications/HartBeat OS Video Downloader.app; user-knowledge and user-video = the corresponding paths under ~/Applications). Never delete recording folders or models during rollback. Verify the restored version and approve recording access if requested.
+The local source installer prints BACKUP_PATH, under ~/Library/Application Support/HartBeatOS/Knowledge Harvester/Backups/install.XXXXXX. New app backups use the Harvester directory; previous backups are not modified. Preserve that directory and your chosen destination. To roll back, quit the app and use Finder to preserve the new bundle separately before restoring the appropriate backed-up application to its original name/path (system-harvester = /Applications/HartBeat OS Knowledge Harvester.app; system-knowledge = /Applications/HartBeat OS Knowledge Downloader.app; system-video = /Applications/HartBeat OS Video Downloader.app; user-harvester, user-knowledge and user-video = the corresponding paths under ~/Applications). Never delete recording folders or models during rollback. Verify the restored version and approve recording access if requested.
 
 ## Checking for updates
 
@@ -73,4 +81,6 @@ Open About. The app reads its installed version and build from its own bundle an
 
 ## Distribution limitations
 
-This release provides source, not a signed/notarized installer. The macOS build and all local model/tool installations are performed on the user's machine. Dependency versions, platform accessibility and codec obligations can vary. See Credits & Licenses and the release notes. Do not interpret an available URL, a media file, or machine-generated transcript as an authorization to redistribute that material.
+This stable source edition provides source, not a signed/notarized installer. The macOS build and all local model/tool installations are performed on the user's machine. Dependency versions, platform accessibility and codec obligations can vary. See Credits & Licenses and the release notes. Do not interpret an available URL, a media file, or machine-generated transcript as an authorization to redistribute that material.
+
+The default master is `~/Downloads`; new output goes in its fixed child `HartBeat_OS_Knowledge_Harvester_Library`. Upgrades preserve the master location (former default library names use their parent). No existing files or folders are moved, renamed or deleted. The chosen master must exist; reconnect external volumes before processing.

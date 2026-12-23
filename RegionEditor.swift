@@ -628,7 +628,7 @@ private struct RegionHUD: View {
         VStack(alignment: .leading, spacing: 10) {
             if model.forScreenshot {
                 HStack {
-                    Text("Screenshot area: " + String(model.pixelWidth) + " × " + String(model.pixelHeight) + " px")
+                    Text("Screen shot area: " + String(model.pixelWidth) + " × " + String(model.pixelHeight) + " px")
                         .font(.headline)
                     Spacer(minLength: 12)
                 }
@@ -638,7 +638,7 @@ private struct RegionHUD: View {
                     Spacer(minLength: 12)
                     Button("Exit Capture", action: onCancel)
                     Button(action: onRecord) {
-                        Label("Capture Screenshot", systemImage: "camera")
+                        Label("Capture Screen Shot", systemImage: "camera")
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.pink)
@@ -713,7 +713,7 @@ private struct RegionHUD: View {
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 16)
                     Button("Exit Capture", action: onCancel)
-                        .help("Return to Knowledge Downloader without recording")
+                        .help("Return to HartBeat OS Knowledge Harvester without recording")
                     Button(action: onRecord) {
                         Label(model.isWindow ? "Choose Window…" : "Start Recording", systemImage: model.isWindow ? "macwindow" : "record.circle")
                     }

@@ -5,23 +5,23 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>HartBeat OS Knowledge Downloader</string>
+	<string>HartBeat OS Knowledge Harvester</string>
 	<key>CFBundleExecutable</key>
 	<string>HartBeatVideo</string>
 	<key>CFBundleIconFile</key>
-	<string>HartBeatOS-KnowledgeDownloader.icns</string>
+	<string>HartBeatOS-KnowledgeHarvester.icns</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.hartbeatos.videodownloader</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>HartBeat OS Knowledge Downloader</string>
+	<string>HartBeat OS Knowledge Harvester</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.8.0</string>
+	<string>1.8.1</string>
 	<key>CFBundleVersion</key>
-	<string>10818</string>
+	<string>10849</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSAudioCaptureUsageDescription</key>

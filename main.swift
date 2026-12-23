@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Downloader v1.8.0
+// HartBeat OS Knowledge Harvester v1.8.1
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -37,19 +37,38 @@ final class VideoModel: ObservableObject {
             }
         }
     }
-    @Published var folder: String
+    @Published private(set) var masterFolder: String
+    var folder: String { LibraryDestination.library(in: masterFolder).path }
     @Published var busy = false
     @Published var status = "Ready to download"
     @Published var showCaptureFallback = false
-    @Published var showWhisperManager = false
+    @Published var showWhisperSettings = false
     var initialModelCheck = false
     @Published var isCapturing = false
     private var captureCoordinator: AnyObject?
     @Published var isCapturingSystemAudio = false
     private var systemAudioCoordinator: AnyObject?
-    @Published var whisperReadiness = VideoModel.transcriptionReadiness()
+    @Published var whisperReadiness = "Local Whisper: checking…"
+    private var whisperReadinessRevision = 0
 
-    func refreshWhisper() { whisperReadiness = Self.transcriptionReadiness() }
+    func refreshWhisper() {
+        whisperReadinessRevision += 1
+        whisperReadiness = Self.transcriptionReadiness()
+    }
+
+    // Model discovery may touch external or slow volumes. Do not block the initial UI.
+    func refreshWhisperOnLaunch() {
+        guard !initialModelCheck else { return }
+        initialModelCheck = true
+        let revision = whisperReadinessRevision
+        Task {
+            let readiness = await Task.detached(priority: .utility) {
+                VideoModel.transcriptionReadiness()
+            }.value
+            guard self.whisperReadinessRevision == revision else { return }
+            self.whisperReadiness = readiness
+        }
+    }
 
     func chooseWhisperModel() {
         guard !busy else { return }
@@ -75,7 +94,7 @@ final class VideoModel: ObservableObject {
     func transcriptOnly() {
         guard !busy else { return }
         refreshWhisper()
-        guard Self.localWhisperModel() != nil else { status = "Install a Whisper model with Whisper Transcription Model Manager."; showWhisperManager = true; return }
+        guard Self.localWhisperModel() != nil else { status = "Install a Whisper model in Settings."; showWhisperSettings = true; return }
         let picker = NSOpenPanel()
         picker.canChooseFiles = true
         picker.canChooseDirectories = false
@@ -83,16 +102,7 @@ final class VideoModel: ObservableObject {
         picker.directoryURL = URL(fileURLWithPath: folder)
         picker.prompt = "Transcribe Media"
         guard picker.runModal() == .OK, let media = picker.url else { return }
-        let parent = media.deletingLastPathComponent()
-        let save = NSSavePanel()
-        save.directoryURL = parent
-        let canonical = parent.appendingPathComponent("transcript.md")
-        save.nameFieldStringValue = FileManager.default.fileExists(atPath: canonical.path) ? "transcript-local.md" : "transcript.md"
-        save.prompt = "Save Transcript"
-        guard save.runModal() == .OK, let target = save.url, target.pathExtension.lowercased() == "md" else {
-            status = "Choose a Markdown (.md) output file."; return
-        }
-        guard target.standardizedFileURL != media.standardizedFileURL else { status = "Output cannot replace input media."; return }
+        guard let destination = preparedLibrary() else { return }
         busy = true
         status = "Transcribing existing media locally (no video download)..."
         Task.detached {
@@ -101,14 +111,28 @@ final class VideoModel: ObservableObject {
                 guard let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"].first(where: { fm.isExecutableFile(atPath: $0) }) else {
                     throw NSError(domain: "HartBeatDownloader", code: 2, userInfo: [NSLocalizedDescriptionKey: "FFmpeg missing."])
                 }
-                let transcript = try Self.localTranscription(audioPath: media.path, outputFolder: parent.path, ffmpeg: ffmpeg)
+                let transcript = try Self.localTranscription(audioPath: media.path, outputFolder: destination, ffmpeg: ffmpeg)
+                let root = try LibraryDestination.prepare(path: destination)
+                let actualMedia = media.standardizedFileURL.resolvingSymlinksInPath()
+                let parent = actualMedia.deletingLastPathComponent()
+                let outputFolder: URL
+                if LibraryDestination.contains(parent, in: root) || parent.path == root.path {
+                    outputFolder = parent
+                } else {
+                    let local = root.appendingPathComponent("Local Media", isDirectory: true)
+                    try CreatorLibraryStorage.directory(local)
+                    let name = CreatorLibraryStorage.safeName(media.deletingPathExtension().lastPathComponent, fallback: "Local media")
+                    outputFolder = try CreatorLibraryStorage.unusedName(root: local, base: name)
+                    try fm.createDirectory(at: outputFolder, withIntermediateDirectories: false)
+                }
+                let output = try LibraryDestination.nextTranscript(in: outputFolder)
                 let title = media.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "\n", with: " ")
                 let markdown = "# " + title + "\n\nTranscript source: Local whisper.cpp speech recognition of selected file. Machine-generated; not independently verified.\n\n## Transcript\n\n" + transcript + "\n"
-                try markdown.write(to: target, atomically: true, encoding: .utf8)
+                try Data(markdown.utf8).write(to: output, options: .withoutOverwriting)
                 await MainActor.run {
                     self.busy = false
-                    self.status = "Local transcript saved: " + target.lastPathComponent
-                    NSWorkspace.shared.activateFileViewerSelecting([target])
+                    self.status = "Local transcript saved: " + output.lastPathComponent
+                    NSWorkspace.shared.activateFileViewerSelecting([output])
                 }
             } catch {
                 await MainActor.run {
@@ -120,10 +144,12 @@ final class VideoModel: ObservableObject {
     }
 
     init() {
-        folder = UserDefaults.standard.string(
-            forKey: "videoDestination"
-        ) ?? NSHomeDirectory() +
-            "/Downloads/HartBeatOS-Research-Videos"
+        let defaults = UserDefaults.standard
+        masterFolder = LibraryDestination.restoredMaster(
+            saved: defaults.string(forKey: LibraryDestination.masterKey),
+            legacy: defaults.string(forKey: LibraryDestination.legacyKey),
+            downloads: NSHomeDirectory() + "/Downloads")
+        defaults.set(masterFolder, forKey: LibraryDestination.masterKey)
 
         if let clip = NSPasteboard.general.string(forType: .string),
            clip.hasPrefix("https://") {
@@ -136,13 +162,30 @@ final class VideoModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Use This Folder"
-        panel.directoryURL = URL(fileURLWithPath: folder)
+        panel.prompt = "Use Parent Folder"
+        panel.message = "Choose the parent location for " + LibraryDestination.name + "."
+        panel.directoryURL = URL(fileURLWithPath: masterFolder)
 
         if panel.runModal() == .OK, let selected = panel.url {
-            folder = selected.path
-            UserDefaults.standard.set(folder, forKey: "videoDestination")
+            let master = LibraryDestination.master(from: selected.path)
+            do {
+                _ = try LibraryDestination.prepare(LibraryDestination.library(in: master))
+                masterFolder = master
+                UserDefaults.standard.set(masterFolder, forKey: LibraryDestination.masterKey)
+                status = "Library destination updated."
+            } catch {
+                status = "Cannot use master destination: " + error.localizedDescription
+                let alert = NSAlert()
+                alert.messageText = "Cannot use master destination"
+                alert.informativeText = error.localizedDescription
+                alert.runModal()
+            }
         }
+    }
+
+    private func preparedLibrary() -> String? {
+        do { return try LibraryDestination.prepare(path: folder).path }
+        catch { status = "Library unavailable: " + error.localizedDescription; return nil }
     }
 
     func pasteOrClearURL() {
@@ -227,13 +270,14 @@ final class VideoModel: ObservableObject {
             status = "Enter a recording name to create its folder, then try Screen Capture again."
             return
         }
+        guard let destination = preparedLibrary() else { return }
         let recordingTitle = typedTitle
         // Keep the main form synchronized with the confirmed recording source.
         url = cleanURL
         platform = source.platform
         busy = true
         status = "Choose Selected Region, Full Screen or Window; cursor and microphone are optional."
-        let coordinator = CaptureCoordinator(destination: folder, source: source,
+        let coordinator = CaptureCoordinator(destination: destination, source: source,
                                              sourceURL: cleanURL, title: recordingTitle,
             update: { [weak self] message, recording in
                 self?.status = message
@@ -317,7 +361,8 @@ final class VideoModel: ObservableObject {
                                        platform: "System Audio",
                                        attribution: sourceName.isEmpty ? "unspecified" : "user_entered")
         do {
-            let capture = try CaptureJob.make(destination: folder, source: attributed, sourceURL: "",
+            guard let destination = preparedLibrary() else { return }
+            let capture = try CaptureJob.make(destination: destination, source: attributed, sourceURL: "",
                                               title: recordingName, microphoneRequested: false, audioOnly: true)
             let job = SystemAudioJob(capture: capture, transcribe: transcribe.state == .on)
             let metadata: [String: Any] = [
@@ -382,19 +427,32 @@ final class VideoModel: ObservableObject {
     func captureStillImage() {
         guard !busy else { return }
         guard #available(macOS 15.0, *) else {
-            status = "Screenshot — Image Only requires macOS 15 or later."
+            status = "Screen Shot requires macOS 15 or later."
             return
         }
+        guard let destination = preparedLibrary() else { return }
         busy = true
         status = "Choose Full Screen or Selected Region…"
-        let destination = folder
         Task {
             defer { busy = false }
             do {
                 if let saved = try await StillCapture.capture(destination: destination) {
-                    status = "Image saved in ScreenCaptures: " + saved.lastPathComponent
+                    let savedLabels = saved.formats.map(\.label).joined(separator: " + ")
+                    status = "Screen shot saved in \(LibraryDestination.screenShotsName) (\(savedLabels))."
+                    if saved.copyRequested {
+                        status += saved.copiedToClipboard ? " Original copied to clipboard. Press ⌘V to paste." : " Clipboard copy failed."
+                    } else {
+                        status += " Clipboard unchanged."
+                    }
+                    if !saved.failures.isEmpty {
+                        status += " Some outputs failed: " + saved.failures.joined(separator: " ")
+                    }
+                    // StillCapture has restored the main window. Open Finder only on request.
+                    if let opened = saved.openDestinationIfRequested(using: { NSWorkspace.shared.open($0) }) {
+                        status += opened ? " Destination folder opened." : " Could not open the destination folder."
+                    }
                 } else {
-                    status = "Exited Screenshot. Nothing saved."
+                    status = "Exited Screen Shot. Nothing saved or copied."
                 }
             } catch {
                 status = "Image capture failed: " + error.localizedDescription
@@ -441,8 +499,8 @@ final class VideoModel: ObservableObject {
         // Explicitly recognize hosted Substack newsletters as an experimental source.
         // A publication's custom domain cannot be safely identified by hostname alone.
         // Update the visible radio selection before starting the download.
+        guard let destination = preparedLibrary() else { return }
         platform = source
-        let destination = folder
         let authEnabled = UserDefaults.standard.bool(forKey: "browserAuthenticationEnabled")
         let authBrowser = UserDefaults.standard.string(forKey: "browserAuthenticationBrowser") ?? "chrome"
         let authProfile = UserDefaults.standard.string(forKey: "browserAuthenticationProfile") ?? "Default"
@@ -620,7 +678,7 @@ final class VideoModel: ObservableObject {
         }
         guard let model = localWhisperModel() else {
             throw NSError(domain: "HartBeatDownloader", code: 11, userInfo: [
-                NSLocalizedDescriptionKey: "Whisper model missing. Open Whisper Transcription Model Manager to install or select a model."
+                NSLocalizedDescriptionKey: "Whisper model missing. Open Settings > Whisper Transcription Model Manager to install or select a model."
             ])
         }
         // whisper.cpp expects 16 kHz, mono WAV; keep the user's original MP3.
@@ -694,7 +752,8 @@ final class VideoModel: ObservableObject {
             ])
         }
         let target = destination + "/" + platform
-        try fm.createDirectory(atPath: target, withIntermediateDirectories: true)
+        _ = try LibraryDestination.prepare(path: destination)
+        try CreatorLibraryStorage.directory(URL(fileURLWithPath: target, isDirectory: true))
         let staging = target + "/.hb-incoming-" + UUID().uuidString
         try fm.createDirectory(atPath: staging, withIntermediateDirectories: true)
         defer { try? fm.removeItem(atPath: staging) }
@@ -728,7 +787,7 @@ final class VideoModel: ObservableObject {
         do {
             output = try run(videoTool, youtubeOptions + authenticationOptions + [
             "--no-playlist", "--no-progress", "--ffmpeg-location", ffmpegDir,
-            "--no-write-subs", "--no-write-auto-subs",
+            "--no-write-subs", "--no-write-auto-subs", "--write-info-json",
             // Prefer media already containing sound, then merge video+audio.
             "-f", "b[ext=mp4][acodec!=none]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/best/bestaudio",
             "--merge-output-format", "mp4",
@@ -761,7 +820,7 @@ final class VideoModel: ObservableObject {
             of: "[^A-Za-z0-9_-]", with: "", options: .regularExpression
         ).prefix(50))
         let videoFolder = target + "/" + folderTitle + " - " + (safeID.isEmpty ? "unknown" : safeID)
-        try fm.createDirectory(atPath: videoFolder, withIntermediateDirectories: true)
+        try CreatorLibraryStorage.directory(URL(fileURLWithPath: videoFolder, isDirectory: true))
         // Distinguish video+audio, silent video, and audio-only sources.
         func hasStream(_ file: String, _ kind: String) -> Bool {
             (try? requireStream(file: file, type: kind, ffprobe: ffprobe)) != nil
@@ -812,6 +871,13 @@ final class VideoModel: ObservableObject {
         try (mediaNote + "\n").write(
             toFile: videoFolder + "/media-status.txt", atomically: true, encoding: .utf8
         )
+
+        // Read only the useful fields from the temporary extractor metadata.
+        // Never copy the raw info JSON into the permanent library.
+        let infoFile = originalURL.deletingPathExtension().appendingPathExtension("info.json")
+        if let metadata = SourceMetadata.readExtractorFile(infoFile) {
+            try metadata.writeSidecars(to: URL(fileURLWithPath: videoFolder, isDirectory: true))
+        }
 
         // Attempt source captions before local speech recognition.
         var captionError = ""
@@ -940,28 +1006,111 @@ struct HartBeatLogo: View {
     }
 }
 
-enum HelpPage: String, Identifiable {
-    case instructions, installation, credits, dependencies
+/// The original HartBeat OS multitool illustration is the invitation button.
+/// The bundle build and installer verify the PNG.
+@MainActor
+struct KnowledgeMultitoolBadge: View {
+    var body: some View {
+        Group {
+            if let imageURL = Bundle.main.url(forResource: "HartBeatOS-KnowledgeMultitool", withExtension: "png"),
+               let image = NSImage(contentsOf: imageURL) {
+                Image(nsImage: image).resizable().scaledToFit()
+            } else {
+                Image(systemName: "wrench.and.screwdriver.fill")
+                    .resizable().scaledToFit().foregroundStyle(.red)
+            }
+        }
+        .accessibilityLabel("The Swiss Army Knife of Knowledge Harvesting")
+        .help("The Swiss Army Knife of Knowledge Harvesting")
+    }
+}
+
+enum HelpPage: String, Identifiable, Hashable {
+    case about, instructions, installation, credits, dependencies, feedback
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .about: return "About HartBeat OS Knowledge Harvester"
         case .instructions: return "Instructions"
         case .installation: return "Setup & Installation"
         case .credits: return "Credits & Licenses"
         case .dependencies: return "Software & Dependencies"
+        case .feedback: return "Share Feedback"
         }
     }
 }
 
+// Modeless, native information windows. One retained window per page, shared
+// by all entry points; AppKit owns the dimensions and standard window controls.
 @MainActor
-final class HelpPresentation: ObservableObject {
-    @Published var page: HelpPage?
+final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDelegate {
+    private var windows: [HelpPage: NSWindow] = [:]
+
+    func show(_ page: HelpPage) {
+        if let existing = windows[page] {
+            if existing.isMiniaturized { existing.deminiaturize(nil) }
+            existing.makeKeyAndOrderFront(nil)
+            return
+        }
+
+        let available = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 960, height: 740)
+        let preferredWidth: CGFloat = page == .feedback ? 490 : (page == .instructions ? 800 : 760)
+        let preferredHeight: CGFloat = page == .feedback ? 470 : 680
+        let width = min(preferredWidth, max(340, available.width - 48))
+        let height = min(preferredHeight, max(240, available.height - 85))
+        let information = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        information.title = page.title
+        information.isReleasedWhenClosed = false
+        information.isMovable = true
+        information.tabbingMode = .disallowed
+        information.delegate = self
+        let hosting = NSHostingController(rootView: InformationPageView(
+            page: page,
+            onClose: { [weak self] in self?.close(page) },
+            onOpen: { [weak self] nextPage in self?.show(nextPage) }
+        ))
+        hosting.sizingOptions = []
+        information.contentViewController = hosting
+        information.contentMinSize = NSSize(width: min(page == .feedback ? 360 : 480, width), height: min(320, height))
+        information.setContentSize(NSSize(width: width, height: height))
+        // Cascade slightly from the center, while keeping the whole frame onscreen.
+        let frame = information.frame
+        let offset = CGFloat(min(windows.count, 3)) * 16
+        information.setFrameOrigin(NSPoint(
+            x: max(available.minX, min(available.maxX - frame.width, available.midX - frame.width / 2 + offset)),
+            y: max(available.minY, min(available.maxY - frame.height, available.midY - frame.height / 2 - offset))
+        ))
+        windows[page] = information
+        information.makeKeyAndOrderFront(nil)
+    }
+
+    func close(_ page: HelpPage) {
+        windows.removeValue(forKey: page)?.close()
+    }
+
+    func closeAll() {
+        let opened = Array(windows.values)
+        windows.removeAll()
+        for information in opened { information.close() }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closing = notification.object as? NSWindow,
+              let page = windows.first(where: { $0.value === closing })?.key else { return }
+        windows.removeValue(forKey: page)
+    }
 }
 
 @MainActor
 struct BundledHelpView: View {
-    @Environment(\.dismiss) private var dismiss
     let page: HelpPage
+    let onClose: () -> Void
 
     private func read(_ name: String, _ ext: String) -> String {
         guard let url = Bundle.main.url(forResource: name, withExtension: ext),
@@ -976,125 +1125,199 @@ struct BundledHelpView: View {
         case .instructions: return read("USER_GUIDE", "md")
         case .installation: return read("INSTALL_MAC", "md")
         case .credits: return read("ThirdPartyNotices", "txt") + "\n\n──────── HartBeat OS source license ────────\n\n" + read("LICENSE", "txt")
-        case .dependencies: return ""
+        case .about, .dependencies, .feedback: return ""
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Text(page.title).font(.title2.bold()); Spacer(); Button("Close") { dismiss() } }
+            HStack {
+                Text(page.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Close") { onClose() }.keyboardShortcut(.cancelAction).fixedSize()
+            }
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 7) {
-                    if page == .credits {
-                        Text("Thank you to all the developers and open-source communities supporting this application.").font(.headline)
-                        Text(document).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
-                    } else {
-                        let blocks = document.components(separatedBy: "```")
-                        ForEach(blocks.indices, id: \.self) { index in
-                            if index % 2 == 1 {
-                                let code = blocks[index].hasPrefix("bash\n") ? String(blocks[index].dropFirst(5)) : blocks[index]
-                                Text(code.trimmingCharacters(in: .newlines))
-                                    .font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(8).background(Color.secondary.opacity(0.1))
-                            } else {
-                                let lines = blocks[index].components(separatedBy: "\n")
-                                ForEach(lines.indices, id: \.self) { i in
-                                    let line = lines[i]
-                                    if line.hasPrefix("## ") {
-                                        Text(String(line.dropFirst(3))).font(.headline).padding(.top, 8)
-                                    } else if line.hasPrefix("# ") {
-                                        Text(String(line.dropFirst(2))).font(.title3.bold())
-                                    } else if line.isEmpty {
-                                        Color.clear.frame(height: 2)
-                                    } else if let styled = try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
-                                        Text(styled).font(.system(size: 13)).textSelection(.enabled)
-                                    } else {
-                                        Text(line).font(.system(size: 13)).textSelection(.enabled)
+            ScrollViewReader { proxy in
+                if page == .instructions {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: 5)], spacing: 5) {
+                        ForEach(GuideIllustration.allCases, id: \.rawValue) { illustration in
+                            Button(illustration.title) { proxy.scrollTo(illustration.anchor, anchor: .top) }
+                                .buttonStyle(.bordered).controlSize(.small)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 7) {
+                        if page == .credits {
+                            Text("Thank you to all the developers and open-source communities supporting this application.").font(.headline)
+                            Text(document).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                        } else {
+                            let blocks = document.components(separatedBy: "```")
+                            ForEach(blocks.indices, id: \.self) { index in
+                                if index % 2 == 1 {
+                                    let code = blocks[index].hasPrefix("bash\n") ? String(blocks[index].dropFirst(5)) : blocks[index]
+                                    Text(code.trimmingCharacters(in: .newlines))
+                                        .font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(8).background(Color.secondary.opacity(0.1))
+                                } else {
+                                    let lines = blocks[index].components(separatedBy: "\n")
+                                    ForEach(lines.indices, id: \.self) { i in
+                                        let line = lines[i]
+                                        if page == .instructions, let illustration = GuideIllustration.allCases.first(where: { $0.marker == line }) {
+                                            IllustratedGuidePanel(illustration: illustration).id(illustration.anchor)
+                                        } else if line.hasPrefix("### ") {
+                                            Text(String(line.dropFirst(4))).font(.subheadline.bold()).padding(.top, 6)
+                                        } else if line.hasPrefix("## ") {
+                                            Text(String(line.dropFirst(3))).font(.headline).padding(.top, 8)
+                                        } else if line.hasPrefix("# ") {
+                                            Text(String(line.dropFirst(2))).font(.title3.bold())
+                                        } else if line.isEmpty {
+                                            Color.clear.frame(height: 2)
+                                        } else if let styled = try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
+                                            Text(styled).font(.system(size: 13)).textSelection(.enabled)
+                                        } else {
+                                            Text(line).font(.system(size: 13)).textSelection(.enabled)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 4)
+                    .padding(.trailing, 28)
+                    .padding(.vertical, 4)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(height: min(480, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 150)))
-        }.padding(20).frame(width: 570)
+        }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 @MainActor
-struct HelpSheet: View {
+struct InformationPageView: View {
     let page: HelpPage
+    let onClose: () -> Void
+    let onOpen: (HelpPage) -> Void
+
     var body: some View {
-        if page == .dependencies { DependenciesView() }
-        else { BundledHelpView(page: page) }
+        switch page {
+        case .about: AboutDownloaderView(onClose: onClose, onOpen: onOpen)
+        case .dependencies: DependenciesView(onClose: onClose)
+        case .feedback: FeedbackChooserView(onClose: onClose)
+        case .instructions, .installation, .credits:
+            BundledHelpView(page: page, onClose: onClose)
+        }
     }
 }
 
 @MainActor
 struct AboutDownloaderView: View {
-    @Environment(\.dismiss) private var dismiss
-    @StateObject private var presentation = HelpPresentation()
+    let onClose: () -> Void
+    let onOpen: (HelpPage) -> Void
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("About HartBeat OS Knowledge Downloader").font(.headline)
-                Spacer()
-                Button("Close") { dismiss() }
-            }
+            Text("About HartBeat OS Knowledge Harvester").font(.headline)
+            HarvesterBrandHeader(onClose: onClose)
+            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    HartBeatLogo().frame(width: 300, height: 102).frame(maxWidth: .infinity)
-                    Text("Turn Content Into Intelligence.").font(.headline)
                     Text("FREE knowledge capture and local speech transcription for macOS.")
+                        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    HarvesterBrandStatement(compact: true)
+                    Text(HarvesterBrand.description).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
+                    Text(HarvesterBrand.philosophy).font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    HartBeatMissionExample(compact: true)
+                    HartBeatArchitectAttribution(compact: true)
+                    HartBeatWebsitePaths(compact: true)
+                    Divider()
+                    Button { onOpen(.feedback) } label: {
+                        Label("Share Feedback", systemImage: "text.bubble")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.buttonStyle(.bordered)
                     ReleaseUpdateView()
                     Text("Copyright © 2026 UpperStatus, Inc.").font(.caption)
                     Text("Application source code: MIT. The original HartBeat-OS copyright and license are preserved. HartBeat OS names and logo artwork are separately owned. Third-party technologies retain their own licenses.")
                         .font(.caption).fixedSize(horizontal: false, vertical: true)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
                         ForEach([HelpPage.instructions, .installation, .dependencies, .credits]) { page in
-                            Button { presentation.page = page } label: {
+                            Button { onOpen(page) } label: {
                                 Text(page.title).frame(maxWidth: .infinity)
                             }.buttonStyle(.bordered)
                         }
                     }
                     Text("Use only authorized media. Verify machine-generated transcripts. All features remain free.")
                         .font(.caption).foregroundStyle(.secondary)
-                    HStack {
-                        Link("Visit HartBeatOS.com", destination: URL(string: "https://hartbeatos.com")!)
-                        Text("·")
-                        Link("Discover Ehsan.ART", destination: URL(string: "https://ehsan.art")!)
-                    }.font(.caption)
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                    Link("Discover Ehsan.ART", destination: URL(string: "https://ehsan.art")!).font(.caption)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 4)
+                .padding(.trailing, 28)
+                .padding(.vertical, 4)
             }
-            .frame(height: min(465, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 150)))
-        }.padding(20).frame(width: 550)
-        .sheet(item: $presentation.page) { HelpSheet(page: $0) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
+}
+
+private enum SettingsPanel: String, Identifiable {
+    case whisper
+    var id: String { rawValue }
+}
+
+@MainActor
+private final class SettingsPresentation: ObservableObject {
+    @Published var panel: SettingsPanel?
 }
 
 @MainActor
 struct DownloaderSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var appearance: DownloaderAppearance
-    @StateObject private var presentation = HelpPresentation()
+    @ObservedObject var model: VideoModel
+    @ObservedObject var whisperManager: WhisperManagerState
+    let onOpenHelp: (HelpPage) -> Void
+    @StateObject private var presentation = SettingsPresentation()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack { Text("Settings").font(.title2.bold()); Spacer(); Button("Close") { dismiss() } }
+            HStack { Text("Settings").font(.title2.bold()); Spacer(); Button("Close") { dismiss() }.disabled(whisperManager.running) }
             Picker("Appearance", selection: $appearance.choice) {
                 Text("System").tag("System")
                 Text("Light").tag("Light")
                 Text("Dark").tag("Dark")
             }.pickerStyle(.segmented)
             Divider()
-            Button("Software & Dependencies") { presentation.page = .dependencies }
-            Button("Setup & Installation") { presentation.page = .installation }
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Local Whisper", systemImage: "waveform").font(.headline)
+                HStack(alignment: .center) {
+                    Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Button("Refresh") { model.refreshWhisper() }.disabled(whisperManager.running || model.busy)
+                }
+                Button {
+                    presentation.panel = .whisper
+                } label: {
+                    Label("Whisper Transcription Model Manager", systemImage: "list.bullet.rectangle")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }.disabled(model.busy || whisperManager.running)
+            }
+            Divider()
+            Button("Software & Dependencies") { onOpenHelp(.dependencies) }.disabled(whisperManager.running)
+            Button("Setup & Installation") { onOpenHelp(.installation) }.disabled(whisperManager.running)
         }.padding(20).frame(width: 410)
-        .sheet(item: $presentation.page) { HelpSheet(page: $0) }
+        .interactiveDismissDisabled(whisperManager.running)
+        .sheet(item: $presentation.panel) { panel in
+            switch panel {
+            case .whisper: WhisperModelManagerView(model: model, manager: whisperManager)
+            }
+        }
     }
 }
 
@@ -1161,7 +1384,7 @@ final class DependencyInspector: ObservableObject {
 
 @MainActor
 struct DependenciesView: View {
-    @Environment(\.dismiss) private var dismiss
+    let onClose: () -> Void
     @StateObject private var inspector = DependencyInspector()
     @AppStorage("browserAuthenticationEnabled") private var browserAuthenticationEnabled = false
     @AppStorage("browserAuthenticationBrowser") private var browserAuthenticationBrowser = "chrome"
@@ -1170,70 +1393,82 @@ struct DependenciesView: View {
     private let update = "brew update && brew upgrade yt-dlp ffmpeg deno whisper-cpp"
 
     var body: some View {
-        ScrollView {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Software & Dependencies").font(.title2.bold())
-                Spacer()
-                Button("Refresh") { inspector.refresh() }
-                Button("Close") { dismiss() }
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Refresh") { inspector.refresh() }.fixedSize()
+                Button("Close") { onClose() }.keyboardShortcut(.cancelAction).fixedSize()
             }
-            Text("Requirements vary by action. Screenshots need no external command-line tools. Detected tools and models are not guaranteed to work. The app never installs or upgrades them silently.")
-                .font(.caption).foregroundStyle(.secondary)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(inspector.entries) { item in
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.id).font(.headline)
-                                Text(item.description).font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Text(item.installed)
-                                .font(.caption.monospaced())
-                                .lineLimit(2)
-                                .frame(maxWidth: 220, alignment: .trailing)
-                                .foregroundStyle(item.installed == "Missing" && item.required ? Color.red : Color.secondary)
-                        }
-                        Divider()
-                    }
-                }
-            }.frame(height: 215)
             Divider()
-            Text("Browser Authentication (optional)").font(.headline)
-            Toggle("Use my signed-in browser session for downloads", isOn: $browserAuthenticationEnabled)
-            HStack {
-                Picker("Browser", selection: $browserAuthenticationBrowser) {
-                    Text("Chrome").tag("chrome")
-                    Text("Safari").tag("safari")
-                    Text("Firefox").tag("firefox")
-                    Text("Brave").tag("brave")
-                    Text("Edge").tag("edge")
-                }.frame(width: 230)
-                if browserAuthenticationBrowser != "safari" {
-                    TextField("Profile (e.g. Profile 3)", text: $browserAuthenticationProfile)
-                        .textFieldStyle(.roundedBorder)
+            GeometryReader { viewport in
+                let stacked = viewport.size.width < 590
+                let layout = stacked
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Requirements vary by action. Screenshots need no external command-line tools. Detected tools and models are not guaranteed to work. The app never installs or upgrades them silently.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        ForEach(inspector.entries) { item in
+                            layout {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.id).font(.headline)
+                                    Text(item.description).font(.caption).foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(item.installed)
+                                    .font(.caption.monospaced())
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: stacked ? .infinity : 220, alignment: stacked ? .leading : .trailing)
+                                    .foregroundStyle(item.installed == "Missing" && item.required ? Color.red : Color.secondary)
+                            }
+                            Divider()
+                        }
+                        Text("Browser Authentication (optional)").font(.headline)
+                        Toggle("Use my signed-in browser session for downloads", isOn: $browserAuthenticationEnabled)
+                        layout {
+                            Picker("Browser", selection: $browserAuthenticationBrowser) {
+                                Text("Chrome").tag("chrome")
+                                Text("Safari").tag("safari")
+                                Text("Firefox").tag("firefox")
+                                Text("Brave").tag("brave")
+                                Text("Edge").tag("edge")
+                            }.frame(maxWidth: stacked ? .infinity : 230)
+                            if browserAuthenticationBrowser != "safari" {
+                                TextField("Profile (e.g. Profile 3)", text: $browserAuthenticationProfile)
+                                    .textFieldStyle(.roundedBorder)
+                            }
+                        }.disabled(!browserAuthenticationEnabled)
+                        Text("Off by default. Browser cookies contain sensitive login sessions. yt-dlp reads them locally with your permission; macOS may request Keychain access. HartBeat OS does not export or store cookies. HartBeat OS Knowledge Harvester may need additional macOS permissions for some browsers. Use only for content your account is permitted to access.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text("An installed version is not a guarantee of platform compatibility. Check GitHub Issues if a site changes.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        layout {
+                            Button("Copy Install Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(install, forType: .string) }
+                            Button("Copy Update Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(update, forType: .string) }
+                        }
+                        Link("Install Homebrew from brew.sh", destination: URL(string: "https://brew.sh")!)
+                        Text("Review commands in Terminal first. Omit packages you do not use; upgrade only packages already installed. Whisper requires a compatible local model.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 4)
+                    .padding(.trailing, 28)
+                    .padding(.vertical, 4)
                 }
-            }.disabled(!browserAuthenticationEnabled)
-            Text("Off by default. Browser cookies contain sensitive login sessions. yt-dlp reads them locally with your permission; macOS may request Keychain access. HartBeat OS does not export or store cookies. The downloader app may need additional macOS permissions for some browsers. Use only for content your account is permitted to access.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Text("An installed version is not a guarantee of platform compatibility. Check GitHub Issues if a site changes.")
-                .font(.caption).foregroundStyle(.secondary)
-            HStack {
-                Button("Copy Install Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(install, forType: .string) }
-                Button("Copy Update Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(update, forType: .string) }
             }
-            Link("Install Homebrew from brew.sh", destination: URL(string: "https://brew.sh")!)
-            Text("Review commands in Terminal first. Omit packages you do not use; upgrade only packages already installed. Whisper requires a compatible local model.")
-                .font(.caption).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(20)
-        }.frame(width: 570, height: min(600, max(240, (NSScreen.main?.visibleFrame.height ?? 740) - 100)))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 enum MainPanel: String, Identifiable {
-    case about, settings, instructions
+    case settings
     var id: String { rawValue }
 }
 
@@ -1244,7 +1479,10 @@ final class CompactPresentation: ObservableObject {
     @Published var destinationExpanded = false
     @Published var menuExpanded = false
     @Published var donationExpanded = false
+    @Published var visualExpanded = false
+    @Published var batchMode = false
     @Published var panel: MainPanel?
+    var pendingInformationPage: HelpPage?
     @Published var measuredHeight: CGFloat = 420
 
     init() {
@@ -1271,8 +1509,13 @@ private struct CompactHeightKey: PreferenceKey {
 struct ContentView: View {
     @StateObject private var model = VideoModel()
     @StateObject private var presentation = CompactPresentation()
+    @StateObject private var invitationWindow = InvitationWindowPresenter()
+    @StateObject private var informationWindows = InformationWindowPresenter()
     @StateObject private var appearance = DownloaderAppearance()
     @StateObject private var whisperManager = WhisperManagerState()
+    @StateObject private var creatorLibrary = CreatorLibraryModel()
+    @StateObject private var visualKnowledge = VisualKnowledgeModel()
+    private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused || visualKnowledge.busy }
     private let platforms = ["Screen Capture", "YouTube", "Facebook", "Instagram", "X", "TikTok", "LinkedIn", "Reddit", "Substack"]
 
     private var activeAction: KnowledgeAction {
@@ -1290,7 +1533,7 @@ struct ContentView: View {
 
     private var activeDisabled: Bool {
         if model.isCapturing || model.isCapturingSystemAudio { return false }
-        return model.busy || (activeAction == .download && !validDownloadURL)
+        return appBusy || (activeAction == .download && !validDownloadURL)
     }
 
     private func label(_ action: KnowledgeAction, recording: Bool = false) -> String {
@@ -1299,8 +1542,7 @@ struct ContentView: View {
         case .video: return recording ? "Stop Screen Capture" : "Screen Capture + Audio + Transcript"
         case .local: return "Local Media — Generate Transcript Only"
         case .audio: return recording ? "Stop System Audio Capture" : "Podcast/Radio/System Audio Capture + Transcript"
-        case .screenshot: return "Screenshot — Image Only"
-        case .whisper: return "Whisper Transcription Model Manager"
+        case .screenshot: return "Screen Shot"
         }
     }
 
@@ -1311,7 +1553,6 @@ struct ContentView: View {
         case .local: return .init(fill: Color(red: 0.00, green: 0.40, blue: 0.84), ink: .white)
         case .audio: return .init(fill: Color(red: 1.0, green: 0.68, blue: 0.20), ink: .black)
         case .screenshot: return .init(fill: Color(red: 1.0, green: 0.40, blue: 0.70), ink: .black)
-        case .whisper: return .init(fill: Color.secondary.opacity(0.22), ink: .primary)
         }
     }
 
@@ -1325,7 +1566,6 @@ struct ContentView: View {
             case .local: Image(systemName: "doc.text")
             case .audio: ReelToReelIcon().stroke(lineWidth: 1.15).frame(width: 21, height: 15)
             case .screenshot: Image(systemName: "camera")
-            case .whisper: Image(systemName: "list.bullet.rectangle")
             }
         }
     }
@@ -1335,6 +1575,18 @@ struct ContentView: View {
         presentation.setupExpanded = false
         presentation.destinationExpanded = false
         presentation.donationExpanded = false
+        presentation.visualExpanded = false
+    }
+
+    private func closeAuxiliaryWindows() {
+        invitationWindow.close()
+        informationWindows.closeAll()
+    }
+
+    private func openInformation(_ page: HelpPage) {
+        guard !appBusy else { return }
+        invitationWindow.close()
+        informationWindows.show(page)
     }
 
     private func executeSelected() {
@@ -1342,7 +1594,8 @@ struct ContentView: View {
         // regardless of the user's stored selection.
         if model.isCapturing { model.stopScreenCapture(); return }
         if model.isCapturingSystemAudio { model.stopSystemAudioCapture(); return }
-        guard !model.busy else { return }
+        guard !appBusy else { return }
+        closeAuxiliaryWindows()
         presentation.menuExpanded = false
         switch presentation.selected {
         case .download: if validDownloadURL { model.download() }
@@ -1350,7 +1603,6 @@ struct ContentView: View {
         case .local: model.transcriptOnly()
         case .audio: model.beginSystemAudioCapture()
         case .screenshot: model.captureStillImage()
-        case .whisper: model.showWhisperManager = true
         }
     }
 
@@ -1364,20 +1616,40 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center) {
-            HartBeatLogo().frame(width: 245, height: 81)
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("Knowledge Downloader").font(.title3.bold()).multilineTextAlignment(.trailing)
-                Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
-                Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
-                    .disabled(model.busy)
+        HStack(alignment: .center, spacing: 4) {
+            VStack(spacing: 0) {
+                FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)
+                HartBeatLogo().frame(width: 220, height: 81)
             }
+            .frame(width: 220)
+            Spacer(minLength: 4)
+            Button { invitationWindow.show() } label: {
+                KnowledgeMultitoolBadge()
+                    .frame(width: 80, height: 95)
+                    .rotationEffect(.degrees(15))
+                    .frame(width: 80, height: 81)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .modifier(InvitationHotSurface())
+            .help("Your Invitation to Build a Better AI Future")
+            .accessibilityLabel("Open the HartBeat OS invitation")
+            .disabled(appBusy)
+            Spacer(minLength: 4)
+            VStack(alignment: .trailing, spacing: 4) {
+                Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
+                Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Toggle("Batch Mode", isOn: $presentation.batchMode).toggleStyle(.checkbox)
+                        .help("Switch between single-item tools and Creator Library batch processing.")
+                    Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
+                }.disabled(appBusy)
+            }.layoutPriority(1)
         }
     }
 
     private var downloadSetup: some View {
-        DisclosureGroup(isExpanded: $presentation.setupExpanded) {
+        PanelDisclosure(number: 2, tint: .green, isExpanded: $presentation.setupExpanded) {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Source").font(.caption).foregroundStyle(.secondary)
@@ -1395,33 +1667,38 @@ struct ContentView: View {
             }.padding(.top, 6)
         } label: {
             HStack {
-                Text("Direct download setup").font(.headline)
+                Label("Direct download setup", systemImage: "arrow.down.circle").font(.headline)
                 Spacer()
                 Text(platformName(model.platform) + (validDownloadURL ? " · URL ready" : " · URL")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-        }.padding(9)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
-        .disabled(model.busy)
+        }
+        .disabled(appBusy)
     }
 
     private var destination: some View {
-        DisclosureGroup(isExpanded: $presentation.destinationExpanded) {
+        PanelDisclosure(number: 1, tint: .blue, isExpanded: $presentation.destinationExpanded) {
             HStack {
                 Image(systemName: "folder")
-                Text(model.folder).lineLimit(2).font(.caption).textSelection(.enabled)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Selected parent").font(.caption.bold())
+                    Text(model.masterFolder).lineLimit(2).font(.caption).textSelection(.enabled)
+                }
                 Spacer()
                 Button("Choose…") { model.chooseFolder() }
             }.padding(.top, 6)
-            Text("The destination is remembered. Missing folders are recreated when needed.").font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Knowledge Library (fixed name)").font(.caption.bold())
+                Text(LibraryDestination.name).font(.caption).textSelection(.enabled)
+                Text("All new output is saved inside this library. The master folder is remembered.").font(.caption).foregroundStyle(.secondary)
+            }.frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             HStack {
-                Text("Destination folder").font(.headline)
+                Label("Destination Parent Folder", systemImage: "folder").font(.headline)
                 Spacer()
-                Text(URL(fileURLWithPath: model.folder).lastPathComponent).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(URL(fileURLWithPath: model.masterFolder).lastPathComponent).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-        }.padding(9)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
-        .disabled(model.busy)
+        }
+        .disabled(appBusy)
     }
 
     private var actions: some View {
@@ -1443,10 +1720,10 @@ struct ContentView: View {
                     presentation.menuExpanded.toggle()
                 } label: {
                     Label(presentation.menuExpanded ? "Close" : "Change", systemImage: presentation.menuExpanded ? "chevron.up" : "chevron.down")
-                }.disabled(model.busy)
+                }.disabled(appBusy)
                     .help("Choose a different action; choosing does not start it.")
             }
-            if presentation.menuExpanded && !model.busy {
+            if presentation.menuExpanded && !appBusy {
                 VStack(spacing: 5) {
                     ForEach(KnowledgeAction.allCases) { action in
                         Button {
@@ -1464,16 +1741,16 @@ struct ContentView: View {
                 }.padding(7)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
             }
-            if activeAction == .download && !validDownloadURL && !model.busy {
+            if activeAction == .download && !validDownloadURL && !appBusy {
                 Text("Paste a complete HTTPS video URL to enable downloading.").font(.caption).foregroundStyle(.secondary)
             }
         }
     }
 
     private var donation: some View {
-        DisclosureGroup(isExpanded: $presentation.donationExpanded) {
+        PanelDisclosure(number: 4, tint: .orange, isExpanded: $presentation.donationExpanded) {
             VStack(spacing: 6) {
-                Text("If our Knowledge Downloader makes your life better, help us make the world a little better.")
+                Text("If our HartBeat OS Knowledge Harvester makes your life better, help us make the world a little better.")
                     .font(.caption).multilineTextAlignment(.center)
                 Text("Support Ehsan.ART’s Unity & Peace (UP World) Project.").font(.caption.bold())
                 HStack {
@@ -1492,36 +1769,34 @@ struct ContentView: View {
                 Image(systemName: "heart.fill")
                 Text("Love our FREE App?").font(.headline)
                 Text("Pay it forward.").font(.caption)
+                Spacer(minLength: 0)
             }
         }
-        .padding(9)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.09)))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange.opacity(0.48), lineWidth: 1))
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 9) {
             header
-            downloadSetup
             destination
-            actions
-            Divider()
-            HStack {
-                Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button("Refresh") { model.refreshWhisper() }.disabled(model.busy)
+            if presentation.batchMode {
+                CreatorLibraryView(batch: creatorLibrary, destination: model.folder)
+                    .disabled(visualKnowledge.busy || model.busy)
+            } else {
+                downloadSetup
+                actions
             }
-            HStack(alignment: .top, spacing: 6) {
+            VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded)
+            if !presentation.batchMode { HStack(alignment: .top, spacing: 6) {
                 if model.busy { ProgressView().controlSize(.small) }
                 Text(model.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-            }
+            } }
             donation
             Divider()
             HStack {
                 Spacer()
-                Button("Instructions") { presentation.panel = .instructions }
-                Button("About") { presentation.panel = .about }
-            }.font(.caption).disabled(model.busy)
+                Button("Instructions") { openInformation(.instructions) }
+                Button("About") { openInformation(.about) }
+            }.font(.caption).disabled(appBusy)
         }.padding(15)
     }
 
@@ -1537,6 +1812,14 @@ struct ContentView: View {
                 if abs(presentation.measuredHeight - height) > 1 { presentation.measuredHeight = height }
             }
         }
+        // Modeless information windows must never get in the way of capture
+        // or other busy workflows. Close them before presenting a modal panel.
+        .onReceive(model.$busy) { if $0 { closeAuxiliaryWindows() } }
+        .onReceive(creatorLibrary.$busy) { if $0 { closeAuxiliaryWindows() } }
+        .onReceive(creatorLibrary.$paused) { if $0 { closeAuxiliaryWindows() } }
+        .onReceive(visualKnowledge.$busy) { if $0 { closeAuxiliaryWindows() } }
+        .onReceive(presentation.$panel) { if $0 != nil { closeAuxiliaryWindows() } }
+        .onDisappear { closeAuxiliaryWindows() }
         .onReceive(model.$isCapturing) { active in
             if active { collapseForRecording() }
         }
@@ -1545,6 +1828,7 @@ struct ContentView: View {
         }
         .alert("Unable to download video directly", isPresented: $model.showCaptureFallback) {
             Button("Switch to Screen Capture") {
+                closeAuxiliaryWindows()
                 presentation.choose(.video)
                 DispatchQueue.main.async { model.beginScreenCapture() }
             }
@@ -1552,22 +1836,105 @@ struct ContentView: View {
         } message: {
             Text("The download engine could not process this URL. If you are authorized to record the video, continue using Screen Capture.")
         }
-        .sheet(item: $presentation.panel) { panel in
+        .sheet(item: $presentation.panel, onDismiss: {
+            // Open the independent document only after Settings' modal sheet
+            // has dismissed so it cannot steal focus from the new window.
+            if let page = presentation.pendingInformationPage {
+                presentation.pendingInformationPage = nil
+                openInformation(page)
+            }
+        }) { panel in
             switch panel {
-            case .about: AboutDownloaderView()
-            case .settings: DownloaderSettingsView(appearance: appearance)
-            case .instructions: BundledHelpView(page: .instructions)
+            case .settings:
+                DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager,
+                    onOpenHelp: { page in
+                        presentation.pendingInformationPage = page
+                        presentation.panel = nil
+                    })
             }
         }
-        .sheet(isPresented: $model.showWhisperManager) {
-            WhisperModelManagerView(model: model, manager: whisperManager)
+        .onReceive(model.$showWhisperSettings) { requested in
+            if requested {
+                // Published emits before storage changes; defer clearing to the main actor.
+                Task { @MainActor in
+                    presentation.panel = .settings
+                    model.showWhisperSettings = false
+                }
+            }
         }
+        .onReceive(model.$masterFolder.dropFirst()) { _ in creatorLibrary.invalidate() }
         .onAppear {
             appearance.apply()
-            model.refreshWhisper()
+            model.refreshWhisperOnLaunch()
             // Missing models are explained in the status and opened only when
             // requested; restoring the action must never run an action.
         }
+    }
+}
+
+// Keep the complete visible header (including its padding and empty space) a native button.
+struct PanelDisclosure<Content: View, Header: View>: View {
+    var number: Int? = nil
+    let tint: Color
+    @Binding var isExpanded: Bool
+    let content: () -> Content
+    let label: () -> Header
+
+    init(number: Int? = nil, tint: Color, isExpanded: Binding<Bool>,
+         @ViewBuilder content: @escaping () -> Content,
+         @ViewBuilder label: @escaping () -> Header) {
+        self.number = number
+        self.tint = tint
+        self._isExpanded = isExpanded
+        self.content = content
+        self.label = label
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: 7) {
+                    if let number {
+                        Text(String(number)).font(.headline.monospacedDigit())
+                            .frame(minWidth: 14, alignment: .center)
+                    }
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                        .font(.caption.bold())
+                        .frame(width: 10)
+                        .accessibilityHidden(true)
+                    label().frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PanelHeaderStyle(tint: tint))
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+            .accessibilityHint(isExpanded ? "Collapse section" : "Expand section")
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 5, content: content)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 10)
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 8).fill(tint.opacity(0.07)))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(0.65), lineWidth: 1).allowsHitTesting(false))
+    }
+}
+
+private struct PanelHeaderStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    let tint: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(tint.opacity(isEnabled ? (configuration.isPressed ? 0.36 : 0.21) : 0.08))
+            .opacity(isEnabled ? 1 : 0.68)
     }
 }
 

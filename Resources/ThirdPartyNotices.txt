@@ -69,7 +69,7 @@ Swift — Swift project contributors; Apple language/toolchain.
 https://www.swift.org/about/ — Apache 2.0 with Runtime Library Exception.
 macOS frameworks and SDK tools — Apple Inc.; SwiftUI, AppKit, Foundation,
 ScreenCaptureKit, CoreGraphics, CoreAudio, AudioToolbox, AVFoundation,
-CryptoKit, Combine, Dispatch, UniformTypeIdentifiers and system utilities
+CryptoKit, Combine, Dispatch, UniformTypeIdentifiers, Vision (on-device OCR and foreground segmentation), CoreImage, ImageIO, CoreVideo and system utilities
 as applicable. Apple SDK/system components are governed by their own terms,
 not asserted to be third-party MIT code. SF Symbols are Apple assets subject
 to Apple's applicable terms. Xcode Command Line Tools are build prerequisites.

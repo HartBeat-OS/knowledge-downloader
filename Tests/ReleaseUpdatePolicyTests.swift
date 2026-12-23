@@ -11,6 +11,11 @@ struct ReleaseUpdatePolicyTests {
         func check(_ expected: ReleaseCheckResult, _ code: Int, _ data: Data, _ installed: InstalledRelease) {
             precondition(ReleaseUpdatePolicy.evaluate(status: code, data: data, installed: installed) == expected)
         }
+        let rc30 = InstalledRelease(version: "1.8.1", build: "10848", candidate: "RC30")
+        let final181 = InstalledRelease(version: "1.8.1", build: "10849", candidate: "")
+        check(.available("v1.8.1"), 200, payload("v1.8.1"), rc30)
+        check(.current("v1.8.1"), 200, payload("v1.8.1"), final181)
+        precondition(final181.detail == "build 10849")
         check(.available("v1.8.1"), 200, payload("v1.8.1"), stable)
         check(.current("v1.8.0"), 200, payload("v1.8.0"), stable)
         check(.available("v1.8.0"), 200, payload("v1.8.0"), rc)
@@ -26,8 +31,8 @@ struct ReleaseUpdatePolicyTests {
         for data in [payload("2.0.0", draft: true), payload("2.0.0", prerelease: true), Data(), Data("{}".utf8)] {
             if case .unavailable = ReleaseUpdatePolicy.evaluate(status: 200, data: data, installed: stable) {} else { fatalError("Invalid response accepted") }
         }
-        precondition(ReleaseUpdatePolicy.endpoint.absoluteString == "https://api.github.com/repos/HartBeat-OS/knowledge-downloader/releases/latest")
-        precondition(ReleaseUpdatePolicy.releasePage.absoluteString == "https://github.com/HartBeat-OS/knowledge-downloader/releases/latest")
+        precondition(ReleaseUpdatePolicy.endpoint.absoluteString == "https://api.github.com/repos/HartBeat-OS/knowledge-harvester/releases/latest")
+        precondition(ReleaseUpdatePolicy.releasePage.absoluteString == "https://github.com/HartBeat-OS/knowledge-harvester/releases/latest")
         print("Release update policy tests passed (stable/current/RC/newer, invalid versions, HTTP errors and draft/prerelease rejection).")
     }
 }

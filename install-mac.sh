@@ -1,12 +1,14 @@
 #!/bin/bash
 set -Eeuo pipefail
 cd "$(dirname "$0")"
-APP="$PWD/build/HartBeat OS Knowledge Downloader.app"
-DEST="/Applications/HartBeat OS Knowledge Downloader.app"
+APP="$PWD/build/HartBeat OS Knowledge Harvester.app"
+DEST="/Applications/HartBeat OS Knowledge Harvester.app"
+PREVIOUS="/Applications/HartBeat OS Knowledge Downloader.app"
 OLD="/Applications/HartBeat OS Video Downloader.app"
-USER_NEW="$HOME/Applications/HartBeat OS Knowledge Downloader.app"
+USER_NEW="$HOME/Applications/HartBeat OS Knowledge Harvester.app"
+USER_PREVIOUS="$HOME/Applications/HartBeat OS Knowledge Downloader.app"
 USER_OLD="$HOME/Applications/HartBeat OS Video Downloader.app"
-ROOT="$HOME/Library/Application Support/HartBeatOS/Knowledge Downloader/Backups"
+ROOT="$HOME/Library/Application Support/HartBeatOS/Knowledge Harvester/Backups"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 [[ "${1:-}" == "--install" && "$#" -eq 1 ]] || { echo "Run bash install-mac.sh --install after building." >&2; exit 1; }
 [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 && "$EUID" -ne 0 ]] || { echo "Requires an Apple Silicon Mac; run as your logged-in user, not sudo." >&2; exit 1; }
@@ -17,20 +19,28 @@ die() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
 verify_candidate() {
     [[ -d "$1" && ! -L "$1" ]] &&
     [[ "$(plist "$1" CFBundleIdentifier)" == com.hartbeatos.videodownloader ]] &&
-    [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.0 ]] &&
-    [[ "$(plist "$1" CFBundleVersion)" == 10818 ]] || return 1
+    [[ "$(plist "$1" CFBundleDisplayName)" == "HartBeat OS Knowledge Harvester" ]] &&
+    [[ "$(plist "$1" CFBundleName)" == "HartBeat OS Knowledge Harvester" ]] &&
+    [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.1 ]] &&
+    [[ "$(plist "$1" CFBundleVersion)" == 10849 ]] || return 1
     if plist "$1" HartBeatReleaseCandidate >/dev/null 2>&1; then return 1; fi
-    for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png; do
+    for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png HartBeatOS-CrowdBuild-Invitation.jpg HartBeatOS-Genie.webp HartBeatOS-Maestro.webp HartBeatOS-Beats-Army.webp HartBeatOS-In-Action.webp; do
         [[ -s "$1/Contents/Resources/$document" ]] || return 1
     done
+    printf '%s  %s\n' 'a14e3ac1ce8275f1c2cc70ba6de7cf81cb05dcdfdc7faad94d65ad513cb02e1b' "$1/Contents/Resources/HartBeatOS-KnowledgeMultitool.png" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' '660cbcd9e0056ce95aef3a34dfc2078906afd08fe6f9863e8b8a4d5930aeee7a' "$1/Contents/Resources/HartBeatOS-CrowdBuild-Invitation.jpg" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' '195f725eb5b41d1961c353739a26149b20fae030e43579e23affa1fac78234f1' "$1/Contents/Resources/HartBeatOS-Genie.webp" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' '6d221bdbfca03a20c5a06a18b68c35b84dc1f59865ae3fd167f14c98f7993a16' "$1/Contents/Resources/HartBeatOS-Maestro.webp" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' 'c7f266a97738fa1ab14956d78f5e941baae4e8a8c52b9272d84776ba9848d42d' "$1/Contents/Resources/HartBeatOS-Beats-Army.webp" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' 'd485ffed9252c8d89dffb44eff61094d9c7547a0b4148c9c39a85e76b20bd990' "$1/Contents/Resources/HartBeatOS-In-Action.webp" | /usr/bin/shasum -a 256 -c - || return 1
     /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
-    printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeDownloader.icns" | /usr/bin/shasum -a 256 -c -
+    printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeHarvester.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact v1.8.0 source build ==="
+echo "=== Verify exact v1.8.1 source build ==="
 verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
-if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit Knowledge Downloader with Command-Q first."; fi
-paths=("$DEST" "$OLD" "$USER_NEW" "$USER_OLD")
-labels=("system-knowledge" "system-video" "user-knowledge" "user-video")
+if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit any running previous or current version with Command-Q first."; fi
+paths=("$DEST" "$PREVIOUS" "$OLD" "$USER_NEW" "$USER_PREVIOUS" "$USER_OLD")
+labels=("system-harvester" "system-knowledge" "system-video" "user-harvester" "user-knowledge" "user-video")
 previous_details=""
 for existing in "${paths[@]}"; do
     if [[ -e "$existing" || -L "$existing" ]]; then
@@ -43,6 +53,11 @@ for existing in "${paths[@]}"; do
                     10800|10801|10802|10803|10804|10805|10806|10807|10808|10809|10810|10811|10812|10813|10814|10815|10816|10817|10818) ;;
                     *) die "Unexpected installed build: $existing";;
                 esac ;;
+            1.8.1)
+                case "$(plist "$existing" CFBundleVersion):$(plist "$existing" HartBeatReleaseCandidate 2>/dev/null || true)" in
+                    10819:RC1|10820:RC2|10821:RC3|10822:RC4|10823:RC5|10824:RC6|10825:RC7|10826:RC8|10827:RC9|10828:RC10|10829:RC11|10830:RC12|10831:RC13|10832:RC14|10833:RC15|10834:RC16|10835:RC17|10836:RC18|10837:RC19|10838:RC20|10839:RC21|10840:RC22|10841:RC23|10842:RC24|10843:RC25|10844:RC26|10845:RC27|10846:RC28|10847:RC29|10848:RC30|10849:) ;;
+                    *) die "Unexpected installed candidate: $existing";;
+                esac;;
             *) die "Refusing to replace an unexpected version: $existing";;
         esac
         [[ -w "$(dirname "$existing")" ]] || die "No write access to existing application's parent."
@@ -60,7 +75,7 @@ fi
 mkdir -p "$ROOT"
 BACKUP=$(mktemp -d "$ROOT/install.XXXXXX")
 STAGE=$(mktemp -d "/Applications/.hartbeat-install.XXXXXX")
-STAGED="$STAGE/HartBeat OS Knowledge Downloader.app"
+STAGED="$STAGE/HartBeat OS Knowledge Harvester.app"
 echo "BACKUP_PATH=$BACKUP"
 echo "=== Stage and verify before replacing any existing copies ==="
 /usr/bin/ditto "$APP" "$STAGED"
@@ -99,7 +114,7 @@ verify_candidate "$DEST"
 trap - ERR
 rmdir "$STAGE"
 "$LSREGISTER" -u "$APP" || true
-echo "=== Installed v1.8.0 build 10818 ==="
+echo "=== Installed v1.8.1 build 10849 ==="
 echo "BACKUP_PATH=$BACKUP"
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""

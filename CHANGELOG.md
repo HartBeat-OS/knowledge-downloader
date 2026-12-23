@@ -1,3 +1,191 @@
+# v1.8.1 — stable source edition (build 10849)
+
+- Founder-approved RC30 features, promoted to stable source with no candidate marker. The stable installer recognizes earlier supported releases and RC1–RC30, preserves backups and verifies the local bundle.
+- Creator Library batch mode with experimental YouTube/TikTok profile support and local media transcription; source metadata, creator indexes and safe resumable outputs.
+- Intelligent Visual Knowledge Extraction with local OCR, numbered snapshots, timestamped transcripts and knowledge-only ZIP packages.
+- Improved capture controls, animated recording confirmation and elapsed time, configurable screenshot formats, two local background removal modes and opt-in clipboard/Finder actions.
+- Illustrated instructions; resizable help, About and invitation windows; full-size artwork viewer; unified HartBeat OS message and optional platform-neutral feedback chooser.
+- Developer-facing README, illustrated community invitation, contribution guidance, version-matched setup and release notes. No changes to tested media/capture runtime behavior from RC30.
+
+# v1.8.1 RC30 — development candidate
+
+- Build 10848. Replace the Trustpilot-only link with a platform-neutral Share Feedback button above the main logo, retaining five gold outline stars as an invitation rather than a rating.
+- A small independent native chooser offers Review on Trustpilot (homepage pending verified profile), Star on GitHub (repository), and Report a Bug or Suggest a Feature (public GitHub Issues). Return to the chooser to use both platforms; Close, Escape, or the native close control dismiss it. About opens the same chooser.
+- No automatic browser launch, feedback collection, review submission, selected rating, incentive, or repository settings changes. The chooser follows existing auxiliary-window cleanup on capture and busy operations.
+
+# v1.8.1 RC29 — development candidate
+
+- Build 10847. Add a native, optional feedback link above the main window logo with five outlined gold stars, “How useful is this app?” and “Share feedback on Trustpilot.” No star score, award claim, selected rating, incentive or review submission.
+- Temporarily open the public Trustpilot homepage only on user click; switch to a verified profile-specific destination when available. Keep the existing HartBeat OS homepage logo link independent. Disable the review link while the app is busy.
+- Preserve RC28 informational windows, original illustrations, capture behavior and preferences.
+
+# v1.8.1 RC28 — development candidate
+
+- Build 10846. Enlarge the invitation and About header logo by 25% (180×56 to 225×70 points), without altering the main window logo or original image.
+- About, Instructions, Setup & Installation, Software & Dependencies and Credits & Licenses are independent, movable, resizable native windows with fixed Close controls, Escape support and a reserved scrollbar gutter. One window per page, with independent navigation from About and Settings; repeated clicks focus the existing window.
+- Software & Dependencies now scrolls as one page, has fixed Refresh/Close controls and adapts its layout at narrow widths. Settings dismisses before opening a reference window, and media operations close auxiliary windows. Capture and Whisper settings dialogs remain unchanged.
+- The About architect attribution links to https://hartbeatos.com/about/; the invitation's attribution and existing business/CrowdBuild links are preserved.
+
+# v1.8.1 RC27 — development candidate
+
+- Build 10845. Both the invitation and About use a common fixed header with the logo, gold “Envisioned by One. Built by Many. Used by All.” motto, and Close button. The motto wraps at narrow widths and is no longer repeated in the attribution footer.
+- Shared headline: “Go Beyond Prompting. Feed Your AI with Harvested Knowledge. Create Better Anything.” Retain “Good Input = Good Output.” and the approved Harvest/Extract/Organize/Empower philosophy.
+- Keep the RC26 full-size image viewer, all original assets, links, credits, capture engines, preferences and library behavior.
+
+# v1.8.1 RC26 — development candidate
+
+- Build 10844. All five invitation illustrations open in a separate native, movable, resizable viewer with original-resolution artwork, Fit and 100% scale options, and a visible X close control.
+- Close with X, Escape or the native red window button; return to the same invitation and scroll position. One viewer at a time; closing the invitation or starting a harvesting action closes the viewer.
+- Preserve all existing illustration assets, approved wording, links, capture behaviors and settings. No network fetch or resampling of the source file.
+
+# v1.8.1 RC25 — development candidate
+
+- Build 10843. Illustrate Genie, Maestro and Skilled AI Beats with original founder-approved artwork in the mission cards; add HartBeat OS in Action below the sequence. Preserve the movable/resizable window and scrollbar safety.
+- Update Skilled AI Beats subtitle to Your Skilled AI Doers Army. in invitation and About.
+- Bundle four exact WebP files; verify file hashes and decode at original dimensions in the native build. No harvesting behavior changes.
+
+# v1.8.1 RC24 — development candidate
+
+- Build 10842. Replace the locked invitation sheet with a normal movable, resizable independent macOS window with title bar and standard controls.
+- Add a permanent internal scrollbar gutter, responsive stacked layout at narrow widths, viewport-constrained initial size and explicit scroll-to-top on first open.
+- Close invitation before harvesting or other panels open; repeated clicks focus an existing window. Approved artwork, taglines and links unchanged.
+
+# v1.8.1 RC23 — development candidate
+
+- Build 10841. Click the multitool illustration to open an optional, native, scrollable invitation with the founder-supplied artwork, new branding and business/CrowdBuild links.
+- Refresh About with approved taglines, architect attribution, “Envisioned by One. Built by Many. Used by All.”, CrowdBuild message and an illustrative AI mission. Preserve existing update checks, help, credits and notices.
+- No changes to capture, clipboard, transcription, media storage or visual extraction.
+
+# v1.8.1 RC22 — development candidate
+
+- Build 10840. Enlarge the original multitool illustration by 25%, tilt it 15° clockwise and reserve the same header height; unchanged application artwork and window width.
+- Native screen recording menu-bar indicator pulses red once per second, with monotonic elapsed time and preserved microphone label. Start only on confirmed recording; stop the pulse/timer on saving or failure; retain retry warning if macOS cannot confirm stop. Respect Reduce Motion with a steady dot.
+- No GIF, dependency, capture engine, screen-shot, or standalone audio capture changes. Add timing and source lifecycle tests and update instructions.
+
+# v1.8.1 RC21 — development candidate
+
+- Build 10839. Add an original transparent HartBeat OS red/gold/silver multitool illustration between the logo and Batch Mode/Settings controls; hover tooltip explains the metaphor.
+- Keep the compact window width and height policy, original app icon and existing controls. Adjust the logo frame slightly to reserve space for the badge. Include and verify the PNG resource in the build and installer.
+- No change to screenshots, background removal, recording, Creator Library, transcription or other processing.
+
+# v1.8.1 RC20 — development candidate
+
+- Build 10838. Add **Automatically copy screen shot to clipboard** as an independent, remembered opt-in checkbox. Unchecked by default (including upgrades); disabled never accesses or writes the clipboard.
+- Copy original lossless PNG only when requested and at least one file saves successfully. Distinguish skipped copying from copy failure; Finder preference unchanged.
+- Update illustrated instructions and version checks; add coverage for all seven output combinations with copying enabled and disabled.
+
+# v1.8.1 RC19 — development candidate
+
+- Build 10837. Removed Automatic screenshot background removal; Graphics is now the default, including when restoring an obsolete Automatic preference. Photos remains available and explicit choices are remembered.
+- Replaced the background mode popup with mutually exclusive radio buttons in an owned screenshot options sheet. Restore the main window on cancellation, permission failure and completed capture.
+- Keep local processing, original PNG/JPG output, clipboard and optional Finder behavior. No changes to the specialized removal algorithms or stable release.
+
+# v1.8.1 RC18 — development candidate
+
+- Build 10836. Three local screenshot background removal modes: Automatic (conservative flat graphics detection, otherwise Vision), Logos, Graphics & Illustrations (perimeter-connected removal and narrow edge de-matting), Photos, People & Objects (Vision plus bounded original-pixel alpha and color refinement).
+- Remembers mode on confirmation; choices disabled when removal is unchecked. Original capture dimensions, selected formats, filename stem, clipboard, Finder, failure reporting and prior settings preserved. No extra dependencies, model download or service fee. 24 MP background-removal limit; no silent resizing. Native synthetic regression fixtures and acceptance plan.
+- Quality is heuristic; enclosed genuine holes, crowded scenes and fine low-contrast details may require manual editing. Actual image quality and M1 performance remain pending.
+
+# v1.8.1 RC17 — development candidate
+
+- Build 10835. Replace the wrapped Instructions folder code block with five native illustrations, full-width expandable folder examples, current configured library path, file-purpose guide, and in-sheet jump navigation. Clarify single vs batch paths and visual ZIP contents. No changes to capture, storage or processing.
+
+# v1.8.1 RC16 — development candidate
+
+- Build 10834. Screen Shot offers independently selectable PNG, JPG and AI Background Removal — Transparent PNG; confirmed choices remembered, default PNG only.
+- One capture, matching filenames, local Apple Vision foreground segmentation, transparent PNG with original dimensions. Original PNG copied regardless of selected output; individual failures reported without deleting successful outputs. Preserve optional Finder opening.
+
+# v1.8.1 RC15 — development candidate
+
+- Build 10833. Add native Open destination folder after capture checkbox in the Screen Shot dialog. Initially unchecked, remembers the last confirmed choice, applies to both still-capture modes.
+- Open the exact Screen Shots folder in Finder only after successful save and window restoration, regardless of clipboard result; report if Finder cannot open. No Finder launch on cancellation/save failure. Preserve RC14 clipboard behavior.
+- Add native preference and folder-opening regression tests without launching Finder during automated testing. Stable v1.8.0 unchanged.
+
+# v1.8.1 RC14 — development candidate
+
+- Build 10832. Rename the pink action to Screen Shot; preserve its saved selection, full-screen and selected-region capture modes.
+- After a successful PNG save, copy the actual PNG data to the macOS clipboard and show the paste-ready status. Save errors and cancellation do not copy; a clipboard write failure retains the saved PNG and reports the partial success. No automatic paste or network transfer.
+- Add isolated native clipboard and save-before-copy regression tests. Stable v1.8.0 unchanged.
+
+# v1.8.1 RC13 — development candidate
+
+- Build 10831. New still-image screenshots save in Screen Shots. Screen Capture (video recordings) and Audio Captures are unchanged.
+- Update the capture dialog, save status, README and in-app instructions. Never rename, merge, migrate or delete existing ScreenCaptures folders.
+- Add destination regression coverage for the new folder, reuse, old-image preservation and file/symlink collisions. Stable v1.8.0 unchanged.
+
+# v1.8.1 RC12 — development candidate
+
+- Build 10830. User-chosen master folder; fixed HartBeat_OS_Knowledge_Harvester_Library child for all new knowledge outputs. Show both master and fixed library name. Avoid double nesting and preserve existing files.
+- Local single-file transcription saves inside the fixed library, beside existing library media or in a distinct Local Media folder, without overwrites. Refuse missing masters, file collisions and substituted library symlinks.
+- Preserve existing capture, creator, visual extraction and Settings workflows. Stable v1.8.0 unchanged; native UI acceptance pending.
+
+# v1.8.1 RC11 — development candidate
+
+- Build 10829. Move local Whisper model management, readiness and Refresh to Settings in both modes. Retain model verification, downloads, manual selection and all media functions.
+- Five daily media actions remain. Legacy stored Whisper action falls back to URL download without starting; all five other selections and saved model paths are preserved. Missing-model guidance directs to Settings.
+- Preserve original tests, update action preference tests and strengthen source checks for Settings-only placement.
+- Stable v1.8.0 unchanged; runtime acceptance pending.
+
+# v1.8.1 RC10 — development candidate
+
+- Build 10828. Full-width clickable, color-coded numbered section headers shared by Single and Batch Mode, including the nested review section. Expanded controls remain independently interactive.
+- Batch Mode starts unchecked every fresh launch; last single action and other saved preferences remain intact.
+- Initial Whisper model discovery runs off the main UI thread; later explicit refreshes retain existing behavior. Add compact interface source policy checks; preserve all previous tests, permission and signature checks.
+- Stable release remains v1.8.0; RC10 requires founder runtime acceptance.
+
+# v1.8.1 RC9 — development candidate
+
+- Build 10827. Move visual-panel disclosure state into the existing observed presentation object rather than the SDK-dependent State macro. Preserve collapse-on-recording behavior and the SwiftUI binding.
+- Add a source compatibility guard; keep every existing test and warnings-as-errors compilation.
+- Adopt approved tagline: Harvest. Extract. Organize. Empower. Recommend the official Git checkout after the earlier browser-archive execution failure. No security bypass, identity change, or media migration.
+- Stable v1.8.0 remains unchanged; RC9 requires native installation and runtime acceptance.
+
+# v1.8.1 RC8 — development candidate
+- Complete the public name change to HartBeat OS Knowledge Harvester, including the renamed public repository, named source ZIP and extracted folder, release/update links, icon resource filename and new app backup directory.
+- Build 10826; preserve existing app identity and recovery checks. Do not migrate or delete media, models, settings, or previous backups. Keep v1.8.0 as the stable release while RC8 is tested.
+- Retain all RC7 features and knowledge-only ZIP behavior.
+
+# v1.8.1 RC7 — development candidate
+- Rename the application to HartBeat OS Knowledge Harvester, including its window/header, About, setup and instructions.
+- Install at the renamed Applications path; verify the new display name and build 10825. Back up recognized previous Harvester, Knowledge Downloader and Video Downloader application bundles from system and user Applications directories; preserve original backup labels for recovery.
+- Keep bundle identifier, executable name, preferences, update endpoint, logo and icon, backups, media library and model locations unchanged. No data or settings migration or deletion.
+- Retain all RC6 knowledge-only ZIP functionality.
+
+# v1.8.1 RC6 — development candidate
+- AI Knowledge Package ZIP restricted to curated Markdown, hashtags.txt, source-url.txt and chronological JPEG snapshots.
+- Include available description and timestamped subtitle cues as Markdown; preserve full local metadata, SRT and selected image format outside the ZIP.
+- Verify the actual entry list and archive integrity; synthetic fixture checks for excluded files and genuine JPEG conversion.
+- Existing libraries are never deleted or migrated automatically. Build 10824.
+
+# v1.8.1 RC5 — development candidate
+- Collapsible Intelligent Visual Knowledge Extraction post-processing in Single and Batch Mode; remembered Intelligent, Fixed Interval and Hybrid options, sensitivity, OCR, image format and ZIP.
+- Chronological snapshot filenames and actual timestamp index; preserve authorized source metadata and existing transcripts, optionally create local timestamped SRT. Visual-only fallback with status when speech unavailable.
+- Distinct output folders, no original media copied into ZIP; verify ZIP integrity. Local on-device heuristics/OCR, no cloud or LLM model. Automated synthetic video and selection tests.
+
+# v1.8.1 RC4 — development candidate
+- Default output folder for new installations: HartBeatOS-Knowledge-Library; keep saved destinations and existing files unchanged.
+- Save verbatim source description and deduplicated published hashtags as separate UTF-8 text files for new creator batch items and direct URL downloads; omit absent fields and preserve existing sidecars.
+- Named RC4 source candidate, build 10822; test missing data, Unicode, duplicates and existing sidecars.
+
+# v1.8.1 RC3 — development candidate
+- New creator libraries use Destination / Platform / Creator name / Video title; sanitized, bounded components and numbered collisions.
+- Full metadata preserves title, description when provided and IDs; stable identity marker supports creator renames.
+- Recognize validated RC1/RC2 receipts without modifying or duplicating previous files. Include links to earlier transcripts in the new index.
+- Named RC3 source snapshot, exact candidate build 10821 and RC1/RC2 upgrade checks.
+
+# v1.8.1 RC2 — development candidate
+- Default to online creator profiles; choose a platform or paste the URL and detect YouTube/TikTok automatically.
+- Add experimental TikTok creator-library scanning and item acquisition; distinguish unavailable platform batch options.
+- Show the input-folder chooser only for existing local media. Separate destination remains the output location.
+- Sort the inspected set before selecting the requested number of items; timestamp ordering within the same date.
+- Installer accepts the verified prior RC1 installation and checks the exact RC2 bundle (10820).
+
+# v1.8.1 RC1 — development candidate
+
+- Add remembered Batch Mode checkbox beside Settings and a separate collapsible Creator Library workspace.
+- Local folder batch transcription and experimental authorized YouTube channel/playlist processing (100-entry scan cap).
+- Explicit scan/preview/start, output selection, verified receipts, pause/stop between items and chronological index. Native acceptance pending.
+
 # Changelog
 
 ## 1.8.0 — source edition (build 10818)
