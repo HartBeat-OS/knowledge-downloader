@@ -1,3 +1,24 @@
+# v1.8.2 — stable source edition (build 10853)
+
+- Promote RC3 to stable release without a candidate marker. Preserve the tested single editable Share Message workflow, greeting, compatibility note and visible public repository URL; retain existing capture and local processing features.
+- Version-match setup, About, README and release notes; support verified upgrades from RC1–RC3 and stable reinstall with the existing backup and consent policies.
+- Apple Silicon remains the only supported platform. Intel Mac, Windows and Ubuntu development is deferred pending platform quality and founder authorization. No new dependencies, permissions or paid processing services.
+
+# v1.8.2 RC3 — development candidate (build 10852)
+
+- Update the default share message to clarify that the free app is for Apple Silicon Macs (M1 and newer), not currently Windows or mobile devices. Preserve the visible download URL, greeting, editable text, and single Copy Message workflow from RC2.
+- Version-matched docs/tests and backup-preserving installer verification; RC2 accepted for upgrade. No other runtime changes.
+
+# v1.8.2 RC2 — development candidate (build 10851)
+
+- Founder feedback from RC1: simplify the Share window to one editable complete message beginning with “Hi there!” and containing the public GitHub URL. Copy Message copies exactly what is displayed; no hidden suffix or separate copy-link action.
+- Remove the separate native share-service menu and repository navigation from this popup in favor of manual paste into the user's chosen sending app. Keep instructions outside the copied text. The editor scrolls independently of the fixed copy button; preserve the standard Close control, resizing, and existing feedback/capture behavior.
+
+# v1.8.2 RC1 — development candidate (build 10850)
+
+- Add a native Share icon above the main application name and a matching entry in About. Open one independent movable, resizable window with the public GitHub link, editable invitation, Copy Link, Copy Invitation & Link, native Share menu and GitHub browser link. No automatic clipboard replacement, recipient selection, network access or submission.
+- Share only the invitation text and public repository URL; no capture, private files, analytics or new dependencies. Sharing services depend on the configured Mac. Existing feedback stays separate. Candidate installer retains backup and permission policies. Stable v1.8.1 is unchanged.
+
 # v1.8.1 — stable source edition (build 10849)
 
 - Founder-approved RC30 features, promoted to stable source with no candidate marker. The stable installer recognizes earlier supported releases and RC1–RC30, preserves backups and verifies the local bundle.

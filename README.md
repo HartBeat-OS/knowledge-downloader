@@ -10,7 +10,9 @@ Harvest. Extract. Organize Knowledge. Empower Your AI.
 
 A free, native macOS knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
 
-**v1.8.1 · build 10849 · Apple Silicon · source edition**
+**Stable release: v1.8.2 · build 10853 · Apple Silicon · source edition**
+
+New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple Silicon compatibility note and visible public GitHub link. One Copy Message button copies exactly the displayed text; no automatic send or clipboard change until requested. See the [release notes](docs/releases/v1.8.2.md).
 
 [Download / releases](https://github.com/HartBeat-OS/knowledge-harvester/releases/latest) · [Setup & installation](INSTALL_MAC.md) · [Instructions](USER_GUIDE.md) · [About](ABOUT.md) · [Contribute](CONTRIBUTING.md)
 
@@ -28,7 +30,7 @@ A free, native macOS knowledge-capture tool for developers, researchers, content
 | Creator Library (Batch Mode) | Preview and process selected creator videos or local media; retain source metadata, indexes and progress. |
 | Intelligent Visual Knowledge Extraction | Generate numbered visual snapshots and an optional structured AI Knowledge Package ZIP. |
 
-### What makes v1.8.1 useful
+### What makes Knowledge Harvester useful
 
 - **Local intelligent background removal:** Logos, Graphics & Illustrations (default) and Photos, People & Objects. No paid service, image upload or additional model download. Results are heuristic: enclosed gaps, complex edges or similar colors can require manual cleanup. Preserve an original PNG/JPG when needed.
 - **Creator Library:** Experimental authorized YouTube channel/playlist and TikTok creator-profile discovery (up to 100 inspected entries); local folder transcription; preview, select, pause and resume via verified completed outputs. Other platforms are not supported for batch. Source descriptions/hashtags are retained where available.
@@ -38,12 +40,12 @@ A free, native macOS knowledge-capture tool for developers, researchers, content
 
 ## Build and install
 
-Apple Silicon Mac required. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
+Apple Silicon Mac required. Intel Mac, Windows and Ubuntu ports are deferred while we focus on quality and reliability on the existing platform. No mobile version is available. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
 
-Quit previous app copies. From a fresh checkout of the stable tag:
+Quit previous app copies. Use a fresh checkout of the stable v1.8.2 tag:
 
 ```bash
-git clone --branch v1.8.1 --single-branch \
+git clone --branch v1.8.2 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git
 cd knowledge-harvester
 bash build-mac.sh && bash install-mac.sh --install
@@ -105,6 +107,6 @@ This is an invitation to help build the envisioned AI workforce, not a claim tha
 
 ## Documentation and licenses
 
-[Instructions](USER_GUIDE.md) · [Setup & Installation](INSTALL_MAC.md) · [About](ABOUT.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/releases/v1.8.1.md) · [Release readiness](RELEASE-READINESS.md) · [Credits & Licenses](Resources/ThirdPartyNotices.txt)
+[Instructions](USER_GUIDE.md) · [Setup & Installation](INSTALL_MAC.md) · [About](ABOUT.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/releases/v1.8.2.md) · [Release readiness](RELEASE-READINESS.md) · [Credits & Licenses](Resources/ThirdPartyNotices.txt)
 
 Application source: [MIT license](LICENSE). HartBeat OS names, logo and artwork have separate [branding rights](BRANDING.md). Third-party technologies retain their own licenses. All app features remain free; no donation payment endpoints are configured.

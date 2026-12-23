@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1
+// HartBeat OS Knowledge Harvester v1.8.2
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1026,7 +1026,7 @@ struct KnowledgeMultitoolBadge: View {
 }
 
 enum HelpPage: String, Identifiable, Hashable {
-    case about, instructions, installation, credits, dependencies, feedback
+    case about, instructions, installation, credits, dependencies, feedback, shareApp
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -1036,6 +1036,7 @@ enum HelpPage: String, Identifiable, Hashable {
         case .credits: return "Credits & Licenses"
         case .dependencies: return "Software & Dependencies"
         case .feedback: return "Share Feedback"
+        case .shareApp: return "Share This FREE App"
         }
     }
 }
@@ -1055,8 +1056,8 @@ final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDele
 
         let available = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame
             ?? NSRect(x: 0, y: 0, width: 960, height: 740)
-        let preferredWidth: CGFloat = page == .feedback ? 490 : (page == .instructions ? 800 : 760)
-        let preferredHeight: CGFloat = page == .feedback ? 470 : 680
+        let preferredWidth: CGFloat = page == .shareApp ? 560 : (page == .feedback ? 490 : (page == .instructions ? 800 : 760))
+        let preferredHeight: CGFloat = page == .feedback ? 470 : (page == .shareApp ? 520 : 680)
         let width = min(preferredWidth, max(340, available.width - 48))
         let height = min(preferredHeight, max(240, available.height - 85))
         let information = NSWindow(
@@ -1077,7 +1078,7 @@ final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDele
         ))
         hosting.sizingOptions = []
         information.contentViewController = hosting
-        information.contentMinSize = NSSize(width: min(page == .feedback ? 360 : 480, width), height: min(320, height))
+        information.contentMinSize = NSSize(width: min(page == .feedback ? 360 : 480, width), height: min(page == .shareApp ? 360 : 320, height))
         information.setContentSize(NSSize(width: width, height: height))
         // Cascade slightly from the center, while keeping the whole frame onscreen.
         let frame = information.frame
@@ -1125,7 +1126,7 @@ struct BundledHelpView: View {
         case .instructions: return read("USER_GUIDE", "md")
         case .installation: return read("INSTALL_MAC", "md")
         case .credits: return read("ThirdPartyNotices", "txt") + "\n\n──────── HartBeat OS source license ────────\n\n" + read("LICENSE", "txt")
-        case .about, .dependencies, .feedback: return ""
+        case .about, .dependencies, .feedback, .shareApp: return ""
         }
     }
 
@@ -1206,6 +1207,7 @@ struct InformationPageView: View {
         case .about: AboutDownloaderView(onClose: onClose, onOpen: onOpen)
         case .dependencies: DependenciesView(onClose: onClose)
         case .feedback: FeedbackChooserView(onClose: onClose)
+        case .shareApp: ShareInvitationView(onClose: onClose)
         case .instructions, .installation, .credits:
             BundledHelpView(page: page, onClose: onClose)
         }
@@ -1238,6 +1240,10 @@ struct AboutDownloaderView: View {
                     Divider()
                     Button { onOpen(.feedback) } label: {
                         Label("Share Feedback", systemImage: "text.bubble")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.buttonStyle(.bordered)
+                    Button { onOpen(.shareApp) } label: {
+                        Label("Share This FREE App", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }.buttonStyle(.bordered)
                     ReleaseUpdateView()
@@ -1637,6 +1643,17 @@ struct ContentView: View {
             .disabled(appBusy)
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 4) {
+                Button { openInformation(.shareApp) } label: {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 17, weight: .medium))
+                        .frame(width: 28, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .modifier(InvitationHotSurface())
+                .help("Share This FREE App")
+                .accessibilityLabel("Share This FREE App")
+                .disabled(appBusy)
                 Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {

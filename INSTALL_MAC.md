@@ -1,6 +1,6 @@
 # HartBeat OS Knowledge Harvester — macOS setup and installation
 
-Version-matched setup for v1.8.1 (build 10849), the Apple Silicon macOS source edition. No prebuilt Developer ID-signed or notarized application is supplied.
+Version-matched setup for v1.8.2 (build 10853), an Apple Silicon macOS stable source edition. No prebuilt Developer ID-signed or notarized application is supplied.
 
 ## Requirements
 
@@ -29,17 +29,17 @@ Omit packages that you have not installed or do not use. Platform changes can br
 ## Build and install from the source release
 
 1. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
-2. Open Terminal and create a fresh checkout from the official public v1.8.1 tag:
+2. Open Terminal and create a fresh checkout from the public stable tag v1.8.2:
 
 ```bash
 mkdir -p "$HOME/Developer/HartBeatOS" && \
-RELEASE_DIR=$(mktemp -d "$HOME/Developer/HartBeatOS/HartBeatOS-KnowledgeHarvester-v1.8.1.XXXXXX") && \
-git clone --branch v1.8.1 --single-branch \
+RELEASE_DIR=$(mktemp -d "$HOME/Developer/HartBeatOS/HartBeatOS-KnowledgeHarvester-v1.8.2.XXXXXX") && \
+git clone --branch v1.8.2 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git "$RELEASE_DIR" && \
 cd "$RELEASE_DIR" && git rev-parse HEAD
 ```
 
-3. Verify the displayed commit against the tagged source on the [official v1.8.1 release page](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.1). Review the scripts, then run:
+3. Verify the displayed commit using the [official v1.8.2 release page](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.2). Review the scripts, then run:
 
 ```bash
 bash build-mac.sh && bash install-mac.sh --install
@@ -59,7 +59,7 @@ APP="/Applications/HartBeat OS Knowledge Harvester.app"
 open "$APP"
 ```
 
-Expected: version 1.8.1, build 10849, with no RC marker, under the Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
+Expected: version 1.8.2, build 10853, without a release-candidate marker, under the Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
 ## macOS recording permissions
 
@@ -81,6 +81,6 @@ Open About. The app reads its installed version and build from its own bundle an
 
 ## Distribution limitations
 
-This stable source edition provides source, not a signed/notarized installer. The macOS build and all local model/tool installations are performed on the user's machine. Dependency versions, platform accessibility and codec obligations can vary. See Credits & Licenses and the release notes. Do not interpret an available URL, a media file, or machine-generated transcript as an authorization to redistribute that material.
+This test candidate provides source, not a signed/notarized installer. The macOS build and all local model/tool installations are performed on the user's machine. Dependency versions, platform accessibility and codec obligations can vary. See Credits & Licenses and the release notes. Do not interpret an available URL, a media file, or machine-generated transcript as an authorization to redistribute that material.
 
 The default master is `~/Downloads`; new output goes in its fixed child `HartBeat_OS_Knowledge_Harvester_Library`. Upgrades preserve the master location (former default library names use their parent). No existing files or folders are moved, renamed or deleted. The chosen master must exist; reconnect external volumes before processing.

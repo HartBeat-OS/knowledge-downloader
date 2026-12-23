@@ -21,8 +21,8 @@ verify_candidate() {
     [[ "$(plist "$1" CFBundleIdentifier)" == com.hartbeatos.videodownloader ]] &&
     [[ "$(plist "$1" CFBundleDisplayName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleName)" == "HartBeat OS Knowledge Harvester" ]] &&
-    [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.1 ]] &&
-    [[ "$(plist "$1" CFBundleVersion)" == 10849 ]] || return 1
+    [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.2 ]] &&
+    [[ "$(plist "$1" CFBundleVersion)" == 10853 ]] || return 1
     if plist "$1" HartBeatReleaseCandidate >/dev/null 2>&1; then return 1; fi
     for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png HartBeatOS-CrowdBuild-Invitation.jpg HartBeatOS-Genie.webp HartBeatOS-Maestro.webp HartBeatOS-Beats-Army.webp HartBeatOS-In-Action.webp; do
         [[ -s "$1/Contents/Resources/$document" ]] || return 1
@@ -36,7 +36,7 @@ verify_candidate() {
     /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
     printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeHarvester.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact v1.8.1 source build ==="
+echo "=== Verify exact v1.8.2 source build ==="
 verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
 if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit any running previous or current version with Command-Q first."; fi
 paths=("$DEST" "$PREVIOUS" "$OLD" "$USER_NEW" "$USER_PREVIOUS" "$USER_OLD")
@@ -56,6 +56,11 @@ for existing in "${paths[@]}"; do
             1.8.1)
                 case "$(plist "$existing" CFBundleVersion):$(plist "$existing" HartBeatReleaseCandidate 2>/dev/null || true)" in
                     10819:RC1|10820:RC2|10821:RC3|10822:RC4|10823:RC5|10824:RC6|10825:RC7|10826:RC8|10827:RC9|10828:RC10|10829:RC11|10830:RC12|10831:RC13|10832:RC14|10833:RC15|10834:RC16|10835:RC17|10836:RC18|10837:RC19|10838:RC20|10839:RC21|10840:RC22|10841:RC23|10842:RC24|10843:RC25|10844:RC26|10845:RC27|10846:RC28|10847:RC29|10848:RC30|10849:) ;;
+                    *) die "Unexpected installed candidate: $existing";;
+                esac;;
+            1.8.2)
+                case "$(plist "$existing" CFBundleVersion):$(plist "$existing" HartBeatReleaseCandidate 2>/dev/null || true)" in
+                    10850:RC1|10851:RC2|10852:RC3|10853:) ;;
                     *) die "Unexpected installed candidate: $existing";;
                 esac;;
             *) die "Refusing to replace an unexpected version: $existing";;
@@ -114,7 +119,7 @@ verify_candidate "$DEST"
 trap - ERR
 rmdir "$STAGE"
 "$LSREGISTER" -u "$APP" || true
-echo "=== Installed v1.8.1 build 10849 ==="
+echo "=== Installed v1.8.2 build 10853 ==="
 echo "BACKUP_PATH=$BACKUP"
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""
