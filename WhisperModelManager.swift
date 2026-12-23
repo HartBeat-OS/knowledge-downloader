@@ -305,7 +305,7 @@ final class WhisperManagerState: ObservableObject {
         let alert = NSAlert()
         alert.messageText = "Install Whisper \(spec.name)?"
         alert.informativeText = "Download approximately \(spec.sizeLabel) from the pinned whisper.cpp model repository on Hugging Face, verify SHA-256, and select it for local transcription. Existing models and recordings will not be changed." +
-            (WhisperModelStore.ramGiB < spec.minimumGiB ? "\n\nThis model exceeds our conservative RAM recommendation for your Mac and may run slowly." : "")
+            (WhisperModelStore.ramGiB < spec.minimumGiB ? "\n\nThis model exceeds our conservative RAM recommendation for your computer and may run slowly." : "")
         alert.addButton(withTitle: "Download & Install")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }

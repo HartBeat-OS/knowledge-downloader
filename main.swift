@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.3 RC5
+// HartBeat OS Knowledge Harvester v1.8.3 RC6
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -335,7 +335,7 @@ final class VideoModel: ObservableObject {
         }
         let alert = NSAlert()
         alert.messageText = "System Audio Capture"
-        alert.informativeText = "Record sound playing on your Mac, from any supported app or source. No screen video or microphone is recorded. Other apps and notifications may be included. Only record audio you are authorized to record."
+        alert.informativeText = "Record sound playing on your computer, from any supported app or source. No screen video or microphone is recorded. Other apps and notifications may be included. Only record audio you are authorized to record."
         let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 132))
         let titleLabel = NSTextField(labelWithString: "Recording name (folder name)")
         titleLabel.frame = NSRect(x: 0, y: 110, width: 400, height: 18)
@@ -635,7 +635,7 @@ final class VideoModel: ObservableObject {
 
     nonisolated static func localWhisperModel() -> String? {
         // Keep explicit selection and environment override, then choose the
-        // strongest installed model appropriate to the Mac's memory.
+        // strongest installed model appropriate to the computer's memory.
         if let selected = UserDefaults.standard.string(forKey: "whisperModelPath"), !selected.isEmpty {
             return validModel(selected) ? selected : nil
         }
@@ -1224,8 +1224,10 @@ struct AboutDownloaderView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("FREE knowledge capture and local speech transcription for macOS.")
+                    Text("FREE knowledge capture and local speech transcription.")
                         .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    Text("Current release: Apple Silicon macOS.")
+                        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                     HarvesterBrandStatement(compact: true)
                     Text(HarvesterBrand.description).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)

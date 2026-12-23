@@ -46,7 +46,7 @@ struct ProcessingProgressView: View {
                     Text("This stage only vs. " + comparison.description + " of the processed portion; excludes setup and review.")
                         .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
-                Text("Local processing speed depends on your Mac’s processor, available memory and workload. Please allow processing to finish; estimates may change.")
+                Text("Local processing speed depends on your computer’s processor, available memory and workload. Please allow processing to finish; estimates may change.")
                     .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(10)
@@ -118,7 +118,7 @@ struct VisualExtractionHelpView: View {
             Divider()
             Text("Potential savings: about 56–60 minutes of hands-on time (≈89–90%)")
                 .font(.headline).foregroundStyle(accent).fixedSize(horizontal: false, vertical: true)
-            Text("Illustrative assumptions, not a measured benchmark or a promised processing speed. The Mac processes locally and unattended; elapsed processing time is separate, varies with hardware, video, OCR and transcription settings, and may require more review. The processing panel reports actual elapsed time and measured stage estimates when available. During visual analysis or transcription, it estimates human time saved by comparing the processed portion at normal playback speed with elapsed stage time; this is not measured labor and is not added across stages.")
+            Text("Illustrative assumptions, not a measured benchmark or a promised processing speed. Your computer processes locally and unattended; elapsed processing time is separate, varies with hardware, video, OCR and transcription settings, and may require more review. The processing panel reports actual elapsed time and measured stage estimates when available. During visual analysis or transcription, it estimates human time saved by comparing the processed portion at normal playback speed with elapsed stage time; this is not measured labor and is not added across stages.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -147,7 +147,7 @@ struct VisualExtractionHelpView: View {
                         Text("Go Beyond Prompting.").font(.title2.bold()).foregroundStyle(accent)
                         Text("Feed Your AI with Visual Knowledge.").font(.title3.bold())
                             .fixedSize(horizontal: false, vertical: true)
-                        Text("Many AI models cannot directly analyze video files; even video-capable models may have limits on duration, file size, context and token usage. Knowledge Harvester uses your own Mac’s processing power and memory to extract visual knowledge from supported videos locally, without consuming AI provider tokens during extraction.")
+                        Text("Many AI models cannot directly analyze video files; even video-capable models may have limits on duration, file size, context and token usage. Knowledge Harvester uses your local computer’s processing power and memory to extract visual knowledge from supported videos locally, without consuming AI provider tokens during extraction.")
                             .font(.callout).fixedSize(horizontal: false, vertical: true)
                         Text("Give your AI more than a prompt").font(.headline).foregroundStyle(accent)
                         step("Your prompt or instructions", detail: "Tell your AI what you want to learn, create or accomplish.", icon: "text.bubble")
@@ -199,7 +199,7 @@ struct VisualExtractionHelpView: View {
                         .font(.callout).fixedSize(horizontal: false, vertical: true)
                     Text("JPEG uses smaller lossy files (quality 85%). PNG preserves decoded image pixels without lossy recompression. OCR helps select frames; it does not export recognized text as a transcript.")
                         .font(.callout).fixedSize(horizontal: false, vertical: true)
-                    step("Processing speed depends on your Mac", detail: "All extraction, OCR and Whisper transcription run locally. Processor performance, available memory, other running apps, video length/resolution and selected settings can affect processing time. A long-running job on slower hardware does not necessarily indicate a problem. Allow active processing to finish, and consider closing unnecessary memory-intensive apps. If you regularly need faster turnaround, consider a faster Apple Silicon Mac with sufficient memory. If an error appears or processing stops making progress for an unusually long time, investigate rather than assuming the hardware is the cause.", icon: "cpu")
+                    step("Processing speed depends on your computer", detail: "All extraction, OCR and Whisper transcription run locally. Processor performance, available memory, other running apps, video length/resolution and selected settings can affect processing time. A long-running job on slower hardware does not necessarily indicate a problem. Allow active processing to finish, and consider closing unnecessary memory-intensive apps. If you regularly need faster turnaround, consider a faster supported computer with sufficient memory. If an error appears or processing stops making progress for an unusually long time, investigate rather than assuming the hardware is the cause.", icon: "cpu")
                     Text("FREE · Private · Local processing").font(.headline).foregroundStyle(accent)
                     Text("Processing progress is stage-specific. Elapsed time updates independently; an estimate is shown only when real work measurements are available.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

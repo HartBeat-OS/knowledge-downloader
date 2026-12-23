@@ -150,7 +150,7 @@ struct IllustratedGuidePanel: View {
                       detail: "Capture authorized media, transcribe speech, extract useful visuals and retain source context when available.", tint: .green)
             GuideArrow()
             GuideTile(icon: "folder", title: "Your local knowledge library",
-                      detail: "Organized files on your Mac. Optionally extract visuals from saved video and create an AI Knowledge Package.", tint: .purple)
+                      detail: "Organized files on your local computer. Optionally extract visuals from saved video and create an AI Knowledge Package.", tint: .purple)
             GuideArrow()
             GuideTile(icon: "archivebox", title: "AI Knowledge Package",
                       detail: "Timestamped snapshots, available transcript and source context; optional compact ZIP for an AI tool.", tint: .orange)

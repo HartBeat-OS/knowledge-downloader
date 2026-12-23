@@ -1,3 +1,8 @@
+# v1.8.3 RC6 — development candidate (build 10859)
+
+- Use platform-neutral wording (“your computer,” “your local computer,” “supported computer”) in visual knowledge help, processing timer, model memory guidance, audio-capture descriptions, permission prompt, illustrated instructions and general product documentation.
+- Preserve explicit current Apple Silicon/macOS compatibility, platform-specific setup/permission explanations and native technical dependencies. No cross-platform development or changes to processing behavior. Stable v1.8.2 remains unchanged.
+
 # v1.8.3 RC5 — development candidate (build 10858)
 
 - Add the “Go Beyond Prompting / Feed Your AI with Visual Knowledge” opening to How It Works and document the prompt + transcript + selected images workflow, including silent/slide-only media. Explain that supported local extraction uses no AI provider tokens while later use with an external AI may incur charges. Avoid universal video capability or guaranteed quality/savings claims.

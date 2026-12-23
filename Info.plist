@@ -21,13 +21,13 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.8.3</string>
 	<key>CFBundleVersion</key>
-	<string>10858</string>
+	<string>10859</string>
 	<key>HartBeatReleaseCandidate</key>
-	<string>RC5</string>
+	<string>RC6</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Record audio playing on your Mac only when you start System Audio Capture. No microphone or screen images are captured in this mode.</string>
+	<string>Record audio playing on your computer only when you start System Audio Capture. No microphone or screen images are captured in this mode.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record your narration only when you enable Microphone for a screen recording.</string>
 	<key>NSHighResolutionCapable</key>

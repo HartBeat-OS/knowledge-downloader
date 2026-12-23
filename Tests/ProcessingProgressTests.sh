@@ -28,7 +28,7 @@ done
 grep -Fq 'Est. human time saved' ProcessingProgressView.swift
 grep -Fq 'manualComparison: .viewing' VisualKnowledgeEngine.swift
 grep -Fq 'manualComparison: .listening' ProcessingProgress.swift
-grep -Fq 'Processing speed depends on your Mac' ProcessingProgressView.swift
+grep -Fq 'Processing speed depends on your computer' ProcessingProgressView.swift
 grep -Fq 'available memory and workload' ProcessingProgressView.swift
 for f in ProcessingProgressView.swift VisualKnowledgeView.swift USER_GUIDE.md; do
     grep -Fq '100% capture is not guaranteed' "$f"
@@ -37,4 +37,13 @@ done
 for needle in 'Feed Your AI with Visual Knowledge.' 'without consuming AI provider tokens during extraction' 'No audio? No problem.' 'Text-only models' 'may still consume tokens or incur charges' 'improvement is not guaranteed'; do
     grep -Fq "$needle" ProcessingProgressView.swift
 done
+for file in ProcessingProgressView.swift IllustratedInstructions.swift WhisperModelManager.swift main.swift Info.plist USER_GUIDE.md README.md ABOUT.md; do
+    if grep -Ei 'your (own )?Mac([[:punct:][:space:]]|$)|the Mac’s processing power|a faster Apple Silicon Mac|The Mac processes locally' "$file"; then
+        echo "Platform-specific product copy regressed in $file" >&2
+        exit 1
+    fi
+done
+grep -Fq 'Current release: Apple Silicon macOS.' main.swift
+grep -Fq 'Apple Silicon Mac required.' README.md
+grep -Fq 'Available for Apple Silicon Macs' ShareInvitationPolicy.swift
 echo 'How It Works route, pinned stage timer and all long-processing workflow source checks passed.'

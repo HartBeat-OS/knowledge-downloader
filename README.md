@@ -8,11 +8,11 @@
 
 Harvest. Extract. Organize Knowledge. Empower Your AI.
 
-A free, native macOS knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
+A free knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
 
-**Development candidate: v1.8.3 RC5 · build 10858 · Apple Silicon · source edition**
+**Development candidate: v1.8.3 RC6 · build 10859 · Apple Silicon · source edition**
 
-Public stable release remains [v1.8.2](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.2). RC5 explains why local visual knowledge preparation can enrich AI prompts and avoid provider token usage during extraction, including silent and slide-only videos. RC4 expanded the offline How It Works guide with sample-versus-save counts, an illustrative hands-on time comparison and sensitivity guidance. The live timer shows a stage-only estimated human time saving for measured visual analysis and transcription, compared with 1× playback. RC3 added the native How It Works visual extraction guide plus shared live elapsed time and measurement-based stage progress across download, transcription, recording post-processing, Batch Mode, visual extraction and Whisper model installation.
+Public stable release remains [v1.8.2](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.2). RC6 uses platform-neutral product language while preserving current Apple Silicon requirements. RC5 explains why local visual knowledge preparation can enrich AI prompts and avoid provider token usage during extraction, including silent and slide-only videos. RC4 expanded the offline How It Works guide with sample-versus-save counts, an illustrative hands-on time comparison and sensitivity guidance. The live timer shows a stage-only estimated human time saving for measured visual analysis and transcription, compared with 1× playback. RC3 added the native How It Works visual extraction guide plus shared live elapsed time and measurement-based stage progress across download, transcription, recording post-processing, Batch Mode, visual extraction and Whisper model installation.
 
 New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple Silicon compatibility note and visible public GitHub link. One Copy Message button copies exactly the displayed text; no automatic send or clipboard change until requested. See the [release notes](docs/releases/v1.8.2.md).
 
@@ -42,16 +42,16 @@ New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple S
 
 ### Go Beyond Prompting: Feed Your AI with Visual Knowledge
 
-Many AI systems cannot accept video directly, and even video-capable models can have duration, context, file-size and token limits. Use your Mac to prepare a reusable visual knowledge package locally without using provider tokens for frame extraction, OCR or local Whisper transcription. Supply your prompt, the relevant timestamped transcript when speech is available, and the selected images to a compatible multimodal AI. Silent reels and slide-only videos can be useful even without a transcript. Unzip the optional knowledge package and choose inputs your AI accepts. External AI analysis can still consume provider tokens or incur fees. Improved output and token savings are not guaranteed; verify the extracted material against the original.
+Many AI systems cannot accept video directly, and even video-capable models can have duration, context, file-size and token limits. Use your local computer to prepare a reusable visual knowledge package locally without using provider tokens for frame extraction, OCR or local Whisper transcription. Supply your prompt, the relevant timestamped transcript when speech is available, and the selected images to a compatible multimodal AI. Silent reels and slide-only videos can be useful even without a transcript. Unzip the optional knowledge package and choose inputs your AI accepts. External AI analysis can still consume provider tokens or incur fees. Improved output and token savings are not guaranteed; verify the extracted material against the original.
 
 ## Build and install
 
 Apple Silicon Mac required. Intel Mac, Windows and Ubuntu ports are deferred while we focus on quality and reliability on the existing platform. No mobile version is available. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
 
-Quit previous app copies. For RC5 testing, use a fresh checkout of the development branch 1.8.3-RC5. For stable use, select the public v1.8.2 tag instead:
+Quit previous app copies. For RC6 testing, use a fresh checkout of the development branch 1.8.3-RC6. For stable use, select the public v1.8.2 tag instead:
 
 ```bash
-git clone --branch 1.8.3-RC5 --single-branch \
+git clone --branch 1.8.3-RC6 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git
 cd knowledge-harvester
 bash build-mac.sh && bash install-mac.sh --install
