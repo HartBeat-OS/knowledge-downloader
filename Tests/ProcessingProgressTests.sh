@@ -22,4 +22,12 @@ grep -Fq 'advances >= 2' ProcessingProgress.swift
 grep -Fq 'now - $0 > 30' ProcessingProgress.swift
 grep -Fq '"$ROOT/Tests/ProcessingProgressTests.swift"' build-mac.sh
 grep -Fq 'mv "$STAGE/processing-progress-tests" "$ROOT/build/processing-progress-tests"' build-mac.sh
+for needle in 'One sample per second is not one saved image per second' '108,000' '3,600' '40–80' '63–67 min' '56–60 minutes' 'not a measured benchmark' 'Choose your sensitivity' '2,000 saved snapshots'; do
+    grep -Fq "$needle" ProcessingProgressView.swift
+done
+grep -Fq 'Est. human time saved' ProcessingProgressView.swift
+grep -Fq 'manualComparison: .viewing' VisualKnowledgeEngine.swift
+grep -Fq 'manualComparison: .listening' ProcessingProgress.swift
+grep -Fq 'Processing speed depends on your Mac' ProcessingProgressView.swift
+grep -Fq 'available memory and workload' ProcessingProgressView.swift
 echo 'How It Works route, pinned stage timer and all long-processing workflow source checks passed.'

@@ -1,4 +1,4 @@
-# Instructions — HartBeat OS Knowledge Harvester v1.8.3 RC3
+# Instructions — HartBeat OS Knowledge Harvester v1.8.3 RC4
 
 ## From media to reusable knowledge
 
@@ -94,5 +94,13 @@ See the installation guide and About > Credits & Licenses for setup, software ac
 ### How It Works and processing time
 
 Choose **How It Works** below **Choose Videos…** for an offline, movable, resizable explanation of direct video frame extraction. It explains the Intelligent, Fixed Interval and Hybrid modes, Apple's AVFoundation and Vision OCR, HartBeat OS's visual selection, JPEG/PNG, and the optional local Whisper transcript and knowledge-only ZIP.
+
+Intelligent and Hybrid analyze one frame per second in memory (up to 960 × 540); only selected frames are exported (up to 1920 × 1080). For a one-hour 30-fps presentation with 40 slides, 108,000 source frames yield 3,600 examined samples and might yield 40–80 saved images. Actual output varies. Major changes is more selective, Balanced is the general-purpose choice, and Detailed is more sensitive. Fixed Interval saves on schedule; Hybrid adds scheduled snapshots. The limit is 2,000 saved images per package and 4 hours per video.
+
+Illustrative hands-on comparison: watching at normal speed and pausing 5 seconds per manually saved image takes about 63–67 minutes for 40–80 images; assuming 2 minutes to configure extraction and 5 minutes to review gives 7 minutes of hands-on effort, potentially saving 56–60 minutes (about 89–90%). These are assumptions, not measured processing speeds or guarantees. Unattended local processing time is separate and depends on Mac hardware, video and settings.
+
+During measured visual analysis or Whisper transcription, the processing panel shows estimated human time saved in hours and minutes versus manual viewing/listening at 1× of the portion processed, minus actual elapsed time in that stage (never negative). This is a stage-only illustrative comparison, not measured labor or a whole-job saving. Setup and review are excluded. No value appears for unknown/stale progress or unrelated stages, and the values are never summed across stages.
+
+Local processing speed depends on processor performance, available memory, other running apps, media length/resolution, OCR and Whisper settings. Allow active processing to finish. Closing unnecessary memory-intensive apps may help; for frequent large jobs, consider a faster Apple Silicon Mac with sufficient memory. Investigate reported errors or an unusually prolonged lack of progress rather than assuming the hardware is the cause.
 
 During a long processing job, a pinned panel shows elapsed time, the active stage and item count where applicable. It displays a current-stage percentage only when measured work units are available (downloaded bytes, decoded media time, Whisper's progress callback, samples or exported images). Estimated remaining time applies to the current stage, not the entire job. The estimate waits for several measured advances; it disappears if data becomes stale. Unknown durations, unsupported progress output and final compression/verification show elapsed time without invented progress. Batch pause/resume starts a fresh active-run timer. Live capture retains its independent recording indicator. Existing cancellation and pause-after-item behavior is unchanged. Nothing is sent to an AI network service.

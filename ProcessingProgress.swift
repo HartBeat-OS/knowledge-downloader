@@ -1,5 +1,16 @@
 import Foundation
 
+// Comparisons are intentionally scoped to stages with a media timeline.
+enum ManualTimeComparison: Sendable {
+    case viewing, listening
+    var description: String {
+        switch self {
+        case .viewing: return "manual viewing at 1×"
+        case .listening: return "manual listening at 1×"
+        }
+    }
+}
+
 // One in-memory session per active operation. Only numeric work measurements
 // and fixed stage labels are retained; no media, command output or telemetry.
 struct ProcessingSnapshot: Sendable {
@@ -10,6 +21,15 @@ struct ProcessingSnapshot: Sendable {
     let remaining: TimeInterval?
     let stale: Bool
     let mediaDuration: TimeInterval?
+    let manualTimeComparison: ManualTimeComparison?
+    let estimatedManualTimeSaved: TimeInterval?
+
+    static func humanTime(_ seconds: TimeInterval) -> String {
+        let minutes = Int(min(3599999, max(0, seconds.isFinite ? seconds : 0)) / 60)
+        if minutes == 0 { return seconds > 0 ? "Under 1 min" : "0 min" }
+        if minutes < 60 { return String(minutes) + " min" }
+        return String(minutes / 60) + " hr " + String(minutes % 60) + " min"
+    }
 
     static func clock(_ seconds: TimeInterval) -> String {
         let n = Int(min(3599999, max(0, seconds.isFinite ? seconds : 0)))
@@ -31,6 +51,7 @@ final class ProcessingSession: @unchecked Sendable {
     private var baseline: (Double, TimeInterval)?
     private var advances = 0
     private var duration: TimeInterval?
+    private var manualComparison: ManualTimeComparison?
 
     init(_ stage: String, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         self.stage = stage
@@ -44,12 +65,14 @@ final class ProcessingSession: @unchecked Sendable {
     }
 
     func begin(_ label: String, mediaDuration: TimeInterval? = nil,
+               manualComparison: ManualTimeComparison? = nil,
                now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         lock.lock(); defer { lock.unlock() }
         stage = label
         stageStart = now
         completed = nil; total = nil; baseline = nil; advances = 0; lastMeasurement = nil
         duration = mediaDuration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        self.manualComparison = manualComparison
     }
 
     func report(completed value: Double, total count: Double, allowRestart: Bool = false,
@@ -85,8 +108,16 @@ final class ProcessingSession: @unchecked Sendable {
                 if eta.isFinite && eta > 0 && eta < 86400 { remaining = eta }
             }
         }
+        // This is a comparison to 1× playback of the covered portion only.
+        // Do not sum video analysis and transcription, or claim actual labor saved.
+        // No estimate for an unknown timeline, stale progress, or unrelated stage.
+        var saved: TimeInterval?
+        if manualComparison != nil, !stale, let duration, let fraction, fraction > 0 {
+            saved = max(0, duration * fraction - max(0, now - stageStart))
+        }
         return ProcessingSnapshot(stage: stage, item: item, elapsed: elapsed, fraction: fraction,
-                                  remaining: remaining, stale: stale, mediaDuration: duration)
+                                  remaining: remaining, stale: stale, mediaDuration: duration,
+                                  manualTimeComparison: manualComparison, estimatedManualTimeSaved: saved)
     }
 }
 
@@ -205,7 +236,7 @@ enum ProcessingCommand {
     static func whisper(_ executable: String, _ args: [String], wav: String, ffmpeg: String,
                         session: ProcessingSession?, collect: Bool = true) throws -> String {
         guard let session else { return try checked(executable, args, collect: collect) }
-        session.begin("Transcribing audio locally with Whisper", mediaDuration: duration(wav, ffmpeg: ffmpeg))
+        session.begin("Transcribing audio locally with Whisper", mediaDuration: duration(wav, ffmpeg: ffmpeg), manualComparison: .listening)
         return try checked(executable, args + ["-pp"], collect: collect) {
             ProcessingSignals.whisper($0, into: session)
         }

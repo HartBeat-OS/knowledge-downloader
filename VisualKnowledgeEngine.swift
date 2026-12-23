@@ -273,7 +273,7 @@ enum VisualKnowledgeEngine {
         var selector = VisualSelector(options: options)
         var records: [VisualSnapshot] = []
         let times = VisualPolicy.times(duration: duration, options: options)
-        session?.begin("Analyzing video frames", mediaDuration: duration)
+        session?.begin("Analyzing video frames", mediaDuration: duration, manualComparison: .viewing)
         for (i, seconds) in times.enumerated() {
             try Task.checkCancellation()
             session?.report(completed: Double(i), total: Double(times.count))
