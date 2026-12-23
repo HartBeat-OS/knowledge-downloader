@@ -54,3 +54,4 @@ echo 'How It Works route, pinned stage timer and all long-processing workflow so
 grep -Fq 'One ZIP. All your harvested frames.' ProcessingProgressView.swift
 grep -Fq 'every saved video frame is included' ProcessingProgressView.swift
 grep -Fq 'Upload the ZIP if your AI supports it' ProcessingProgressView.swift
+grep -Fq 'Original video and audio, raw SRT subtitles and internal JSON are excluded' ProcessingProgressView.swift
