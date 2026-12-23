@@ -10,6 +10,8 @@ enum HarvesterBrand {
     static let crowdBuild = URL(string: "https://hartbeatos.com/crowdbuild/")!
     // Temporary public homepage; replace only after the founder verifies our listing.
     static let reviewDestination = URL(string: "https://www.trustpilot.com/")!
+    static let githubRepository = URL(string: "https://github.com/HartBeat-OS/knowledge-harvester")!
+    static let githubIssues = URL(string: "https://github.com/HartBeat-OS/knowledge-harvester/issues")!
     static let invitationTitle = "Your Invitation to Build a Better AI Future"
     static let beyondPrompting = "Go Beyond Prompting."
     static let feed = "Feed Your AI with Harvested Knowledge."
@@ -60,14 +62,15 @@ struct InvitationHotSurface: ViewModifier {
     }
 }
 
-// Review invitation, not an aggregate rating. No reviews are fetched, scored
-// or submitted by the app; only a user-initiated link opens the homepage.
+// Feedback invitation, not an aggregate rating. The button opens a local
+// chooser only, and native Links open the user's browser on explicit selection.
 @MainActor
-struct ReviewInvitationLink: View {
+struct FeedbackInvitationButton: View {
+    let onOpen: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Link(destination: HarvesterBrand.reviewDestination) {
+        Button(action: onOpen) {
             VStack(spacing: 3) {
                 HStack(spacing: 4) {
                     ForEach(0..<5, id: \.self) { _ in
@@ -80,8 +83,8 @@ struct ReviewInvitationLink: View {
                 Text("How useful is this app?")
                     .font(.caption.bold())
                 HStack(spacing: 3) {
-                    Text("Share feedback on Trustpilot").font(.caption2)
-                    Image(systemName: "arrow.up.right").font(.caption2)
+                    Text("Share Feedback").font(.caption2)
+                    Image(systemName: "chevron.right").font(.caption2)
                         .accessibilityHidden(true)
                 }
                 .foregroundStyle(HarvesterBrand.accent(scheme))
@@ -93,9 +96,83 @@ struct ReviewInvitationLink: View {
         }
         .buttonStyle(.plain)
         .modifier(InvitationHotSurface())
-        .help("Open Trustpilot’s homepage. Our review profile is not linked yet.")
-        .accessibilityLabel("Share honest feedback on Trustpilot")
-        .accessibilityHint("Opens the Trustpilot homepage in your browser. No rating is displayed or submitted.")
+        .help("Choose Trustpilot or GitHub to share feedback. No rating is displayed.")
+        .accessibilityLabel("Share Feedback")
+        .accessibilityHint("Opens the feedback options. No rating is displayed or submitted.")
+    }
+}
+
+@MainActor
+struct FeedbackChooserView: View {
+    let onClose: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    private func option(_ title: String, detail: String, icon: String, destination: URL) -> some View {
+        Link(destination: destination) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(HarvesterBrand.accent(scheme))
+                    .frame(width: 30)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline).foregroundStyle(.primary)
+                    Text(detail).font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "arrow.up.right")
+                    .font(.caption.bold()).foregroundStyle(HarvesterBrand.accent(scheme))
+                    .accessibilityHidden(true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 9).fill(Color.secondary.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1).allowsHitTesting(false))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .modifier(InvitationHotSurface())
+        .accessibilityLabel(title)
+        .accessibilityHint(detail + " Opens in your browser.")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Your Feedback Matters").font(.title2.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Close") { onClose() }.keyboardShortcut(.cancelAction)
+                    .fixedSize()
+            }
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Help us make HartBeat OS Knowledge Harvester better. Choose one or more ways to share your experience.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    option("Review on Trustpilot",
+                           detail: "Share an honest review. Opens the homepage until our review profile is linked.",
+                           icon: "text.bubble", destination: HarvesterBrand.reviewDestination)
+                    option("Star on GitHub",
+                           detail: "Open the project and click Star to show your support.",
+                           icon: "star", destination: HarvesterBrand.githubRepository)
+                    option("Report a Bug or Suggest a Feature",
+                           detail: "Share technical feedback in GitHub Issues. Issues are public; omit private information.",
+                           icon: "lightbulb", destination: HarvesterBrand.githubIssues)
+                    Text("All feedback is optional. Links open in your browser; the app does not collect or submit feedback.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 4)
+                .padding(.trailing, 28)
+                .padding(.vertical, 4)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

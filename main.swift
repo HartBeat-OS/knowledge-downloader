@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC29
+// HartBeat OS Knowledge Harvester v1.8.1 RC30
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1026,7 +1026,7 @@ struct KnowledgeMultitoolBadge: View {
 }
 
 enum HelpPage: String, Identifiable, Hashable {
-    case about, instructions, installation, credits, dependencies
+    case about, instructions, installation, credits, dependencies, feedback
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -1035,6 +1035,7 @@ enum HelpPage: String, Identifiable, Hashable {
         case .installation: return "Setup & Installation"
         case .credits: return "Credits & Licenses"
         case .dependencies: return "Software & Dependencies"
+        case .feedback: return "Share Feedback"
         }
     }
 }
@@ -1054,8 +1055,10 @@ final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDele
 
         let available = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame
             ?? NSRect(x: 0, y: 0, width: 960, height: 740)
-        let width = min(page == .instructions ? 800 : 760, max(340, available.width - 48))
-        let height = min(680, max(240, available.height - 85))
+        let preferredWidth: CGFloat = page == .feedback ? 490 : (page == .instructions ? 800 : 760)
+        let preferredHeight: CGFloat = page == .feedback ? 470 : 680
+        let width = min(preferredWidth, max(340, available.width - 48))
+        let height = min(preferredHeight, max(240, available.height - 85))
         let information = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: width, height: height),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -1074,7 +1077,7 @@ final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDele
         ))
         hosting.sizingOptions = []
         information.contentViewController = hosting
-        information.contentMinSize = NSSize(width: min(480, width), height: min(320, height))
+        information.contentMinSize = NSSize(width: min(page == .feedback ? 360 : 480, width), height: min(320, height))
         information.setContentSize(NSSize(width: width, height: height))
         // Cascade slightly from the center, while keeping the whole frame onscreen.
         let frame = information.frame
@@ -1122,7 +1125,7 @@ struct BundledHelpView: View {
         case .instructions: return read("USER_GUIDE", "md")
         case .installation: return read("INSTALL_MAC", "md")
         case .credits: return read("ThirdPartyNotices", "txt") + "\n\n──────── HartBeat OS source license ────────\n\n" + read("LICENSE", "txt")
-        case .about, .dependencies: return ""
+        case .about, .dependencies, .feedback: return ""
         }
     }
 
@@ -1202,6 +1205,7 @@ struct InformationPageView: View {
         switch page {
         case .about: AboutDownloaderView(onClose: onClose, onOpen: onOpen)
         case .dependencies: DependenciesView(onClose: onClose)
+        case .feedback: FeedbackChooserView(onClose: onClose)
         case .instructions, .installation, .credits:
             BundledHelpView(page: page, onClose: onClose)
         }
@@ -1232,6 +1236,10 @@ struct AboutDownloaderView: View {
                     HartBeatArchitectAttribution(compact: true)
                     HartBeatWebsitePaths(compact: true)
                     Divider()
+                    Button { onOpen(.feedback) } label: {
+                        Label("Share Feedback", systemImage: "text.bubble")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.buttonStyle(.bordered)
                     ReleaseUpdateView()
                     Text("Copyright © 2026 UpperStatus, Inc.").font(.caption)
                     Text("Application source code: MIT. The original HartBeat-OS copyright and license are preserved. HartBeat OS names and logo artwork are separately owned. Third-party technologies retain their own licenses.")
@@ -1610,7 +1618,7 @@ struct ContentView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 4) {
             VStack(spacing: 0) {
-                ReviewInvitationLink().disabled(appBusy)
+                FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)
                 HartBeatLogo().frame(width: 220, height: 81)
             }
             .frame(width: 220)

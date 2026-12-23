@@ -23,17 +23,38 @@ grep -Fq '.frame(width: 80, height: 95)' main.swift
 grep -Fq '.rotationEffect(.degrees(15))' main.swift
 grep -Fq '.frame(width: 80, height: 81)' main.swift
 grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)' main.swift
-# Review invitation must remain above the original independent homepage logo.
-grep -B1 -A2 -F 'ReviewInvitationLink().disabled(appBusy)' main.swift | grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)'
+# The neutral entry point above the independent logo opens a local chooser,
+# not a website or rating widget. About uses the same modeless window.
+grep -B1 -A2 -F 'FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)' main.swift | grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)'
 grep -Fq 'static let reviewDestination = URL(string: "https://www.trustpilot.com/")!' InvitationBranding.swift
-review_source=$(awk '/struct ReviewInvitationLink: View/{f=1} /struct InvitationArtwork/{f=0} f' InvitationBranding.swift)
-grep -Fq 'Link(destination: HarvesterBrand.reviewDestination)' <<< "$review_source"
+grep -Fq 'static let githubRepository = URL(string: "https://github.com/HartBeat-OS/knowledge-harvester")!' InvitationBranding.swift
+grep -Fq 'static let githubIssues = URL(string: "https://github.com/HartBeat-OS/knowledge-harvester/issues")!' InvitationBranding.swift
+review_source=$(awk '/struct FeedbackInvitationButton: View/{f=1} /struct FeedbackChooserView: View/{f=0} f' InvitationBranding.swift)
+grep -Fq 'Button(action: onOpen)' <<< "$review_source"
 grep -Fq 'ForEach(0..<5' <<< "$review_source"
 grep -Fq 'Image(systemName: "star")' <<< "$review_source"
 grep -Fq 'How useful is this app?' <<< "$review_source"
-grep -Fq 'Share feedback on Trustpilot' <<< "$review_source"
+grep -Fq 'Share Feedback' <<< "$review_source"
 grep -Fq 'No rating is displayed or submitted.' <<< "$review_source"
-! grep -Eq 'star\.fill|5\.0|App of the Year|TrustScore|URLSession|NSWorkspace|onAppear' <<< "$review_source"
+! grep -Eq 'Link\(|star\.fill|5\.0|App of the Year|TrustScore|URLSession|NSWorkspace|onAppear' <<< "$review_source"
+chooser_source=$(awk '/struct FeedbackChooserView: View/{f=1} /struct InvitationArtwork/{f=0} f' InvitationBranding.swift)
+grep -Fq 'Link(destination: destination)' <<< "$chooser_source"
+grep -Fq 'option("Review on Trustpilot",' <<< "$chooser_source"
+grep -Fq 'destination: HarvesterBrand.reviewDestination' <<< "$chooser_source"
+grep -Fq 'option("Star on GitHub",' <<< "$chooser_source"
+grep -Fq 'destination: HarvesterBrand.githubRepository' <<< "$chooser_source"
+grep -Fq 'option("Report a Bug or Suggest a Feature",' <<< "$chooser_source"
+grep -Fq 'destination: HarvesterBrand.githubIssues' <<< "$chooser_source"
+grep -Fq 'Issues are public; omit private information.' <<< "$chooser_source"
+grep -Fq 'homepage until our review profile is linked' <<< "$chooser_source"
+grep -Fq 'All feedback is optional.' <<< "$chooser_source"
+grep -Fq 'Button("Close") { onClose() }.keyboardShortcut(.cancelAction)' <<< "$chooser_source"
+grep -Fq 'ScrollView {' <<< "$chooser_source"
+grep -Fq '.padding(.trailing, 28)' <<< "$chooser_source"
+! grep -Eq 'star\.fill|URLSession|NSWorkspace|onAppear|\.sheet\(' <<< "$chooser_source"
+grep -Fq 'case .feedback: FeedbackChooserView(onClose: onClose)' main.swift
+grep -A2 -F 'Button { onOpen(.feedback) }' main.swift | grep -Fq 'Label("Share Feedback"'
+echo 'Neutral feedback chooser routes, optional links, and independent logo checks passed.'
 
 grep -Fq '.help("The Swiss Army Knife of Knowledge Harvesting")' main.swift
 grep -Fq '.frame(width: 560, height:' main.swift

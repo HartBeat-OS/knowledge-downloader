@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Source-policy tests. Actual window interaction requires the Mac GUI.
-grep -Fq 'case about, instructions, installation, credits, dependencies' main.swift
+grep -Fq 'case about, instructions, installation, credits, dependencies, feedback' main.swift
 grep -Fq 'final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDelegate' main.swift
 grep -Fq 'private var windows: [HelpPage: NSWindow] = [:]' main.swift
 grep -Fq 'if let existing = windows[page]' main.swift
@@ -21,6 +21,7 @@ grep -Fq 'func windowWillClose(_ notification: Notification)' main.swift
 grep -Fq 'windows.removeAll()' main.swift
 grep -Fq 'case .about: AboutDownloaderView(onClose: onClose, onOpen: onOpen)' main.swift
 grep -Fq 'case .dependencies: DependenciesView(onClose: onClose)' main.swift
+grep -Fq 'case .feedback: FeedbackChooserView(onClose: onClose)' main.swift
 grep -Fq 'case .instructions, .installation, .credits:' main.swift
 grep -Fq 'BundledHelpView(page: page, onClose: onClose)' main.swift
 grep -Fq 'Button("About") { openInformation(.about) }' main.swift

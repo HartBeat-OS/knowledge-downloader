@@ -1,3 +1,9 @@
+# v1.8.1 RC30 — development candidate
+
+- Build 10848. Replace the Trustpilot-only link with a platform-neutral Share Feedback button above the main logo, retaining five gold outline stars as an invitation rather than a rating.
+- A small independent native chooser offers Review on Trustpilot (homepage pending verified profile), Star on GitHub (repository), and Report a Bug or Suggest a Feature (public GitHub Issues). Return to the chooser to use both platforms; Close, Escape, or the native close control dismiss it. About opens the same chooser.
+- No automatic browser launch, feedback collection, review submission, selected rating, incentive, or repository settings changes. The chooser follows existing auxiliary-window cleanup on capture and busy operations.
+
 # v1.8.1 RC29 — development candidate
 
 - Build 10847. Add a native, optional feedback link above the main window logo with five outlined gold stars, “How useful is this app?” and “Share feedback on Trustpilot.” No star score, award claim, selected rating, incentive or review submission.
