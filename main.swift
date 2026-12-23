@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.3 RC2
+// HartBeat OS Knowledge Harvester v1.8.3 RC3
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -39,7 +39,8 @@ final class VideoModel: ObservableObject {
     }
     @Published private(set) var masterFolder: String
     var folder: String { LibraryDestination.library(in: masterFolder).path }
-    @Published var busy = false
+    @Published var busy = false { didSet { if !busy { processing = nil } } }
+    @Published private(set) var processing: ProcessingSession?
     @Published var status = "Ready to download"
     @Published var showCaptureFallback = false
     @Published var showWhisperSettings = false
@@ -105,13 +106,16 @@ final class VideoModel: ObservableObject {
         guard let destination = preparedLibrary() else { return }
         busy = true
         status = "Transcribing existing media locally (no video download)..."
+        let session = ProcessingSession("Preparing local media transcription")
+        processing = session
         Task.detached {
             do {
                 let fm = FileManager.default
                 guard let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"].first(where: { fm.isExecutableFile(atPath: $0) }) else {
                     throw NSError(domain: "HartBeatDownloader", code: 2, userInfo: [NSLocalizedDescriptionKey: "FFmpeg missing."])
                 }
-                let transcript = try Self.localTranscription(audioPath: media.path, outputFolder: destination, ffmpeg: ffmpeg)
+                let transcript = try Self.localTranscription(audioPath: media.path, outputFolder: destination, ffmpeg: ffmpeg, session: session)
+                session.begin("Saving transcript")
                 let root = try LibraryDestination.prepare(path: destination)
                 let actualMedia = media.standardizedFileURL.resolvingSymlinksInPath()
                 let parent = actualMedia.deletingLastPathComponent()
@@ -297,9 +301,11 @@ final class VideoModel: ObservableObject {
                     if let partial { NSWorkspace.shared.open(partial.folder) }
                 case .success(.some(let job)):
                     self.status = "Validating video, extracting audio and transcribing locally…"
+                    let session = ProcessingSession("Preparing screen recording")
+                    self.processing = session
                     Task.detached {
                         do {
-                            let transcribed = try job.process()
+                            let transcribed = try job.process(session: session)
                             await MainActor.run {
                                 self.busy = false
                                 self.status = transcribed ? "Screen recording, audio and transcript saved." :
@@ -392,9 +398,11 @@ final class VideoModel: ObservableObject {
                     NSWorkspace.shared.open(capture.folder)
                 case .success(let finished):
                     self.status = "Validating audio and processing locally…"
+                    let session = ProcessingSession("Preparing system audio recording")
+                    self.processing = session
                     Task.detached {
                         do {
-                            let message = try finished.process()
+                            let message = try finished.process(session: session)
                             await MainActor.run {
                                 self.busy = false
                                 self.status = message
@@ -506,6 +514,8 @@ final class VideoModel: ObservableObject {
         let authProfile = UserDefaults.standard.string(forKey: "browserAuthenticationProfile") ?? "Default"
         busy = true
         status = "Downloading video and checking captions..."
+        let session = ProcessingSession("Preparing authorized video download")
+        processing = session
 
         Task.detached {
             do {
@@ -513,7 +523,7 @@ final class VideoModel: ObservableObject {
                     link: link,
                     platform: source,
                     destination: destination,
-                    browserAuthentication: authEnabled ? (authBrowser, authProfile) : nil
+                    browserAuthentication: authEnabled ? (authBrowser, authProfile) : nil, session: session
                 )
 
                 await MainActor.run {
@@ -549,33 +559,10 @@ final class VideoModel: ObservableObject {
 
     nonisolated static func run(
         _ executable: String,
-        _ arguments: [String]
+        _ arguments: [String],
+        onLine: ((String) -> Void)? = nil
     ) throws -> String {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-
-        try process.run()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-
-        let output = String(decoding: data, as: UTF8.self)
-
-        guard process.terminationStatus == 0 else {
-            throw NSError(
-                domain: "HartBeatDownloader",
-                code: Int(process.terminationStatus),
-                userInfo: [
-                    NSLocalizedDescriptionKey:
-                        String(output.suffix(900))
-                ]
-            )
-        }
-        return output
+        try ProcessingCommand.checked(executable, arguments, onLine: onLine)
     }
 
     // Conservative rolling-caption cleanup: removes repeated cue text and
@@ -667,7 +654,7 @@ final class VideoModel: ObservableObject {
     }
 
     nonisolated static func localTranscription(
-        audioPath: String, outputFolder: String, ffmpeg: String
+        audioPath: String, outputFolder: String, ffmpeg: String, session: ProcessingSession? = nil
     ) throws -> String {
         let fm = FileManager.default
         let bins = ["/opt/homebrew/bin/whisper-cli", "/usr/local/bin/whisper-cli"]
@@ -687,10 +674,12 @@ final class VideoModel: ObservableObject {
         defer { try? fm.removeItem(at: scratch) }
         let wav = scratch.appendingPathComponent("audio.wav").path
         let prefix = scratch.appendingPathComponent("transcript").path
-        _ = try run(ffmpeg, ["-nostdin", "-y", "-i", audioPath,
-                             "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav])
+        try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-y", "-i", audioPath,
+                             "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav],
+                             stage: "Preparing audio for Whisper", session: session)
         let language = URL(fileURLWithPath: model).lastPathComponent.contains(".en") ? "en" : "auto"
-        _ = try run(binary, ["-m", model, "-f", wav, "-l", language, "-otxt", "-of", prefix])
+        try ProcessingCommand.whisper(binary, ["-m", model, "-f", wav, "-l", language, "-otxt", "-of", prefix],
+                                      wav: wav, ffmpeg: ffmpeg, session: session)
         let text = try String(contentsOfFile: prefix + ".txt", encoding: .utf8)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
@@ -720,16 +709,16 @@ final class VideoModel: ObservableObject {
     }
 
     // Decode the entire media to catch damaged or invalid streams (not just headers).
-    nonisolated static func validatePlayable(_ path: String, ffmpeg: String) throws {
-        _ = try run(ffmpeg, ["-nostdin", "-v", "error", "-xerror",
-                             "-i", path, "-f", "null", "-"])
+    nonisolated static func validatePlayable(_ path: String, ffmpeg: String, session: ProcessingSession? = nil) throws {
+        try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-v", "error", "-xerror",
+                             "-i", path, "-f", "null", "-"], stage: "Validating playable media", session: session)
     }
 
     nonisolated static func performDownload(
         link: String,
         platform: String,
         destination: String,
-        browserAuthentication: (browser: String, profile: String)? = nil
+        browserAuthentication: (browser: String, profile: String)? = nil, session: ProcessingSession? = nil
     ) throws -> String {
         let fm = FileManager.default
         let tools = ["/opt/homebrew/bin", "/usr/local/bin"]
@@ -785,17 +774,20 @@ final class VideoModel: ObservableObject {
         let template = "%(title).140B [%(id)s].%(ext)s"
         let output: String
         do {
-            output = try run(videoTool, youtubeOptions + authenticationOptions + [
-            "--no-playlist", "--no-progress", "--ffmpeg-location", ffmpegDir,
+            session?.begin("Downloading media · current stream")
+            let progressArguments = session == nil ? ["--no-progress"] : ProcessingSignals.downloadArguments
+            output = try run(videoTool, youtubeOptions + authenticationOptions + progressArguments + [
+            "--no-playlist", "--ffmpeg-location", ffmpegDir,
             "--no-write-subs", "--no-write-auto-subs", "--write-info-json",
             // Prefer media already containing sound, then merge video+audio.
             "-f", "b[ext=mp4][acodec!=none]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/best/bestaudio",
             "--merge-output-format", "mp4",
             "--print", "after_move:filepath", "-P", staging, "-o", template, link
-            ])
+            ], onLine: { line in if let session { ProcessingSignals.download(line, into: session) } })
         } catch {
             throw URLExtractionFailure(detail: error.localizedDescription)
         }
+        session?.begin("Checking downloaded media")
         let candidates = output.components(separatedBy: .newlines)
             .filter { $0.hasPrefix(staging + "/") && fm.fileExists(atPath: $0) }
         guard candidates.count <= 1 else {
@@ -846,9 +838,9 @@ final class VideoModel: ObservableObject {
             if hasAudio { args += ["-c:a", "aac", "-b:a", "192k", "-ar", "44100"] }
             else { args += ["-an"] }
             args += ["-movflags", "+faststart", normalized]
-            _ = try run(ffmpeg, args)
+            try ProcessingCommand.ffmpeg(ffmpeg, args, stage: "Normalizing video", session: session)
             try requireStream(file: normalized, type: "video", ffprobe: ffprobe)
-            try validatePlayable(normalized, ffmpeg: ffmpeg)
+            try validatePlayable(normalized, ffmpeg: ffmpeg, session: session)
             // Only replace the destination once the new media has passed validation.
             _ = try fm.replaceOrMoveValidated(normalized, to: videoFile)
             if !hasAudio { mediaNote = "Silent video: no audio stream; no audio file generated." }
@@ -858,11 +850,11 @@ final class VideoModel: ObservableObject {
         }
         if hasAudio {
             let preparedAudio = staging + "/.validated-audio.mp3"
-            _ = try run(ffmpeg, ["-nostdin", "-y", "-v", "error", "-xerror", "-i", videoPath,
+            try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-y", "-v", "error", "-xerror", "-i", videoPath,
                                  "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", "192k",
-                                 "-ar", "44100", preparedAudio])
+                                 "-ar", "44100", preparedAudio], stage: "Extracting audio", session: session)
             try requireStream(file: preparedAudio, type: "audio", ffprobe: ffprobe)
-            try validatePlayable(preparedAudio, ffmpeg: ffmpeg)
+            try validatePlayable(preparedAudio, ffmpeg: ffmpeg, session: session)
             _ = try fm.replaceOrMoveValidated(preparedAudio, to: audioFile)
         } else { try? fm.removeItem(atPath: audioFile) }
         try (link + "\n").write(
@@ -881,6 +873,7 @@ final class VideoModel: ObservableObject {
 
         // Attempt source captions before local speech recognition.
         var captionError = ""
+        session?.begin("Checking source captions")
         do {
             _ = try run(videoTool, youtubeOptions + [
                 "--no-playlist", "--skip-download", "--no-progress",
@@ -934,7 +927,7 @@ final class VideoModel: ObservableObject {
                     ])
                 }
                 let transcript = try localTranscription(
-                    audioPath: audioFile, outputFolder: videoFolder, ffmpeg: ffmpeg
+                    audioPath: audioFile, outputFolder: videoFolder, ffmpeg: ffmpeg, session: session
                 )
                 let displayTitle = cleanTitle.replacingOccurrences(of: "\n", with: " ")
                 let markdown = "# " + displayTitle + "\n\n" +
@@ -952,6 +945,7 @@ final class VideoModel: ObservableObject {
                 status = "TRANSCRIPT_NOT_CREATED\n" + error.localizedDescription
             }
         }
+        session?.begin("Saving media and transcript status")
         if !captionError.isEmpty {
             status += "\nCaption retrieval note: " + String(captionError.suffix(500))
         }
@@ -1027,6 +1021,7 @@ struct KnowledgeMultitoolBadge: View {
 
 enum HelpPage: String, Identifiable, Hashable {
     case about, instructions, installation, credits, dependencies, feedback, shareApp
+    case visualHowItWorks
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -1037,6 +1032,7 @@ enum HelpPage: String, Identifiable, Hashable {
         case .dependencies: return "Software & Dependencies"
         case .feedback: return "Share Feedback"
         case .shareApp: return "Share This FREE App"
+        case .visualHowItWorks: return "How Intelligent Visual Knowledge Extraction Works"
         }
     }
 }
@@ -1126,7 +1122,7 @@ struct BundledHelpView: View {
         case .instructions: return read("USER_GUIDE", "md")
         case .installation: return read("INSTALL_MAC", "md")
         case .credits: return read("ThirdPartyNotices", "txt") + "\n\n──────── HartBeat OS source license ────────\n\n" + read("LICENSE", "txt")
-        case .about, .dependencies, .feedback, .shareApp: return ""
+        case .about, .dependencies, .feedback, .shareApp, .visualHowItWorks: return ""
         }
     }
 
@@ -1208,6 +1204,7 @@ struct InformationPageView: View {
         case .dependencies: DependenciesView(onClose: onClose)
         case .feedback: FeedbackChooserView(onClose: onClose)
         case .shareApp: ShareInvitationView(onClose: onClose)
+        case .visualHowItWorks: VisualExtractionHelpView(onClose: onClose)
         case .instructions, .installation, .credits:
             BundledHelpView(page: page, onClose: onClose)
         }
@@ -1522,6 +1519,9 @@ struct ContentView: View {
     @StateObject private var creatorLibrary = CreatorLibraryModel()
     @StateObject private var visualKnowledge = VisualKnowledgeModel()
     private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused || visualKnowledge.busy }
+    private var processingSession: ProcessingSession? {
+        model.processing ?? creatorLibrary.processing ?? visualKnowledge.processing
+    }
     private let platforms = ["Screen Capture", "YouTube", "Facebook", "Instagram", "X", "TikTok", "LinkedIn", "Reddit", "Substack"]
 
     private var activeAction: KnowledgeAction {
@@ -1803,9 +1803,9 @@ struct ContentView: View {
                 downloadSetup
                 actions
             }
-            VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded)
+            VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded, onHowItWorks: { openInformation(.visualHowItWorks) })
             if !presentation.batchMode { HStack(alignment: .top, spacing: 6) {
-                if model.busy { ProgressView().controlSize(.small) }
+                if model.busy && model.processing == nil { ProgressView().controlSize(.small) }
                 Text(model.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             } }
             donation
@@ -1824,7 +1824,14 @@ struct ContentView: View {
                 Color.clear.preference(key: CompactHeightKey.self, value: proxy.size.height)
             })
         }
-        .frame(width: 560, height: min(max(240, presentation.measuredHeight), max(240, min(650, (NSScreen.main?.visibleFrame.height ?? 740) - 90))))
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let session = processingSession {
+                ProcessingProgressView(session: session)
+                    .padding(.horizontal, 15).padding(.vertical, 6)
+                    .background(.regularMaterial)
+            }
+        }
+        .frame(width: 560, height: min(max(240, presentation.measuredHeight + (processingSession == nil ? 0 : 128)), max(240, min(650, (NSScreen.main?.visibleFrame.height ?? 740) - 90))))
         .onPreferenceChange(CompactHeightKey.self) { height in
             Task { @MainActor in
                 if abs(presentation.measuredHeight - height) > 1 { presentation.measuredHeight = height }

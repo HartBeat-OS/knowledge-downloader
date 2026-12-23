@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 @MainActor
 final class VisualKnowledgeModel: ObservableObject {
     @Published var inputs: [URL] = []
-    @Published var busy = false
-    @Published var progress = 0.0
+    @Published var busy = false { didSet { if !busy { processing = nil } } }
+    @Published private(set) var processing: ProcessingSession?
     @Published var status = "Choose existing video files to begin."
     @Published var results: [URL] = []
     private var task: Task<Void, Never>?
@@ -32,20 +32,21 @@ final class VisualKnowledgeModel: ObservableObject {
         catch { status = "Library unavailable: " + error.localizedDescription; return }
         let files = inputs
         let model = options.timestampTranscript ? VideoModel.localWhisperModel() : nil
-        busy = true; progress = 0; results = []
+        busy = true; results = []
         status = "Preparing visual extraction…"
+        let session = ProcessingSession("Preparing visual knowledge extraction")
+        processing = session
         let reporter: @Sendable (String, Double) async -> Void = { [weak self] message, fraction in
             await self?.update(status: message, progress: fraction)
         }
         task = Task.detached(priority: .userInitiated) { [weak self] in
             let result = await VisualKnowledgeEngine.processFiles(files, destination: library, options: options,
-                                                                  whisperModel: model, report: reporter)
+                                                                  whisperModel: model, session: session, report: reporter)
             await self?.finish(results: result.outputs, summary: result.summary)
         }
     }
     private func update(status: String, progress: Double) {
         self.status = status
-        self.progress = progress
     }
     private func finish(results: [URL], summary: String) {
         self.results = results
@@ -65,6 +66,7 @@ struct VisualKnowledgeView: View {
     let destination: String
     let otherBusy: Bool
     @Binding var expanded: Bool
+    let onHowItWorks: () -> Void
     @AppStorage("ivkeMode") private var mode: VisualMode = .smart
     @AppStorage("ivkeSensitivity") private var sensitivity: VisualSensitivity = .balanced
     @AppStorage("ivkeInterval") private var interval = 10
@@ -85,7 +87,13 @@ struct VisualKnowledgeView: View {
                         Text(model.inputs.isEmpty ? "Existing local videos" : model.inputs.count == 1 ? model.inputs[0].lastPathComponent : String(model.inputs.count) + " videos selected")
                             .lineLimit(1).help(model.inputs.map(\.path).joined(separator: "\n"))
                         Spacer()
-                        Button("Choose Videos…") { model.choose() }
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Button("Choose Videos…") { model.choose() }
+                            Button(action: onHowItWorks) {
+                                Label("How It Works", systemImage: "info.circle").font(.caption)
+                            }.buttonStyle(.link)
+                            .help("Learn how local video frame extraction works")
+                        }
                     }
                     Picker("Mode", selection: $mode) {
                         ForEach(VisualMode.allCases) { item in Text(item.rawValue).tag(item) }
@@ -108,7 +116,6 @@ struct VisualKnowledgeView: View {
                     Text("Existing library items: a new package beside the video. Other videos: Visual Knowledge in the fixed Knowledge Library. Originals are never altered. ZIP contains only Markdown, hashtags, source URL and JPEGs.").font(.caption).foregroundStyle(.secondary)
                 }.disabled(otherBusy || model.busy)
                 if model.busy {
-                    ProgressView(value: model.progress)
                     Button("Cancel") { model.cancel() }
                 } else {
                     HStack {

@@ -1,3 +1,10 @@
+# v1.8.3 RC3 — development candidate (build 10856)
+
+- Add a conspicuous How It Works link below Choose Videos, opening a native resizable and scrollable offline explanation of frame extraction, OCR, selection modes and image/ZIP outputs.
+- Add a pinned shared processing panel with monotonic elapsed time, current stage, available media duration, measured progress and conservative stage-only ETA. Insufficient/stale progress shows an honest waiting state; no simulated total percentages or countdowns.
+- Instrument yt-dlp current-stream downloads, FFmpeg processing, local Whisper progress, batch item/index stages, visual samples and image export. Archive compression and unknown external-tool progress retain live elapsed time. Model Manager also uses the shared panel.
+- Preserve recording timer/stop controls, pause/stop/cancel boundaries, original media, previous invitation and links, local processing and existing dependencies. Native build and founder GUI/runtime acceptance required; stable v1.8.2 remains unchanged.
+
 # v1.8.3 RC2 — development candidate (build 10855)
 
 - Distinguish the FREE standalone Knowledge Harvester from the broader HartBeat OS Business AI Appliance vision in the multitool invitation, with the approved origin story, separate sections and a gold divider.

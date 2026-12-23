@@ -41,7 +41,7 @@ enum CreatorLibraryEngine {
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
     // JSON on stdout must never be mixed with stderr. No shell, cookies or user config.
-    static func yt(_ args: [String], timeout: TimeInterval) throws -> Data {
+    static func yt(_ args: [String], timeout: TimeInterval, session: ProcessingSession? = nil) throws -> Data {
         let binary = try tool("yt-dlp")
         let scratch = fm.temporaryDirectory.appendingPathComponent("hartbeat-batch-" + UUID().uuidString)
         try fm.createDirectory(at: scratch, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
@@ -51,11 +51,24 @@ enum CreatorLibraryEngine {
         let out = try FileHandle(forWritingTo: stdout), err = try FileHandle(forWritingTo: stderr)
         defer { try? out.close(); try? err.close() }
         let p = Process(); p.executableURL = URL(fileURLWithPath: binary)
-        p.arguments = ["--ignore-config", "--no-cache-dir", "--no-progress", "--socket-timeout", "20", "--retries", "0", "--fragment-retries", "0", "--extractor-retries", "0", "--sleep-requests", "1", "--no-warnings"] + args
+        let progressArguments = session == nil ? ["--no-progress"] : ProcessingSignals.downloadArguments
+        p.arguments = ["--ignore-config", "--no-cache-dir", "--socket-timeout", "20", "--retries", "0", "--fragment-retries", "0", "--extractor-retries", "0", "--sleep-requests", "1", "--no-warnings"] + progressArguments + args
         p.standardOutput = out; p.standardError = err
+        // Read progress incrementally from the existing private scratch logs.
+        // Keep the original output limit, timeout and termination policy.
+        let readOut = session == nil ? nil : try FileHandle(forReadingFrom: stdout)
+        let readErr = session == nil ? nil : try FileHandle(forReadingFrom: stderr)
+        defer { try? readOut?.close(); try? readErr?.close() }
+        var outLines = ProgressLineBuffer(), errLines = ProgressLineBuffer()
+        func poll() {
+            guard let session else { return }
+            if let readOut { outLines.append(readOut.readData(ofLength: 65536)) { ProcessingSignals.download($0, into: session) } }
+            if let readErr { errLines.append(readErr.readData(ofLength: 65536)) { ProcessingSignals.download($0, into: session) } }
+        }
         try p.run()
         let end = Date().addingTimeInterval(timeout)
-        while p.isRunning && Date() < end { Thread.sleep(forTimeInterval: 0.2) }
+        while p.isRunning && Date() < end { poll(); Thread.sleep(forTimeInterval: 0.2) }
+        poll()
         if p.isRunning {
             p.terminate()
             let grace = Date().addingTimeInterval(3)
@@ -153,7 +166,7 @@ enum CreatorLibraryEngine {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(value).write(to: url, options: .atomic)
     }
-    static func runItem(_ item: CreatorItem, root: URL, output: CreatorOutput) throws {
+    static func runItem(_ item: CreatorItem, root: URL, output: CreatorOutput, session: ProcessingSession? = nil) throws {
         let ffmpeg = try tool("ffmpeg"), ffprobe = try tool("ffprobe")
         _ = try tool("whisper-cli")
         guard let model = VideoModel.localWhisperModel() else { throw fail("Select a compatible Whisper model before starting.") }
@@ -176,19 +189,21 @@ enum CreatorLibraryEngine {
         } else {
             guard let platform = CreatorPolicy.checkedRemoteItem(item) else { throw fail("Invalid video URL or identity.") }
             let common = try remoteOptions(platform) + ["--no-playlist", "--max-filesize", "1G", "--ffmpeg-location", ffmpeg]
+            session?.begin("Downloading batch media · current stream")
             if output == .video {
-                _ = try yt(common + ["-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]", "--merge-output-format", "mp4", "-o", stage.appendingPathComponent("video.%(ext)s").path, "--", item.source], timeout: 3600)
+                _ = try yt(common + ["-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]", "--merge-output-format", "mp4", "-o", stage.appendingPathComponent("video.%(ext)s").path, "--", item.source], timeout: 3600, session: session)
                 try VideoModel.requireStream(file: video.path, type: "video", ffprobe: ffprobe)
-                try VideoModel.validatePlayable(video.path, ffmpeg: ffmpeg)
-                _ = try VideoModel.run(ffmpeg, ["-nostdin", "-i", video.path, "-vn", "-c:a", "libmp3lame", audio.path])
+                try VideoModel.validatePlayable(video.path, ffmpeg: ffmpeg, session: session)
+                try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-i", video.path, "-vn", "-c:a", "libmp3lame", audio.path], stage: "Extracting batch audio", session: session)
             } else {
-                _ = try yt(common + ["-f", "bestaudio/best", "-x", "--audio-format", "mp3", "-o", stage.appendingPathComponent("audio.%(ext)s").path, "--", item.source], timeout: 3600)
+                _ = try yt(common + ["-f", "bestaudio/best", "-x", "--audio-format", "mp3", "-o", stage.appendingPathComponent("audio.%(ext)s").path, "--", item.source], timeout: 3600, session: session)
             }
             input = audio.path
         }
         try VideoModel.requireStream(file: input, type: "audio", ffprobe: ffprobe)
-        if !item.local { try VideoModel.validatePlayable(input, ffmpeg: ffmpeg) }
-        let body = try VideoModel.localTranscription(audioPath: input, outputFolder: stage.path, ffmpeg: ffmpeg)
+        if !item.local { try VideoModel.validatePlayable(input, ffmpeg: ffmpeg, session: session) }
+        let body = try VideoModel.localTranscription(audioPath: input, outputFolder: stage.path, ffmpeg: ffmpeg, session: session)
+        session?.begin("Saving batch transcript and verifying original")
         if item.local, try hashFile(URL(fileURLWithPath: item.source)) != item.id { throw fail("Original changed while transcribing.") }
         let dateLabel = item.local ? "Local file modification date" : "Reported upload date"
         let md = "# " + CreatorPolicy.safeText(item.title) + "\n\nSource: " + CreatorPolicy.safeText(item.source) + "\n\n" + dateLabel + ": " + (item.date ?? "Unknown") + "\n\nMachine-generated with local whisper.cpp (" + URL(fileURLWithPath: model).lastPathComponent + "); not independently verified.\n\n## Transcript\n\n" + body + "\n"

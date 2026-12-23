@@ -11,7 +11,8 @@ final class CreatorLibraryModel: ObservableObject {
     @Published var scope: CreatorScope = .ten
     @Published var output: CreatorOutput = .video
     @Published var authorized = false
-    @Published private(set) var busy = false
+    @Published private(set) var busy = false { didSet { if !busy { processing = nil } } }
+    @Published private(set) var processing: ProcessingSession?
     @Published private(set) var scanning = false
     @Published private(set) var scan: CreatorScan?
     @Published var selected = Set<String>()
@@ -64,6 +65,7 @@ final class CreatorLibraryModel: ObservableObject {
         let path = source, isLocal = local, mode = format, selectedPlatform = platform
         busy = true; scanning = true; scan = nil; rows = []; pending = []; selected = []; finished = []
         completed = 0; skipped = 0; failures = [:]; status = "Scanning metadata; no media downloads."
+        processing = ProcessingSession("Scanning creator metadata")
         Task {
             do {
                 let result = try await Task.detached(priority: .userInitiated) {
@@ -116,17 +118,22 @@ final class CreatorLibraryModel: ObservableObject {
             status = "Select and test a Whisper model in Settings > Whisper Transcription Model Manager first."; return
         }
         busy = true; paused = false; pauseRequested = false; stopRequested = false
+        let session = ProcessingSession("Preparing batch processing")
+        processing = session
+        let total = pending.count
         Task {
             do {
                 try persist(scan, state: "running")
                 while let item = pending.first, !pauseRequested, !stopRequested {
                     status = "Processing: " + item.title
+                    session.setItem("Item " + String(total - pending.count + 1) + " of " + String(total) + " in this run")
+                    session.begin("Preparing batch item")
                     if CreatorLibraryEngine.receipt(item, scan: scan, output: mode) != nil {
                         skipped += 1
                     } else {
                         do {
                             try await Task.detached(priority: .userInitiated) {
-                                try CreatorLibraryEngine.runItem(item, root: scan.root, output: mode)
+                                try CreatorLibraryEngine.runItem(item, root: scan.root, output: mode, session: session)
                             }.value
                             completed += 1
                         } catch {
@@ -137,6 +144,7 @@ final class CreatorLibraryModel: ObservableObject {
                     }
                     finished.insert(item.id)
                     pending.removeFirst()
+                    session.begin("Updating completed-item index")
                     try await Task.detached { try CreatorLibraryEngine.updateIndex(scan) }.value
                     try persist(scan, state: "running")
                 }
@@ -260,7 +268,6 @@ struct CreatorLibraryView: View {
             }
             if batch.busy || batch.paused {
                 HStack {
-                    if batch.busy { ProgressView().controlSize(.small) }
                     if batch.paused { Button("Resume") { batch.resume() } }
                     if !batch.scanning {
                         if !batch.paused { Button("Pause After Item") { batch.requestPause() }.disabled(batch.pauseRequested || batch.stopRequested) }

@@ -156,7 +156,7 @@ struct SystemAudioJob {
     var raw: URL { capture.folder.appendingPathComponent("audio-original.caf") }
     var folder: URL { capture.folder }
 
-    func process() throws -> String {
+    func process(session: ProcessingSession? = nil) throws -> String {
         let fm = FileManager.default
         let bins = ["/opt/homebrew/bin", "/usr/local/bin"]
         guard let bin = bins.first(where: { fm.isExecutableFile(atPath: $0 + "/ffmpeg") && fm.isExecutableFile(atPath: $0 + "/ffprobe") }) else {
@@ -164,16 +164,18 @@ struct SystemAudioJob {
         }
         let ffmpeg = bin + "/ffmpeg", ffprobe = bin + "/ffprobe"
         try VideoModel.requireStream(file: raw.path, type: "audio", ffprobe: ffprobe)
-        try VideoModel.validatePlayable(raw.path, ffmpeg: ffmpeg)
+        try VideoModel.validatePlayable(raw.path, ffmpeg: ffmpeg, session: session)
         let staged = folder.appendingPathComponent("audio-pending.mp3")
         let audio = folder.appendingPathComponent("audio.mp3")
-        _ = try VideoModel.run(ffmpeg, ["-nostdin", "-n", "-v", "error", "-xerror", "-i", raw.path,
-            "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", "192k", "-ar", "44100", staged.path])
+        try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-n", "-v", "error", "-xerror", "-i", raw.path,
+            "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", "192k", "-ar", "44100", staged.path],
+            stage: "Exporting recorded audio", session: session)
         try VideoModel.requireStream(file: staged.path, type: "audio", ffprobe: ffprobe)
-        try VideoModel.validatePlayable(staged.path, ffmpeg: ffmpeg)
+        try VideoModel.validatePlayable(staged.path, ffmpeg: ffmpeg, session: session)
         try fm.moveItem(at: staged, to: audio)
         // An all-zero or nearly silent tap may indicate denied permission, no
         // playback, or an unsupported route. Do not manufacture a transcript.
+        session?.begin("Checking audible signal")
         let levels = try VideoModel.run(ffmpeg, ["-nostdin", "-hide_banner", "-i", raw.path,
             "-af", "volumedetect", "-vn", "-f", "null", "-"])
         let pieces = levels.components(separatedBy: "max_volume: ")
@@ -193,7 +195,8 @@ struct SystemAudioJob {
             return "System audio saved. Transcript not requested."
         }
         do {
-            let words = try VideoModel.localTranscription(audioPath: audio.path, outputFolder: folder.path, ffmpeg: ffmpeg)
+            let words = try VideoModel.localTranscription(audioPath: audio.path, outputFolder: folder.path, ffmpeg: ffmpeg, session: session)
+            session?.begin("Saving system audio transcript")
             let markdown = "# " + capture.title + "\n\nSource: " + capture.source.markdownName +
                 "\n\nCapture method: user-initiated system audio recording (no screen or microphone)." +
                 "\n\nTranscript source: Local whisper.cpp; machine-generated, not independently verified. Non-speech audio may not transcribe reliably.\n\n## Transcript\n\n" + words + "\n"

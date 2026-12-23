@@ -1,4 +1,4 @@
-# Instructions — HartBeat OS Knowledge Harvester v1.8.3 RC2
+# Instructions — HartBeat OS Knowledge Harvester v1.8.3 RC3
 
 ## From media to reusable knowledge
 
@@ -89,3 +89,10 @@ Use only material you are authorized to access, download, record and transcribe.
 - If recording is in progress, stop it before quitting; wait for processing to finish.
 
 See the installation guide and About > Credits & Licenses for setup, software acknowledgments and license information. Open About to see the installed version/build and the latest verified stable public release. An update link opens the official GitHub release page; no automatic install is performed. If the repository or network is unavailable, retry later. The Love our FREE App? section is optional; it links to Ehsan.ART, but donation processing is not yet configured.
+
+
+### How It Works and processing time
+
+Choose **How It Works** below **Choose Videos…** for an offline, movable, resizable explanation of direct video frame extraction. It explains the Intelligent, Fixed Interval and Hybrid modes, Apple's AVFoundation and Vision OCR, HartBeat OS's visual selection, JPEG/PNG, and the optional local Whisper transcript and knowledge-only ZIP.
+
+During a long processing job, a pinned panel shows elapsed time, the active stage and item count where applicable. It displays a current-stage percentage only when measured work units are available (downloaded bytes, decoded media time, Whisper's progress callback, samples or exported images). Estimated remaining time applies to the current stage, not the entire job. The estimate waits for several measured advances; it disappears if data becomes stale. Unknown durations, unsupported progress output and final compression/verification show elapsed time without invented progress. Batch pause/resume starts a fresh active-run timer. Live capture retains its independent recording indicator. Existing cancellation and pause-after-item behavior is unchanged. Nothing is sent to an AI network service.

@@ -85,7 +85,7 @@ struct CaptureJob {
 
     // Same output names and local Whisper implementation as direct URL downloads.
     // The unique folder ensures a new capture cannot replace existing knowledge files.
-    func process() throws -> Bool {
+    func process(session: ProcessingSession? = nil) throws -> Bool {
         let fm = FileManager.default
         let bins = ["/opt/homebrew/bin", "/usr/local/bin"]
         guard let bin = bins.first(where: {
@@ -93,7 +93,7 @@ struct CaptureJob {
         }) else { throw CaptureProblem("FFmpeg/ffprobe missing. Raw capture retained.") }
         let ffmpeg = bin + "/ffmpeg", ffprobe = bin + "/ffprobe"
         try VideoModel.requireStream(file: raw.path, type: "video", ffprobe: ffprobe)
-        try VideoModel.validatePlayable(raw.path, ffmpeg: ffmpeg)
+        try VideoModel.validatePlayable(raw.path, ffmpeg: ffmpeg, session: session)
         let video = folder.appendingPathComponent("video.mp4")
         let audio = folder.appendingPathComponent("audio.mp3")
         let audioPresent = (try? VideoModel.requireStream(file: raw.path, type: "audio", ffprobe: ffprobe)) != nil
@@ -114,12 +114,13 @@ struct CaptureJob {
                 }.joined(separator: ";")
                 let inputs = (0..<tracks.count).map { "[a\($0)]" }.joined()
                 let mix = aligned + ";" + inputs + "amix=inputs=\(tracks.count):duration=longest:normalize=1[mixed]"
-                _ = try VideoModel.run(ffmpeg, ["-nostdin", "-n", "-v", "error", "-xerror", "-i", raw.path,
+                try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-n", "-v", "error", "-xerror", "-i", raw.path,
                     "-filter_complex", mix, "-map", "0:v:0", "-map", "[mixed]",
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", stagedVideo.path])
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", stagedVideo.path],
+                    stage: "Mixing recorded audio tracks", session: session)
                 try VideoModel.requireStream(file: stagedVideo.path, type: "video", ffprobe: ffprobe)
                 try VideoModel.requireStream(file: stagedVideo.path, type: "audio", ffprobe: ffprobe)
-                try VideoModel.validatePlayable(stagedVideo.path, ffmpeg: ffmpeg)
+                try VideoModel.validatePlayable(stagedVideo.path, ffmpeg: ffmpeg, session: session)
                 try fm.moveItem(at: stagedVideo, to: video)
             } else {
                 try fm.moveItem(at: raw, to: video)
@@ -137,11 +138,11 @@ struct CaptureJob {
         }
         do {
             let staged = folder.appendingPathComponent("audio-pending.mp3")
-            _ = try VideoModel.run(ffmpeg, ["-nostdin", "-n", "-v", "error", "-xerror", "-i", video.path,
+            try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-n", "-v", "error", "-xerror", "-i", video.path,
                                          "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", "192k",
-                                         "-ar", "44100", staged.path])
+                                         "-ar", "44100", staged.path], stage: "Extracting recorded audio", session: session)
             try VideoModel.requireStream(file: staged.path, type: "audio", ffprobe: ffprobe)
-            try VideoModel.validatePlayable(staged.path, ffmpeg: ffmpeg)
+            try VideoModel.validatePlayable(staged.path, ffmpeg: ffmpeg, session: session)
             try fm.moveItem(at: staged, to: audio)
             try writeStatus("VIDEO_AND_AUDIO_SAVED\nMP4 and MP3 validated. Verify audible playback" +
                             (microphoneRequested ? " and narration." : "."), file: "media-status.txt")
@@ -151,7 +152,8 @@ struct CaptureJob {
             throw error
         }
         do {
-            let text = try VideoModel.localTranscription(audioPath: audio.path, outputFolder: folder.path, ffmpeg: ffmpeg)
+            let text = try VideoModel.localTranscription(audioPath: audio.path, outputFolder: folder.path, ffmpeg: ffmpeg, session: session)
+            session?.begin("Saving capture transcript")
             let markdown = "# " + title + "\n\nSource: " + source.markdownName +
                 "\n\nPlatform: " + (platform == "Screen Capture" ? "Not identified as a supported platform" : platform) +
                 "\n\nSource URL: " + (sourceURL.isEmpty ? "Not provided" : sourceURL) +
