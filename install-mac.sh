@@ -22,17 +22,21 @@ verify_candidate() {
     [[ "$(plist "$1" CFBundleDisplayName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.1 ]] &&
-    [[ "$(plist "$1" CFBundleVersion)" == 10842 ]] || return 1
-    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC24 ]] || return 1
-    for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png HartBeatOS-CrowdBuild-Invitation.jpg; do
+    [[ "$(plist "$1" CFBundleVersion)" == 10843 ]] || return 1
+    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC25 ]] || return 1
+    for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png HartBeatOS-CrowdBuild-Invitation.jpg HartBeatOS-Genie.webp HartBeatOS-Maestro.webp HartBeatOS-Beats-Army.webp HartBeatOS-In-Action.webp; do
         [[ -s "$1/Contents/Resources/$document" ]] || return 1
     done
     printf '%s  %s\n' 'a14e3ac1ce8275f1c2cc70ba6de7cf81cb05dcdfdc7faad94d65ad513cb02e1b' "$1/Contents/Resources/HartBeatOS-KnowledgeMultitool.png" | /usr/bin/shasum -a 256 -c - || return 1
     printf '%s  %s\n' '660cbcd9e0056ce95aef3a34dfc2078906afd08fe6f9863e8b8a4d5930aeee7a' "$1/Contents/Resources/HartBeatOS-CrowdBuild-Invitation.jpg" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' '195f725eb5b41d1961c353739a26149b20fae030e43579e23affa1fac78234f1' "$1/Contents/Resources/HartBeatOS-Genie.webp" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' '6d221bdbfca03a20c5a06a18b68c35b84dc1f59865ae3fd167f14c98f7993a16' "$1/Contents/Resources/HartBeatOS-Maestro.webp" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' 'c7f266a97738fa1ab14956d78f5e941baae4e8a8c52b9272d84776ba9848d42d' "$1/Contents/Resources/HartBeatOS-Beats-Army.webp" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' 'd485ffed9252c8d89dffb44eff61094d9c7547a0b4148c9c39a85e76b20bd990' "$1/Contents/Resources/HartBeatOS-In-Action.webp" | /usr/bin/shasum -a 256 -c - || return 1
     /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
     printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeHarvester.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact v1.8.1 RC24 source build ==="
+echo "=== Verify exact v1.8.1 RC25 source build ==="
 verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
 if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit any running previous or current version with Command-Q first."; fi
 paths=("$DEST" "$PREVIOUS" "$OLD" "$USER_NEW" "$USER_PREVIOUS" "$USER_OLD")
@@ -51,7 +55,7 @@ for existing in "${paths[@]}"; do
                 esac ;;
             1.8.1)
                 case "$(plist "$existing" CFBundleVersion):$(plist "$existing" HartBeatReleaseCandidate)" in
-                    10819:RC1|10820:RC2|10821:RC3|10822:RC4|10823:RC5|10824:RC6|10825:RC7|10826:RC8|10827:RC9|10828:RC10|10829:RC11|10830:RC12|10831:RC13|10832:RC14|10833:RC15|10834:RC16|10835:RC17|10836:RC18|10837:RC19|10838:RC20|10839:RC21|10840:RC22|10841:RC23|10842:RC24) ;;
+                    10819:RC1|10820:RC2|10821:RC3|10822:RC4|10823:RC5|10824:RC6|10825:RC7|10826:RC8|10827:RC9|10828:RC10|10829:RC11|10830:RC12|10831:RC13|10832:RC14|10833:RC15|10834:RC16|10835:RC17|10836:RC18|10837:RC19|10838:RC20|10839:RC21|10840:RC22|10841:RC23|10842:RC24|10843:RC25) ;;
                     *) die "Unexpected installed candidate: $existing";;
                 esac;;
             *) die "Refusing to replace an unexpected version: $existing";;
@@ -110,7 +114,7 @@ verify_candidate "$DEST"
 trap - ERR
 rmdir "$STAGE"
 "$LSREGISTER" -u "$APP" || true
-echo "=== Installed v1.8.1 RC24 build 10842 ==="
+echo "=== Installed v1.8.1 RC25 build 10843 ==="
 echo "BACKUP_PATH=$BACKUP"
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""

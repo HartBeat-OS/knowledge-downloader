@@ -46,4 +46,15 @@ grep -Fq 'Copyright © 2026 UpperStatus, Inc.' main.swift
 grep -Fq 'Discover Ehsan.ART' main.swift
 grep -Fq '"$ROOT/InvitationBranding.swift"' build-mac.sh
 printf '%s  %s\n' '660cbcd9e0056ce95aef3a34dfc2078906afd08fe6f9863e8b8a4d5930aeee7a' 'Resources/HartBeatOS-CrowdBuild-Invitation.jpg' | shasum -a 256 -c -
+grep -Fq 'static let doersTagline = "Your Skilled AI Doers Army."' InvitationBranding.swift
+grep -Fq 'role("Skilled AI Beats", HarvesterBrand.doersTagline' InvitationBranding.swift
+grep -Fq 'compactRole("Skilled AI Beats", HarvesterBrand.doersTagline' InvitationBranding.swift
+grep -Fq 'if !compact { inAction }' InvitationBranding.swift
+grep -Fq 'withExtension: "webp"' InvitationBranding.swift
+grep -Fq '.frame(height: stacked ? 145 : 126)' InvitationBranding.swift
+grep -Fq '"$ROOT/Tests/InvitationArtworkTests.swift"' build-mac.sh
+printf '%s  %s\n' '195f725eb5b41d1961c353739a26149b20fae030e43579e23affa1fac78234f1' 'Resources/HartBeatOS-Genie.webp' | shasum -a 256 -c -
+printf '%s  %s\n' '6d221bdbfca03a20c5a06a18b68c35b84dc1f59865ae3fd167f14c98f7993a16' 'Resources/HartBeatOS-Maestro.webp' | shasum -a 256 -c -
+printf '%s  %s\n' 'c7f266a97738fa1ab14956d78f5e941baae4e8a8c52b9272d84776ba9848d42d' 'Resources/HartBeatOS-Beats-Army.webp' | shasum -a 256 -c -
+printf '%s  %s\n' 'd485ffed9252c8d89dffb44eff61094d9c7547a0b4148c9c39a85e76b20bd990' 'Resources/HartBeatOS-In-Action.webp' | shasum -a 256 -c -
 echo 'Invitation source, fixed links, bundled artwork, explicit opening, native resizable window, responsive width, scroller gutter, busy-state guard and About checks passed.'

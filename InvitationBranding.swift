@@ -23,6 +23,7 @@ enum HarvesterBrand {
         scheme == .dark ? Color(red: 0.94, green: 0.78, blue: 0.48) : Color(red: 0.43, green: 0.28, blue: 0.08)
     }
     static let gold = Color(red: 0.91, green: 0.73, blue: 0.41)
+    static let doersTagline = "Your Skilled AI Doers Army."
 }
 
 // Native Button/Link remains responsible for keyboard, click and accessibility.
@@ -81,17 +82,58 @@ struct HartBeatMissionExample: View {
 
     private var accent: Color { HarvesterBrand.accent(scheme) }
 
-    private func role(_ title: String, _ subtitle: String, _ detail: String) -> some View {
-        VStack(spacing: 5) {
+    private func role(_ title: String, _ subtitle: String, _ detail: String,
+                      artwork: String, illustration: String) -> some View {
+        VStack(spacing: 6) {
+            if let url = Bundle.main.url(forResource: artwork, withExtension: "webp"),
+               let image = NSImage(contentsOf: url) {
+                Image(nsImage: image).resizable().scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .frame(height: stacked ? 145 : 126)
+                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                    .accessibilityLabel(illustration)
+            }
             Text(title).font(.headline).foregroundStyle(accent)
             Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             Text(detail).font(.callout).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, minHeight: 88)
+        .frame(maxWidth: .infinity, minHeight: stacked ? 198 : 220)
         .padding(9)
         .background(RoundedRectangle(cornerRadius: 9).fill(Color.secondary.opacity(0.08)))
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.secondary.opacity(0.28), lineWidth: 1))
         .accessibilityElement(children: .combine)
+    }
+
+    private var genieCard: some View {
+        role("AI Genie", "Your AI Concierge", "“Your wish is my command.”",
+             artwork: "HartBeatOS-Genie", illustration: "The envisioned AI Genie concierge reaching out to the user.")
+    }
+
+    private var maestroCard: some View {
+        role("AI Maestro", "Your AI Orchestrator", "Plans and coordinates your business mission.",
+             artwork: "HartBeatOS-Maestro", illustration: "The envisioned AI Maestro coordinating a team through a mission plan.")
+    }
+
+    private var beatsCard: some View {
+        role("Skilled AI Beats", HarvesterBrand.doersTagline, "Apply specialized Skills to bring it to life.",
+             artwork: "HartBeatOS-Beats-Army", illustration: "The envisioned army of specialized AI Beats.")
+    }
+
+    @ViewBuilder
+    private var inAction: some View {
+        if let url = Bundle.main.url(forResource: "HartBeatOS-In-Action", withExtension: "webp"),
+           let image = NSImage(contentsOf: url) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("HartBeat OS in Action").font(.headline).foregroundStyle(accent)
+                Image(nsImage: image).resizable().scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                    .accessibilityLabel("Concept illustration of HartBeat OS connecting human teams and AI workers across business functions, from ideas to delivery and improvement.")
+                Text("The vision: coordinated AI execution across your business.").font(.caption)
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private func compactRole(_ title: String, _ detail: String) -> some View {
@@ -120,22 +162,22 @@ struct HartBeatMissionExample: View {
                 Divider()
                 compactRole("AI Genie", "Your AI Concierge. “Your wish is my command.”")
                 compactRole("AI Maestro", "Your AI Orchestrator. Coordinates the mission.")
-                compactRole("Skilled AI Beats", "Your AI Workforce. Bring it to life.")
+                compactRole("Skilled AI Beats", HarvesterBrand.doersTagline + " Bring it to life.")
             } else if stacked {
                 VStack(spacing: 6) {
-                    role("AI Genie", "Your AI Concierge", "“Your wish is my command.”")
+                    genieCard
                     Image(systemName: "arrow.down").foregroundStyle(accent).accessibilityHidden(true)
-                    role("AI Maestro", "Your AI Orchestrator", "Plans and coordinates your business mission.")
+                    maestroCard
                     Image(systemName: "arrow.down").foregroundStyle(accent).accessibilityHidden(true)
-                    role("Skilled AI Beats", "Your AI Workforce", "Apply specialized Skills to bring it to life.")
+                    beatsCard
                 }
             } else {
                 HStack(alignment: .center, spacing: 6) {
-                    role("AI Genie", "Your AI Concierge", "“Your wish is my command.”")
+                    genieCard
                     Image(systemName: "arrow.right").foregroundStyle(accent).accessibilityHidden(true)
-                    role("AI Maestro", "Your AI Orchestrator", "Plans and coordinates your business mission.")
+                    maestroCard
                     Image(systemName: "arrow.right").foregroundStyle(accent).accessibilityHidden(true)
-                    role("Skilled AI Beats", "Your AI Workforce", "Apply specialized Skills to bring it to life.")
+                    beatsCard
                 }
             }
             VStack(spacing: 4) {
@@ -143,6 +185,7 @@ struct HartBeatMissionExample: View {
                 if !compact { Text("Your wish. Our AI workforce. Coordinated execution.").font(.caption).foregroundStyle(.secondary) }
             }
             .frame(maxWidth: .infinity)
+            if !compact { inAction }
         }
         .padding(compact ? 14 : 0)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(compact ? 0.07 : 0)))

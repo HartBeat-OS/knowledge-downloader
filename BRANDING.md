@@ -9,3 +9,7 @@ The MIT license in this repository applies to application source code only. Hart
 ## CrowdBuild invitation
 
 The founder-supplied invitation illustration is bundled locally as `Resources/HartBeatOS-CrowdBuild-Invitation.jpg` (full image, JPEG encoding). It is used only in the optional invitation sheet and is covered by the separate brand-artwork rights policy.
+
+## AI team artwork
+
+The four founder-supplied original WebP images, renamed for consistent resource identifiers and bundled without conversion or cropping, illustrate the HartBeat OS vision. The founder explicitly authorized public repository inclusion for RC25. They follow the same separate branding rights policy as the invitation artwork. They do not depict currently deployed Knowledge Harvester runtime features.

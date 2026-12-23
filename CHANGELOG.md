@@ -1,3 +1,9 @@
+# v1.8.1 RC25 — development candidate
+
+- Build 10843. Illustrate Genie, Maestro and Skilled AI Beats with original founder-approved artwork in the mission cards; add HartBeat OS in Action below the sequence. Preserve the movable/resizable window and scrollbar safety.
+- Update Skilled AI Beats subtitle to Your Skilled AI Doers Army. in invitation and About.
+- Bundle four exact WebP files; verify file hashes and decode at original dimensions in the native build. No harvesting behavior changes.
+
 # v1.8.1 RC24 — development candidate
 
 - Build 10842. Replace the locked invitation sheet with a normal movable, resizable independent macOS window with title bar and standard controls.
