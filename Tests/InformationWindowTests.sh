@@ -1,0 +1,56 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Source-policy tests. Actual window interaction requires the Mac GUI.
+grep -Fq 'case about, instructions, installation, credits, dependencies' main.swift
+grep -Fq 'final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDelegate' main.swift
+grep -Fq 'private var windows: [HelpPage: NSWindow] = [:]' main.swift
+grep -Fq 'if let existing = windows[page]' main.swift
+grep -Fq 'existing.deminiaturize(nil)' main.swift
+grep -Fq 'existing.makeKeyAndOrderFront(nil)' main.swift
+grep -Fq 'styleMask: [.titled, .closable, .miniaturizable, .resizable]' main.swift
+grep -Fq 'information.isReleasedWhenClosed = false' main.swift
+grep -Fq 'information.isMovable = true' main.swift
+grep -Fq 'information.delegate = self' main.swift
+grep -Fq 'hosting.sizingOptions = []' main.swift
+grep -Fq 'information.contentMinSize = NSSize(' main.swift
+grep -Fq 'information.setFrameOrigin(NSPoint(' main.swift
+grep -Fq 'windows.removeValue(forKey: page)?.close()' main.swift
+grep -Fq 'func windowWillClose(_ notification: Notification)' main.swift
+grep -Fq 'windows.removeAll()' main.swift
+grep -Fq 'case .about: AboutDownloaderView(onClose: onClose, onOpen: onOpen)' main.swift
+grep -Fq 'case .dependencies: DependenciesView(onClose: onClose)' main.swift
+grep -Fq 'case .instructions, .installation, .credits:' main.swift
+grep -Fq 'BundledHelpView(page: page, onClose: onClose)' main.swift
+grep -Fq 'Button("About") { openInformation(.about) }' main.swift
+grep -Fq 'Button("Instructions") { openInformation(.instructions) }' main.swift
+grep -Fq 'Button { onOpen(page) } label:' main.swift
+grep -Fq 'Button("Software & Dependencies") { onOpenHelp(.dependencies) }' main.swift
+grep -Fq 'Button("Setup & Installation") { onOpenHelp(.installation) }' main.swift
+grep -Fq 'presentation.pendingInformationPage = page' main.swift
+grep -Fq '.sheet(item: $presentation.panel, onDismiss: {' main.swift
+grep -Fq 'openInformation(page)' main.swift
+grep -Fq 'informationWindows.closeAll()' main.swift
+grep -Fq '.onReceive(model.$busy) { if $0 { closeAuxiliaryWindows() } }' main.swift
+grep -Fq '.onReceive(creatorLibrary.$busy) { if $0 { closeAuxiliaryWindows() } }' main.swift
+grep -Fq '.onReceive(creatorLibrary.$paused) { if $0 { closeAuxiliaryWindows() } }' main.swift
+grep -Fq '.onReceive(visualKnowledge.$busy) { if $0 { closeAuxiliaryWindows() } }' main.swift
+grep -Fq '.onReceive(presentation.$panel) { if $0 != nil { closeAuxiliaryWindows() } }' main.swift
+grep -Fq '.onDisappear { closeAuxiliaryWindows() }' main.swift
+! grep -Eq 'HelpSheet|HelpPresentation|presentation\.panel = \.(about|instructions|dependencies|installation)' main.swift
+help_source=$(awk '/struct BundledHelpView: View/{f=1} /private enum SettingsPanel/{f=0} f' main.swift)
+dependencies_source=$(awk '/struct DependenciesView: View/{f=1} /^enum MainPanel/{f=0} f' main.swift)
+for source in "$help_source" "$dependencies_source"; do
+    grep -Fq 'ScrollView {' <<< "$source"
+    grep -Fq '.padding(.trailing, 28)' <<< "$source"
+    grep -Fq '.keyboardShortcut(.cancelAction)' <<< "$source" || grep -Fq 'HarvesterBrandHeader(onClose: onClose)' <<< "$source"
+    ! grep -Eq '\.frame\((height: min\(|width: 570|height: 215)|@Environment\(\\.dismiss\)|\.sheet\(' <<< "$source"
+done
+test "$(grep -Fc 'ScrollView {' <<< "$dependencies_source")" = 1
+grep -Fq 'let stacked = viewport.size.width < 590' <<< "$dependencies_source"
+grep -Fq 'Button("Refresh") { inspector.refresh() }' <<< "$dependencies_source"
+grep -Fq 'Button("Copy Install Command")' <<< "$dependencies_source"
+grep -Fq 'Button("Copy Update Command")' <<< "$dependencies_source"
+grep -Fq 'HarvesterBrand.about : HarvesterBrand.homepage' InvitationBranding.swift
+echo 'Information windows, routes, sizing, cleanup, scrolling, and dependency controls checks passed.'

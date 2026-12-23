@@ -52,7 +52,7 @@ if grep -nE 'case .*screenshot, whisper|case \.whisper: model\.|showWhisperManag
     echo 'Unexpected standalone Whisper action or shortcut.' >&2
     exit 1
 fi
-grep -Fq 'case .settings: DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager)' main.swift
+grep -A3 -F 'case .settings:' main.swift | grep -Fq 'DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager,'
 grep -Fq 'case .whisper: WhisperModelManagerView(model: model, manager: whisperManager)' main.swift
 grep -Fq 'presentation.panel = .whisper' main.swift
 grep -Fq 'Button("Refresh") { model.refreshWhisper() }.disabled(whisperManager.running || model.busy)' main.swift

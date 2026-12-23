@@ -1,3 +1,10 @@
+# v1.8.1 RC28 — development candidate
+
+- Build 10846. Enlarge the invitation and About header logo by 25% (180×56 to 225×70 points), without altering the main window logo or original image.
+- About, Instructions, Setup & Installation, Software & Dependencies and Credits & Licenses are independent, movable, resizable native windows with fixed Close controls, Escape support and a reserved scrollbar gutter. One window per page, with independent navigation from About and Settings; repeated clicks focus the existing window.
+- Software & Dependencies now scrolls as one page, has fixed Refresh/Close controls and adapts its layout at narrow widths. Settings dismisses before opening a reference window, and media operations close auxiliary windows. Capture and Whisper settings dialogs remain unchanged.
+- The About architect attribution links to https://hartbeatos.com/about/; the invitation's attribution and existing business/CrowdBuild links are preserved.
+
 # v1.8.1 RC27 — development candidate
 
 - Build 10845. Both the invitation and About use a common fixed header with the logo, gold “Envisioned by One. Built by Many. Used by All.” motto, and Close button. The motto wraps at narrow widths and is no longer repeated in the attribution footer.

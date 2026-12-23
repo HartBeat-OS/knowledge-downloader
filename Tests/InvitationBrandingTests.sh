@@ -32,16 +32,17 @@ grep -Fq 'HartBeatMissionExample(compact: false, stacked: stacked, onOpenArtwork
 grep -Fq 'HartBeatArchitectAttribution(compact: false)' InvitationBranding.swift
 grep -Fq 'HartBeatWebsitePaths(compact: false, stacked: stacked)' InvitationBranding.swift
 grep -Fq 'position.scrollTo("invitation-top", anchor: .top)' InvitationBranding.swift
-grep -Fq '.onReceive(model.$busy) { if $0 { invitationWindow.close() } }' main.swift
-grep -Fq '.onReceive(presentation.$panel) { if $0 != nil { invitationWindow.close() } }' main.swift
-grep -B1 -A2 -F 'presentation.menuExpanded = false' main.swift | grep -Fq 'invitationWindow.close()'
+grep -Fq '.onReceive(model.$busy) { if $0 { closeAuxiliaryWindows() } }' main.swift
+grep -Fq '.onReceive(presentation.$panel) { if $0 != nil { closeAuxiliaryWindows() } }' main.swift
+grep -B1 -A2 -F 'presentation.menuExpanded = false' main.swift | grep -Fq 'closeAuxiliaryWindows()'
 grep -Fq 'resource: "HartBeatOS-CrowdBuild-Invitation", fileExtension: "jpg"' InvitationBranding.swift
 grep -Fq '.resizable().scaledToFit()' InvitationBranding.swift
-grep -Fq 'Link(destination: HarvesterBrand.homepage)' InvitationBranding.swift
+grep -Fq 'Link(destination: compact ? HarvesterBrand.about : HarvesterBrand.homepage)' InvitationBranding.swift
+grep -Fq 'https://hartbeatos.com/about/' InvitationBranding.swift
 grep -Fq 'Button("Close") { onClose() }' InvitationBranding.swift
 # Both panels use one fixed header and shared brand statement.
 grep -Fq 'HarvesterBrandHeader(onClose: onClose)' InvitationBranding.swift
-grep -Fq 'HarvesterBrandHeader(onClose: { dismiss() })' main.swift
+grep -Fq 'HarvesterBrandHeader(onClose: onClose)' main.swift
 grep -Fq 'Text(HarvesterBrand.beyondPrompting)' InvitationBranding.swift
 grep -Fq 'Text(HarvesterBrand.feed)' InvitationBranding.swift
 grep -Fq 'Text(HarvesterBrand.create)' InvitationBranding.swift
@@ -52,7 +53,7 @@ test "$(grep -Fc 'Text(HarvesterBrand.collaboration)' InvitationBranding.swift)"
 brand_header_source() {
     awk '/struct HarvesterBrandHeader: View/{capture=1} /struct HarvesterBrandStatement: View/{capture=0} capture' InvitationBranding.swift
 }
-brand_header_source | grep -Fq 'HartBeatLogo().frame(width: 180, height: 56)'
+brand_header_source | grep -Fq 'HartBeatLogo().frame(width: 225, height: 70)'
 brand_header_source | grep -Fq '.fixedSize(horizontal: false, vertical: true)'
 brand_header_source | grep -Fq '.multilineTextAlignment(.center)'
 ! grep -Fq 'Feed Your AI with Knowledge.' InvitationBranding.swift main.swift README.md ABOUT.md USER_GUIDE.md

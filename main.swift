@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC27
+// HartBeat OS Knowledge Harvester v1.8.1 RC28
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1025,11 +1025,12 @@ struct KnowledgeMultitoolBadge: View {
     }
 }
 
-enum HelpPage: String, Identifiable {
-    case instructions, installation, credits, dependencies
+enum HelpPage: String, Identifiable, Hashable {
+    case about, instructions, installation, credits, dependencies
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .about: return "About HartBeat OS Knowledge Harvester"
         case .instructions: return "Instructions"
         case .installation: return "Setup & Installation"
         case .credits: return "Credits & Licenses"
@@ -1038,15 +1039,75 @@ enum HelpPage: String, Identifiable {
     }
 }
 
+// Modeless, native information windows. One retained window per page, shared
+// by all entry points; AppKit owns the dimensions and standard window controls.
 @MainActor
-final class HelpPresentation: ObservableObject {
-    @Published var page: HelpPage?
+final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDelegate {
+    private var windows: [HelpPage: NSWindow] = [:]
+
+    func show(_ page: HelpPage) {
+        if let existing = windows[page] {
+            if existing.isMiniaturized { existing.deminiaturize(nil) }
+            existing.makeKeyAndOrderFront(nil)
+            return
+        }
+
+        let available = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 960, height: 740)
+        let width = min(page == .instructions ? 800 : 760, max(340, available.width - 48))
+        let height = min(680, max(240, available.height - 85))
+        let information = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        information.title = page.title
+        information.isReleasedWhenClosed = false
+        information.isMovable = true
+        information.tabbingMode = .disallowed
+        information.delegate = self
+        let hosting = NSHostingController(rootView: InformationPageView(
+            page: page,
+            onClose: { [weak self] in self?.close(page) },
+            onOpen: { [weak self] nextPage in self?.show(nextPage) }
+        ))
+        hosting.sizingOptions = []
+        information.contentViewController = hosting
+        information.contentMinSize = NSSize(width: min(480, width), height: min(320, height))
+        information.setContentSize(NSSize(width: width, height: height))
+        // Cascade slightly from the center, while keeping the whole frame onscreen.
+        let frame = information.frame
+        let offset = CGFloat(min(windows.count, 3)) * 16
+        information.setFrameOrigin(NSPoint(
+            x: max(available.minX, min(available.maxX - frame.width, available.midX - frame.width / 2 + offset)),
+            y: max(available.minY, min(available.maxY - frame.height, available.midY - frame.height / 2 - offset))
+        ))
+        windows[page] = information
+        information.makeKeyAndOrderFront(nil)
+    }
+
+    func close(_ page: HelpPage) {
+        windows.removeValue(forKey: page)?.close()
+    }
+
+    func closeAll() {
+        let opened = Array(windows.values)
+        windows.removeAll()
+        for information in opened { information.close() }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closing = notification.object as? NSWindow,
+              let page = windows.first(where: { $0.value === closing })?.key else { return }
+        windows.removeValue(forKey: page)
+    }
 }
 
 @MainActor
 struct BundledHelpView: View {
-    @Environment(\.dismiss) private var dismiss
     let page: HelpPage
+    let onClose: () -> Void
 
     private func read(_ name: String, _ ext: String) -> String {
         guard let url = Bundle.main.url(forResource: name, withExtension: ext),
@@ -1061,13 +1122,17 @@ struct BundledHelpView: View {
         case .instructions: return read("USER_GUIDE", "md")
         case .installation: return read("INSTALL_MAC", "md")
         case .credits: return read("ThirdPartyNotices", "txt") + "\n\n──────── HartBeat OS source license ────────\n\n" + read("LICENSE", "txt")
-        case .dependencies: return ""
+        case .about, .dependencies: return ""
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Text(page.title).font(.title2.bold()); Spacer(); Button("Close") { dismiss() } }
+            HStack {
+                Text(page.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Close") { onClose() }.keyboardShortcut(.cancelAction).fixedSize()
+            }
             Divider()
             ScrollViewReader { proxy in
                 if page == .instructions {
@@ -1115,33 +1180,44 @@ struct BundledHelpView: View {
                                 }
                             }
                         }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 4)
+                    .padding(.trailing, 28)
+                    .padding(.vertical, 4)
                 }
-                .frame(height: min(480, max(160, (NSScreen.main?.visibleFrame.height ?? 680) - (page == .instructions ? 210 : 150))))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-        }.padding(20).frame(width: page == .instructions ? min(660, max(300, (NSScreen.main?.visibleFrame.width ?? 680) - 50)) : 570)
+        }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 @MainActor
-struct HelpSheet: View {
+struct InformationPageView: View {
     let page: HelpPage
+    let onClose: () -> Void
+    let onOpen: (HelpPage) -> Void
+
     var body: some View {
-        if page == .dependencies { DependenciesView() }
-        else { BundledHelpView(page: page) }
+        switch page {
+        case .about: AboutDownloaderView(onClose: onClose, onOpen: onOpen)
+        case .dependencies: DependenciesView(onClose: onClose)
+        case .instructions, .installation, .credits:
+            BundledHelpView(page: page, onClose: onClose)
+        }
     }
 }
 
 @MainActor
 struct AboutDownloaderView: View {
-    @Environment(\.dismiss) private var dismiss
-    @StateObject private var presentation = HelpPresentation()
+    let onClose: () -> Void
+    let onOpen: (HelpPage) -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("About HartBeat OS Knowledge Harvester").font(.headline)
-            HarvesterBrandHeader(onClose: { dismiss() })
+            HarvesterBrandHeader(onClose: onClose)
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -1162,7 +1238,7 @@ struct AboutDownloaderView: View {
                         .font(.caption).fixedSize(horizontal: false, vertical: true)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
                         ForEach([HelpPage.instructions, .installation, .dependencies, .credits]) { page in
-                            Button { presentation.page = page } label: {
+                            Button { onOpen(page) } label: {
                                 Text(page.title).frame(maxWidth: .infinity)
                             }.buttonStyle(.bordered)
                         }
@@ -1170,16 +1246,19 @@ struct AboutDownloaderView: View {
                     Text("Use only authorized media. Verify machine-generated transcripts. All features remain free.")
                         .font(.caption).foregroundStyle(.secondary)
                     Link("Discover Ehsan.ART", destination: URL(string: "https://ehsan.art")!).font(.caption)
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 4)
+                .padding(.trailing, 28)
+                .padding(.vertical, 4)
             }
-            .frame(height: min(750, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 210)))
-        }.padding(20).frame(width: min(570, max(450, (NSScreen.main?.visibleFrame.width ?? 960) - 60)))
-        .sheet(item: $presentation.page) { HelpSheet(page: $0) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 private enum SettingsPanel: String, Identifiable {
-    case whisper, dependencies, installation
+    case whisper
     var id: String { rawValue }
 }
 
@@ -1194,6 +1273,7 @@ struct DownloaderSettingsView: View {
     @ObservedObject var appearance: DownloaderAppearance
     @ObservedObject var model: VideoModel
     @ObservedObject var whisperManager: WhisperManagerState
+    let onOpenHelp: (HelpPage) -> Void
     @StateObject private var presentation = SettingsPresentation()
 
     var body: some View {
@@ -1221,15 +1301,13 @@ struct DownloaderSettingsView: View {
                 }.disabled(model.busy || whisperManager.running)
             }
             Divider()
-            Button("Software & Dependencies") { presentation.panel = .dependencies }
-            Button("Setup & Installation") { presentation.panel = .installation }
+            Button("Software & Dependencies") { onOpenHelp(.dependencies) }.disabled(whisperManager.running)
+            Button("Setup & Installation") { onOpenHelp(.installation) }.disabled(whisperManager.running)
         }.padding(20).frame(width: 410)
         .interactiveDismissDisabled(whisperManager.running)
         .sheet(item: $presentation.panel) { panel in
             switch panel {
             case .whisper: WhisperModelManagerView(model: model, manager: whisperManager)
-            case .dependencies: HelpSheet(page: .dependencies)
-            case .installation: HelpSheet(page: .installation)
             }
         }
     }
@@ -1298,7 +1376,7 @@ final class DependencyInspector: ObservableObject {
 
 @MainActor
 struct DependenciesView: View {
-    @Environment(\.dismiss) private var dismiss
+    let onClose: () -> Void
     @StateObject private var inspector = DependencyInspector()
     @AppStorage("browserAuthenticationEnabled") private var browserAuthenticationEnabled = false
     @AppStorage("browserAuthenticationBrowser") private var browserAuthenticationBrowser = "chrome"
@@ -1307,70 +1385,82 @@ struct DependenciesView: View {
     private let update = "brew update && brew upgrade yt-dlp ffmpeg deno whisper-cpp"
 
     var body: some View {
-        ScrollView {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Software & Dependencies").font(.title2.bold())
-                Spacer()
-                Button("Refresh") { inspector.refresh() }
-                Button("Close") { dismiss() }
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Refresh") { inspector.refresh() }.fixedSize()
+                Button("Close") { onClose() }.keyboardShortcut(.cancelAction).fixedSize()
             }
-            Text("Requirements vary by action. Screenshots need no external command-line tools. Detected tools and models are not guaranteed to work. The app never installs or upgrades them silently.")
-                .font(.caption).foregroundStyle(.secondary)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(inspector.entries) { item in
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.id).font(.headline)
-                                Text(item.description).font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Text(item.installed)
-                                .font(.caption.monospaced())
-                                .lineLimit(2)
-                                .frame(maxWidth: 220, alignment: .trailing)
-                                .foregroundStyle(item.installed == "Missing" && item.required ? Color.red : Color.secondary)
-                        }
-                        Divider()
-                    }
-                }
-            }.frame(height: 215)
             Divider()
-            Text("Browser Authentication (optional)").font(.headline)
-            Toggle("Use my signed-in browser session for downloads", isOn: $browserAuthenticationEnabled)
-            HStack {
-                Picker("Browser", selection: $browserAuthenticationBrowser) {
-                    Text("Chrome").tag("chrome")
-                    Text("Safari").tag("safari")
-                    Text("Firefox").tag("firefox")
-                    Text("Brave").tag("brave")
-                    Text("Edge").tag("edge")
-                }.frame(width: 230)
-                if browserAuthenticationBrowser != "safari" {
-                    TextField("Profile (e.g. Profile 3)", text: $browserAuthenticationProfile)
-                        .textFieldStyle(.roundedBorder)
+            GeometryReader { viewport in
+                let stacked = viewport.size.width < 590
+                let layout = stacked
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Requirements vary by action. Screenshots need no external command-line tools. Detected tools and models are not guaranteed to work. The app never installs or upgrades them silently.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        ForEach(inspector.entries) { item in
+                            layout {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.id).font(.headline)
+                                    Text(item.description).font(.caption).foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(item.installed)
+                                    .font(.caption.monospaced())
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: stacked ? .infinity : 220, alignment: stacked ? .leading : .trailing)
+                                    .foregroundStyle(item.installed == "Missing" && item.required ? Color.red : Color.secondary)
+                            }
+                            Divider()
+                        }
+                        Text("Browser Authentication (optional)").font(.headline)
+                        Toggle("Use my signed-in browser session for downloads", isOn: $browserAuthenticationEnabled)
+                        layout {
+                            Picker("Browser", selection: $browserAuthenticationBrowser) {
+                                Text("Chrome").tag("chrome")
+                                Text("Safari").tag("safari")
+                                Text("Firefox").tag("firefox")
+                                Text("Brave").tag("brave")
+                                Text("Edge").tag("edge")
+                            }.frame(maxWidth: stacked ? .infinity : 230)
+                            if browserAuthenticationBrowser != "safari" {
+                                TextField("Profile (e.g. Profile 3)", text: $browserAuthenticationProfile)
+                                    .textFieldStyle(.roundedBorder)
+                            }
+                        }.disabled(!browserAuthenticationEnabled)
+                        Text("Off by default. Browser cookies contain sensitive login sessions. yt-dlp reads them locally with your permission; macOS may request Keychain access. HartBeat OS does not export or store cookies. HartBeat OS Knowledge Harvester may need additional macOS permissions for some browsers. Use only for content your account is permitted to access.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text("An installed version is not a guarantee of platform compatibility. Check GitHub Issues if a site changes.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        layout {
+                            Button("Copy Install Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(install, forType: .string) }
+                            Button("Copy Update Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(update, forType: .string) }
+                        }
+                        Link("Install Homebrew from brew.sh", destination: URL(string: "https://brew.sh")!)
+                        Text("Review commands in Terminal first. Omit packages you do not use; upgrade only packages already installed. Whisper requires a compatible local model.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 4)
+                    .padding(.trailing, 28)
+                    .padding(.vertical, 4)
                 }
-            }.disabled(!browserAuthenticationEnabled)
-            Text("Off by default. Browser cookies contain sensitive login sessions. yt-dlp reads them locally with your permission; macOS may request Keychain access. HartBeat OS does not export or store cookies. HartBeat OS Knowledge Harvester may need additional macOS permissions for some browsers. Use only for content your account is permitted to access.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Text("An installed version is not a guarantee of platform compatibility. Check GitHub Issues if a site changes.")
-                .font(.caption).foregroundStyle(.secondary)
-            HStack {
-                Button("Copy Install Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(install, forType: .string) }
-                Button("Copy Update Command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(update, forType: .string) }
             }
-            Link("Install Homebrew from brew.sh", destination: URL(string: "https://brew.sh")!)
-            Text("Review commands in Terminal first. Omit packages you do not use; upgrade only packages already installed. Whisper requires a compatible local model.")
-                .font(.caption).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(20)
-        }.frame(width: 570, height: min(600, max(240, (NSScreen.main?.visibleFrame.height ?? 740) - 100)))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 enum MainPanel: String, Identifiable {
-    case about, settings, instructions
+    case settings
     var id: String { rawValue }
 }
 
@@ -1384,6 +1474,7 @@ final class CompactPresentation: ObservableObject {
     @Published var visualExpanded = false
     @Published var batchMode = false
     @Published var panel: MainPanel?
+    var pendingInformationPage: HelpPage?
     @Published var measuredHeight: CGFloat = 420
 
     init() {
@@ -1411,6 +1502,7 @@ struct ContentView: View {
     @StateObject private var model = VideoModel()
     @StateObject private var presentation = CompactPresentation()
     @StateObject private var invitationWindow = InvitationWindowPresenter()
+    @StateObject private var informationWindows = InformationWindowPresenter()
     @StateObject private var appearance = DownloaderAppearance()
     @StateObject private var whisperManager = WhisperManagerState()
     @StateObject private var creatorLibrary = CreatorLibraryModel()
@@ -1478,13 +1570,24 @@ struct ContentView: View {
         presentation.visualExpanded = false
     }
 
+    private func closeAuxiliaryWindows() {
+        invitationWindow.close()
+        informationWindows.closeAll()
+    }
+
+    private func openInformation(_ page: HelpPage) {
+        guard !appBusy else { return }
+        invitationWindow.close()
+        informationWindows.show(page)
+    }
+
     private func executeSelected() {
         // A live recording always exposes and invokes its own stop action,
         // regardless of the user's stored selection.
         if model.isCapturing { model.stopScreenCapture(); return }
         if model.isCapturingSystemAudio { model.stopSystemAudioCapture(); return }
         guard !appBusy else { return }
-        invitationWindow.close()
+        closeAuxiliaryWindows()
         presentation.menuExpanded = false
         switch presentation.selected {
         case .download: if validDownloadURL { model.download() }
@@ -1679,8 +1782,8 @@ struct ContentView: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Instructions") { presentation.panel = .instructions }
-                Button("About") { presentation.panel = .about }
+                Button("Instructions") { openInformation(.instructions) }
+                Button("About") { openInformation(.about) }
             }.font(.caption).disabled(appBusy)
         }.padding(15)
     }
@@ -1697,14 +1800,14 @@ struct ContentView: View {
                 if abs(presentation.measuredHeight - height) > 1 { presentation.measuredHeight = height }
             }
         }
-        // A modeless invitation must never get in the way of capture or
-        // other busy workflows. Close it before presenting another panel.
-        .onReceive(model.$busy) { if $0 { invitationWindow.close() } }
-        .onReceive(creatorLibrary.$busy) { if $0 { invitationWindow.close() } }
-        .onReceive(creatorLibrary.$paused) { if $0 { invitationWindow.close() } }
-        .onReceive(visualKnowledge.$busy) { if $0 { invitationWindow.close() } }
-        .onReceive(presentation.$panel) { if $0 != nil { invitationWindow.close() } }
-        .onDisappear { invitationWindow.close() }
+        // Modeless information windows must never get in the way of capture
+        // or other busy workflows. Close them before presenting a modal panel.
+        .onReceive(model.$busy) { if $0 { closeAuxiliaryWindows() } }
+        .onReceive(creatorLibrary.$busy) { if $0 { closeAuxiliaryWindows() } }
+        .onReceive(creatorLibrary.$paused) { if $0 { closeAuxiliaryWindows() } }
+        .onReceive(visualKnowledge.$busy) { if $0 { closeAuxiliaryWindows() } }
+        .onReceive(presentation.$panel) { if $0 != nil { closeAuxiliaryWindows() } }
+        .onDisappear { closeAuxiliaryWindows() }
         .onReceive(model.$isCapturing) { active in
             if active { collapseForRecording() }
         }
@@ -1713,7 +1816,7 @@ struct ContentView: View {
         }
         .alert("Unable to download video directly", isPresented: $model.showCaptureFallback) {
             Button("Switch to Screen Capture") {
-                invitationWindow.close()
+                closeAuxiliaryWindows()
                 presentation.choose(.video)
                 DispatchQueue.main.async { model.beginScreenCapture() }
             }
@@ -1721,11 +1824,21 @@ struct ContentView: View {
         } message: {
             Text("The download engine could not process this URL. If you are authorized to record the video, continue using Screen Capture.")
         }
-        .sheet(item: $presentation.panel) { panel in
+        .sheet(item: $presentation.panel, onDismiss: {
+            // Open the independent document only after Settings' modal sheet
+            // has dismissed so it cannot steal focus from the new window.
+            if let page = presentation.pendingInformationPage {
+                presentation.pendingInformationPage = nil
+                openInformation(page)
+            }
+        }) { panel in
             switch panel {
-            case .about: AboutDownloaderView()
-            case .settings: DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager)
-            case .instructions: BundledHelpView(page: .instructions)
+            case .settings:
+                DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager,
+                    onOpenHelp: { page in
+                        presentation.pendingInformationPage = page
+                        presentation.panel = nil
+                    })
             }
         }
         .onReceive(model.$showWhisperSettings) { requested in

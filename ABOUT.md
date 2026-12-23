@@ -6,13 +6,13 @@ Go Beyond Prompting. Feed Your AI with Harvested Knowledge. Create Better Anythi
 
 **An indispensable tool to harvest, extract, and organize knowledge — empowering you and your AI to create better anything.**
 
-Architected by Richard Hart · Architect 0000 · HartBeat OS, Inc.
+[Architected by Richard Hart · Architect 0000 · HartBeat OS, Inc.](https://hartbeatos.com/about/)
 
 Envisioned by One. Built by Many. Used by All. The wider HartBeat OS vision: AI Genie, AI Maestro, and Skilled AI Beats — Your Skilled AI Doers Army. Developers are invited to explore [CrowdBuild](https://hartbeatos.com/crowdbuild/).
 
 **FREE knowledge capture and transcription for macOS.**
 
-Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC27, build 10845. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction; AI Knowledge Package exports remain knowledge-only. Updates use the new official knowledge-harvester GitHub repository. The internal bundle identifier is retained for safe upgrades.
+About and all four help pages are independent movable, resizable, scrollable windows. The invitation and About share a 25% larger logo. Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC28, build 10846. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction; AI Knowledge Package exports remain knowledge-only. Updates use the new official knowledge-harvester GitHub repository. The internal bundle identifier is retained for safe upgrades.
 
 Capture knowledge from supported URLs, screen recordings, existing media, podcasts, internet radio, other supported system playback, and screenshots that are saved and optionally copied to the clipboard, with optional PNG, JPG, two local Intelligent Background Removal modes for transparent PNG output and destination-folder opening. Generate Markdown speech transcripts locally with Whisper when configured.
 

@@ -6,6 +6,7 @@ import ImageIO
 // loaded. These destinations were checked against the live public website.
 enum HarvesterBrand {
     static let homepage = URL(string: "https://hartbeatos.com/")!
+    static let about = URL(string: "https://hartbeatos.com/about/")!
     static let crowdBuild = URL(string: "https://hartbeatos.com/crowdbuild/")!
     static let invitationTitle = "Your Invitation to Build a Better AI Future"
     static let beyondPrompting = "Go Beyond Prompting."
@@ -186,7 +187,7 @@ struct HarvesterBrandHeader: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            HartBeatLogo().frame(width: 180, height: 56)
+            HartBeatLogo().frame(width: 225, height: 70)
             Text(HarvesterBrand.collaboration)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(HarvesterBrand.accent(scheme))
@@ -336,7 +337,7 @@ struct HartBeatArchitectAttribution: View {
     let compact: Bool
 
     private var attributionLink: some View {
-        Link(destination: HarvesterBrand.homepage) {
+        Link(destination: compact ? HarvesterBrand.about : HarvesterBrand.homepage) {
             VStack(alignment: compact ? .center : .leading, spacing: 4) {
                 HStack(spacing: 5) {
                     Text(HarvesterBrand.attribution).font(.headline)
@@ -351,7 +352,7 @@ struct HartBeatArchitectAttribution: View {
         }
         .buttonStyle(.plain)
         .modifier(InvitationHotSurface())
-        .help("Visit HartBeatOS.com")
+        .help(compact ? "About Richard Hart and HartBeat OS" : "Visit HartBeatOS.com")
         .accessibilityLabel(HarvesterBrand.attribution + ", " + HarvesterBrand.architect)
     }
 
