@@ -77,6 +77,7 @@ struct HarvesterBrandStatement: View {
 struct HartBeatMissionExample: View {
     @Environment(\.colorScheme) private var scheme
     let compact: Bool
+    var stacked = false
 
     private var accent: Color { HarvesterBrand.accent(scheme) }
 
@@ -120,6 +121,14 @@ struct HartBeatMissionExample: View {
                 compactRole("AI Genie", "Your AI Concierge. “Your wish is my command.”")
                 compactRole("AI Maestro", "Your AI Orchestrator. Coordinates the mission.")
                 compactRole("Skilled AI Beats", "Your AI Workforce. Bring it to life.")
+            } else if stacked {
+                VStack(spacing: 6) {
+                    role("AI Genie", "Your AI Concierge", "“Your wish is my command.”")
+                    Image(systemName: "arrow.down").foregroundStyle(accent).accessibilityHidden(true)
+                    role("AI Maestro", "Your AI Orchestrator", "Plans and coordinates your business mission.")
+                    Image(systemName: "arrow.down").foregroundStyle(accent).accessibilityHidden(true)
+                    role("Skilled AI Beats", "Your AI Workforce", "Apply specialized Skills to bring it to life.")
+                }
             } else {
                 HStack(alignment: .center, spacing: 6) {
                     role("AI Genie", "Your AI Concierge", "“Your wish is my command.”")
@@ -145,6 +154,7 @@ struct HartBeatMissionExample: View {
 struct HartBeatArchitectAttribution: View {
     @Environment(\.colorScheme) private var scheme
     let compact: Bool
+    var stacked = false
 
     private var attributionLink: some View {
         Link(destination: HarvesterBrand.homepage) {
@@ -176,6 +186,12 @@ struct HartBeatArchitectAttribution: View {
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 10).fill(HarvesterBrand.gold.opacity(0.08)))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HarvesterBrand.gold.opacity(0.40), lineWidth: 1))
+            } else if stacked {
+                VStack(alignment: .leading, spacing: 8) {
+                    attributionLink
+                    Text(HarvesterBrand.collaboration).font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
                 HStack(alignment: .center, spacing: 10) {
                     attributionLink
@@ -193,6 +209,7 @@ struct HartBeatArchitectAttribution: View {
 struct HartBeatWebsitePaths: View {
     @Environment(\.colorScheme) private var scheme
     let compact: Bool
+    var stacked = false
 
     private func destination(_ title: String, audience: String, url: URL, primary: Bool) -> some View {
         Link(destination: url) {
@@ -218,16 +235,68 @@ struct HartBeatWebsitePaths: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        layout {
             destination(compact ? "Visit HartBeatOS.com" : "Explore HartBeat OS", audience: "For businesses", url: HarvesterBrand.homepage, primary: false)
             destination("Explore CrowdBuild", audience: "For developers", url: HarvesterBrand.crowdBuild, primary: true)
         }
     }
 }
 
+// An ordinary, independent macOS window. It is neither a modal sheet nor a
+// floating panel. The hosting controller must not infer fixed window sizing
+// from the SwiftUI scroll content; AppKit owns the window sizing policy.
+@MainActor
+final class InvitationWindowPresenter: ObservableObject {
+    private var window: NSWindow?
+
+    func show() {
+        if let existing = window, existing.isVisible || existing.isMiniaturized {
+            if existing.isMiniaturized { existing.deminiaturize(nil) }
+            existing.makeKeyAndOrderFront(nil)
+            return
+        }
+
+        let available = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 960, height: 740)
+        let width = min(760, max(340, available.width - 48))
+        let height = min(680, max(240, available.height - 85))
+        let invitation = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        invitation.title = HarvesterBrand.invitationTitle
+        invitation.isReleasedWhenClosed = false
+        invitation.isMovable = true
+        invitation.tabbingMode = .disallowed
+        let hosting = NSHostingController(rootView: KnowledgeInvitationView(onClose: { [weak self] in
+            self?.close()
+        }))
+        hosting.sizingOptions = []
+        invitation.contentViewController = hosting
+        invitation.contentMinSize = NSSize(width: min(460, width), height: min(320, height))
+        invitation.setContentSize(NSSize(width: width, height: height))
+        let frame = invitation.frame
+        invitation.setFrameOrigin(NSPoint(
+            x: available.midX - frame.width / 2,
+            y: available.midY - frame.height / 2
+        ))
+        window = invitation
+        invitation.makeKeyAndOrderFront(nil)
+    }
+
+    func close() {
+        guard let current = window else { return }
+        window = nil
+        current.close()
+    }
+}
+
 @MainActor
 struct KnowledgeInvitationView: View {
-    @Environment(\.dismiss) private var dismiss
+    let onClose: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -235,35 +304,49 @@ struct KnowledgeInvitationView: View {
             HStack {
                 HartBeatLogo().frame(width: 180, height: 56)
                 Spacer()
-                Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Close") { onClose() }.keyboardShortcut(.cancelAction)
             }
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(HarvesterBrand.invitationTitle).font(.system(size: 26, weight: .bold))
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let url = Bundle.main.url(forResource: "HartBeatOS-CrowdBuild-Invitation", withExtension: "jpg"),
-                       let image = NSImage(contentsOf: url) {
-                        Image(nsImage: image).resizable().scaledToFit()
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                            .accessibilityLabel("An illustration of the HartBeat OS CrowdBuild vision, with Architects gathered in a future city.")
+            GeometryReader { viewport in
+                let stacked = viewport.size.width < 590
+                ScrollViewReader { position in
+                    ScrollView(.vertical) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(HarvesterBrand.invitationTitle).font(.system(size: 26, weight: .bold))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .id("invitation-top")
+                            if let url = Bundle.main.url(forResource: "HartBeatOS-CrowdBuild-Invitation", withExtension: "jpg"),
+                               let image = NSImage(contentsOf: url) {
+                                Image(nsImage: image).resizable().scaledToFit()
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    .accessibilityLabel("An illustration of the HartBeat OS CrowdBuild vision, with Architects gathered in a future city.")
+                            }
+                            HarvesterBrandStatement(compact: false)
+                            Text("Discover HartBeat OS — the Swiss Army Knife for Business AI.").font(.headline)
+                            HartBeatMissionExample(compact: false, stacked: stacked)
+                            Text(HarvesterBrand.freeAppMessage).fixedSize(horizontal: false, vertical: true)
+                            Text("Let’s build a better future together.").font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
+                            Divider()
+                            HartBeatArchitectAttribution(compact: false, stacked: stacked)
+                            HartBeatWebsitePaths(compact: false, stacked: stacked)
+                            Text(HarvesterBrand.philosophy).font(.caption.bold()).foregroundStyle(HarvesterBrand.accent(scheme))
+                                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        // Reserve an internal gutter even for overlay scrollers.
+                        // This also applies when macOS always displays scroll bars.
+                        .padding(.leading, 4)
+                        .padding(.trailing, 28)
+                        .padding(.vertical, 4)
                     }
-                    HarvesterBrandStatement(compact: false)
-                    Text("Discover HartBeat OS — the Swiss Army Knife for Business AI.").font(.headline)
-                    HartBeatMissionExample(compact: false)
-                    Text(HarvesterBrand.freeAppMessage).fixedSize(horizontal: false, vertical: true)
-                    Text("Let’s build a better future together.").font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
-                    Divider()
-                    HartBeatArchitectAttribution(compact: false)
-                    HartBeatWebsitePaths(compact: false)
-                    Text(HarvesterBrand.philosophy).font(.caption.bold()).foregroundStyle(HarvesterBrand.accent(scheme))
-                        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    .onAppear {
+                        position.scrollTo("invitation-top", anchor: .top)
+                    }
                 }
-                .padding(.trailing, 3)
             }
-            .frame(height: min(850, max(220, (NSScreen.main?.visibleFrame.height ?? 740) - 145)))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(20)
-        .frame(width: min(760, max(480, (NSScreen.main?.visibleFrame.width ?? 960) - 60)))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

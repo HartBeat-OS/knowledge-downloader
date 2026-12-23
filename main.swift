@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC23
+// HartBeat OS Knowledge Harvester v1.8.1 RC24
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1373,7 +1373,7 @@ struct DependenciesView: View {
 }
 
 enum MainPanel: String, Identifiable {
-    case about, settings, instructions, invitation
+    case about, settings, instructions
     var id: String { rawValue }
 }
 
@@ -1413,6 +1413,7 @@ private struct CompactHeightKey: PreferenceKey {
 struct ContentView: View {
     @StateObject private var model = VideoModel()
     @StateObject private var presentation = CompactPresentation()
+    @StateObject private var invitationWindow = InvitationWindowPresenter()
     @StateObject private var appearance = DownloaderAppearance()
     @StateObject private var whisperManager = WhisperManagerState()
     @StateObject private var creatorLibrary = CreatorLibraryModel()
@@ -1486,6 +1487,7 @@ struct ContentView: View {
         if model.isCapturing { model.stopScreenCapture(); return }
         if model.isCapturingSystemAudio { model.stopSystemAudioCapture(); return }
         guard !appBusy else { return }
+        invitationWindow.close()
         presentation.menuExpanded = false
         switch presentation.selected {
         case .download: if validDownloadURL { model.download() }
@@ -1509,7 +1511,7 @@ struct ContentView: View {
         HStack(alignment: .center, spacing: 4) {
             HartBeatLogo().frame(width: 220, height: 81)
             Spacer(minLength: 4)
-            Button { presentation.panel = .invitation } label: {
+            Button { invitationWindow.show() } label: {
                 KnowledgeMultitoolBadge()
                     .frame(width: 80, height: 95)
                     .rotationEffect(.degrees(15))
@@ -1698,6 +1700,14 @@ struct ContentView: View {
                 if abs(presentation.measuredHeight - height) > 1 { presentation.measuredHeight = height }
             }
         }
+        // A modeless invitation must never get in the way of capture or
+        // other busy workflows. Close it before presenting another panel.
+        .onReceive(model.$busy) { if $0 { invitationWindow.close() } }
+        .onReceive(creatorLibrary.$busy) { if $0 { invitationWindow.close() } }
+        .onReceive(creatorLibrary.$paused) { if $0 { invitationWindow.close() } }
+        .onReceive(visualKnowledge.$busy) { if $0 { invitationWindow.close() } }
+        .onReceive(presentation.$panel) { if $0 != nil { invitationWindow.close() } }
+        .onDisappear { invitationWindow.close() }
         .onReceive(model.$isCapturing) { active in
             if active { collapseForRecording() }
         }
@@ -1706,6 +1716,7 @@ struct ContentView: View {
         }
         .alert("Unable to download video directly", isPresented: $model.showCaptureFallback) {
             Button("Switch to Screen Capture") {
+                invitationWindow.close()
                 presentation.choose(.video)
                 DispatchQueue.main.async { model.beginScreenCapture() }
             }
@@ -1716,7 +1727,6 @@ struct ContentView: View {
         .sheet(item: $presentation.panel) { panel in
             switch panel {
             case .about: AboutDownloaderView()
-            case .invitation: KnowledgeInvitationView()
             case .settings: DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager)
             case .instructions: BundledHelpView(page: .instructions)
             }

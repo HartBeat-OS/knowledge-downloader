@@ -1,3 +1,9 @@
+# v1.8.1 RC24 — development candidate
+
+- Build 10842. Replace the locked invitation sheet with a normal movable, resizable independent macOS window with title bar and standard controls.
+- Add a permanent internal scrollbar gutter, responsive stacked layout at narrow widths, viewport-constrained initial size and explicit scroll-to-top on first open.
+- Close invitation before harvesting or other panels open; repeated clicks focus an existing window. Approved artwork, taglines and links unchanged.
+
 # v1.8.1 RC23 — development candidate
 
 - Build 10841. Click the multitool illustration to open an optional, native, scrollable invitation with the founder-supplied artwork, new branding and business/CrowdBuild links.
