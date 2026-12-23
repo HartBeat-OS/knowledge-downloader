@@ -1,3 +1,9 @@
+# v1.8.1 RC26 — development candidate
+
+- Build 10844. All five invitation illustrations open in a separate native, movable, resizable viewer with original-resolution artwork, Fit and 100% scale options, and a visible X close control.
+- Close with X, Escape or the native red window button; return to the same invitation and scroll position. One viewer at a time; closing the invitation or starting a harvesting action closes the viewer.
+- Preserve all existing illustration assets, approved wording, links, capture behaviors and settings. No network fetch or resampling of the source file.
+
 # v1.8.1 RC25 — development candidate
 
 - Build 10843. Illustrate Genie, Maestro and Skilled AI Beats with original founder-approved artwork in the mission cards; add HartBeat OS in Action below the sequence. Preserve the movable/resizable window and scrollbar safety.

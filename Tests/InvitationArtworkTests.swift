@@ -10,6 +10,7 @@ struct InvitationArtworkTests {
         }
         let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         let artwork: [(String, Int, Int)] = [
+            ("HartBeatOS-CrowdBuild-Invitation.jpg", 1774, 887),
             ("HartBeatOS-Genie.webp", 600, 900),
             ("HartBeatOS-Maestro.webp", 1672, 941),
             ("HartBeatOS-Beats-Army.webp", 800, 400),

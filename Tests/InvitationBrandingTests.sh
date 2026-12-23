@@ -27,14 +27,14 @@ grep -Fq 'existing.makeKeyAndOrderFront(nil)' InvitationBranding.swift
 grep -Fq 'ScrollView(.vertical)' InvitationBranding.swift
 grep -Fq '.padding(.trailing, 28)' InvitationBranding.swift
 grep -Fq 'let stacked = viewport.size.width < 590' InvitationBranding.swift
-grep -Fq 'HartBeatMissionExample(compact: false, stacked: stacked)' InvitationBranding.swift
+grep -Fq 'HartBeatMissionExample(compact: false, stacked: stacked, onOpenArtwork: onOpenArtwork)' InvitationBranding.swift
 grep -Fq 'HartBeatArchitectAttribution(compact: false, stacked: stacked)' InvitationBranding.swift
 grep -Fq 'HartBeatWebsitePaths(compact: false, stacked: stacked)' InvitationBranding.swift
 grep -Fq 'position.scrollTo("invitation-top", anchor: .top)' InvitationBranding.swift
 grep -Fq '.onReceive(model.$busy) { if $0 { invitationWindow.close() } }' main.swift
 grep -Fq '.onReceive(presentation.$panel) { if $0 != nil { invitationWindow.close() } }' main.swift
 grep -B1 -A2 -F 'presentation.menuExpanded = false' main.swift | grep -Fq 'invitationWindow.close()'
-grep -Fq 'Bundle.main.url(forResource: "HartBeatOS-CrowdBuild-Invitation", withExtension: "jpg")' InvitationBranding.swift
+grep -Fq 'resource: "HartBeatOS-CrowdBuild-Invitation", fileExtension: "jpg"' InvitationBranding.swift
 grep -Fq '.resizable().scaledToFit()' InvitationBranding.swift
 grep -Fq 'Link(destination: HarvesterBrand.homepage)' InvitationBranding.swift
 grep -Fq 'Button("Close") { onClose() }' InvitationBranding.swift
@@ -50,11 +50,34 @@ grep -Fq 'static let doersTagline = "Your Skilled AI Doers Army."' InvitationBra
 grep -Fq 'role("Skilled AI Beats", HarvesterBrand.doersTagline' InvitationBranding.swift
 grep -Fq 'compactRole("Skilled AI Beats", HarvesterBrand.doersTagline' InvitationBranding.swift
 grep -Fq 'if !compact { inAction }' InvitationBranding.swift
-grep -Fq 'withExtension: "webp"' InvitationBranding.swift
-grep -Fq '.frame(height: stacked ? 145 : 126)' InvitationBranding.swift
+grep -Fq 'fileExtension: "webp"' InvitationBranding.swift
+grep -Fq 'height: stacked ? 145 : 126' InvitationBranding.swift
 grep -Fq '"$ROOT/Tests/InvitationArtworkTests.swift"' build-mac.sh
 printf '%s  %s\n' '195f725eb5b41d1961c353739a26149b20fae030e43579e23affa1fac78234f1' 'Resources/HartBeatOS-Genie.webp' | shasum -a 256 -c -
 printf '%s  %s\n' '6d221bdbfca03a20c5a06a18b68c35b84dc1f59865ae3fd167f14c98f7993a16' 'Resources/HartBeatOS-Maestro.webp' | shasum -a 256 -c -
 printf '%s  %s\n' 'c7f266a97738fa1ab14956d78f5e941baae4e8a8c52b9272d84776ba9848d42d' 'Resources/HartBeatOS-Beats-Army.webp' | shasum -a 256 -c -
 printf '%s  %s\n' 'd485ffed9252c8d89dffb44eff61094d9c7547a0b4148c9c39a85e76b20bd990' 'Resources/HartBeatOS-In-Action.webp' | shasum -a 256 -c -
+# All five original previews share a native, keyboard-accessible artwork button.
+for role in genie maestro beats; do
+    grep -Fq "artwork: .$role)" InvitationBranding.swift
+done
+for artwork in crowdBuild inAction; do
+    grep -Fq "InvitationArtworkButton(artwork: .$artwork, onOpen: onOpenArtwork)" InvitationBranding.swift
+done
+grep -Fq 'InvitationArtworkButton(artwork: artwork, height: stacked ? 145 : 126, onOpen: onOpenArtwork)' InvitationBranding.swift
+grep -Fq 'Button { onOpen(artwork) } label:' InvitationBranding.swift
+grep -Fq 'CGImageSourceCreateImageAtIndex(source, 0, nil)' InvitationBranding.swift
+grep -Fq 'Image(nsImage: image).resizable().interpolation(.high).scaledToFit()' InvitationBranding.swift
+grep -Fq 'CGFloat(pixelWidth) / max(1, displayScale)' InvitationBranding.swift
+grep -Fq 'CGFloat(pixelHeight) / max(1, displayScale)' InvitationBranding.swift
+grep -Fq 'ScrollView([.horizontal, .vertical])' InvitationBranding.swift
+grep -Fq 'Text("100%").tag(true)' InvitationBranding.swift
+grep -Fq 'Image(systemName: "xmark.circle.fill")' InvitationBranding.swift
+grep -Fq 'onClose: { [weak self] in self?.closeArtwork() }' InvitationBranding.swift
+grep -Fq 'viewer.makeKeyAndOrderFront(nil)' InvitationBranding.swift
+grep -Fq 'func windowWillClose(_ notification: Notification)' InvitationBranding.swift
+grep -Fq 'closeArtwork(restoreFocus: false)' InvitationBranding.swift
+grep -Fq 'if restoreFocus { focusInvitation() }' InvitationBranding.swift
+grep -Fq 'viewer.delegate = self' InvitationBranding.swift
+grep -Fq 'invitation.delegate = self' InvitationBranding.swift
 echo 'Invitation source, fixed links, bundled artwork, explicit opening, native resizable window, responsive width, scroller gutter, busy-state guard and About checks passed.'

@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ImageIO
 
 // The invitation is bundled artwork and native text; no remote content is
 // loaded. These destinations were checked against the live public website.
@@ -55,6 +56,127 @@ struct InvitationHotSurface: ViewModifier {
     }
 }
 
+// Every preview and its enlarged view use the same bundled original.
+struct InvitationArtwork {
+    let resource: String
+    let fileExtension: String
+    let title: String
+    let illustration: String
+
+    var url: URL? { Bundle.main.url(forResource: resource, withExtension: fileExtension) }
+
+    static let crowdBuild = Self(resource: "HartBeatOS-CrowdBuild-Invitation", fileExtension: "jpg",
+        title: "HartBeat OS CrowdBuild", illustration: "Architects gathered in a future city.")
+    static let genie = Self(resource: "HartBeatOS-Genie", fileExtension: "webp",
+        title: "AI Genie", illustration: "The envisioned AI Genie concierge reaching out to the user.")
+    static let maestro = Self(resource: "HartBeatOS-Maestro", fileExtension: "webp",
+        title: "AI Maestro", illustration: "The envisioned AI Maestro coordinating a team through a mission plan.")
+    static let beats = Self(resource: "HartBeatOS-Beats-Army", fileExtension: "webp",
+        title: "Skilled AI Beats", illustration: "The envisioned army of specialized AI Beats.")
+    static let inAction = Self(resource: "HartBeatOS-In-Action", fileExtension: "webp",
+        title: "HartBeat OS in Action", illustration: "Concept illustration of human teams and AI workers across business functions, from ideas to delivery and improvement.")
+}
+
+@MainActor
+private struct InvitationArtworkButton: View {
+    let artwork: InvitationArtwork
+    var height: CGFloat? = nil
+    let onOpen: (InvitationArtwork) -> Void
+
+    var body: some View {
+        if let url = artwork.url, let image = NSImage(contentsOf: url) {
+            Button { onOpen(artwork) } label: {
+                Image(nsImage: image).resizable().scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height)
+                    .clipShape(RoundedRectangle(cornerRadius: 7))
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                            .padding(5)
+                            .background(Color.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 5))
+                            .padding(4)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .modifier(InvitationHotSurface())
+            .help("Click to view full-size " + artwork.title)
+            .accessibilityLabel("View full-size " + artwork.title)
+            .accessibilityHint(artwork.illustration)
+        }
+    }
+}
+
+@MainActor
+private final class ArtworkZoom: ObservableObject {
+    @Published var actualSize = false
+}
+
+@MainActor
+private struct InvitationArtworkViewer: View {
+    let artwork: InvitationArtwork
+    let image: NSImage
+    let pixelWidth: Int
+    let pixelHeight: Int
+    let onClose: () -> Void
+    @StateObject private var zoom = ArtworkZoom()
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(artwork.title).font(.headline).lineLimit(2)
+                    Text("\(pixelWidth) × \(pixelHeight) px").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                Picker("Image scale", selection: $zoom.actualSize) {
+                    Text("Fit").tag(false)
+                    Text("100%").tag(true)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 116)
+                .help("Fit the whole image, or view one source pixel per display pixel")
+                Button { onClose() } label: {
+                    Image(systemName: "xmark.circle.fill").font(.system(size: 22))
+                }
+                .buttonStyle(.plain)
+                .help("Close image (Esc)")
+                .accessibilityLabel("Close image")
+                .keyboardShortcut(.cancelAction)
+            }
+            .padding(12)
+            Divider()
+            GeometryReader { viewport in
+                if zoom.actualSize {
+                    // One original pixel per backing pixel, including Retina.
+                    let width = CGFloat(pixelWidth) / max(1, displayScale)
+                    let height = CGFloat(pixelHeight) / max(1, displayScale)
+                    ScrollView([.horizontal, .vertical]) {
+                        Image(nsImage: image).resizable().interpolation(.none)
+                            .frame(width: width, height: height)
+                            .padding(12)
+                            .frame(minWidth: viewport.size.width, minHeight: viewport.size.height)
+                            .accessibilityLabel(artwork.illustration)
+                    }
+                } else {
+                    Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(12)
+                        .accessibilityLabel(artwork.illustration)
+                }
+            }
+            .background(Color.black.opacity(0.88))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
 @MainActor
 struct HarvesterBrandStatement: View {
     @Environment(\.colorScheme) private var scheme
@@ -79,20 +201,14 @@ struct HartBeatMissionExample: View {
     @Environment(\.colorScheme) private var scheme
     let compact: Bool
     var stacked = false
+    var onOpenArtwork: (InvitationArtwork) -> Void = { _ in }
 
     private var accent: Color { HarvesterBrand.accent(scheme) }
 
     private func role(_ title: String, _ subtitle: String, _ detail: String,
-                      artwork: String, illustration: String) -> some View {
+                      artwork: InvitationArtwork) -> some View {
         VStack(spacing: 6) {
-            if let url = Bundle.main.url(forResource: artwork, withExtension: "webp"),
-               let image = NSImage(contentsOf: url) {
-                Image(nsImage: image).resizable().scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: stacked ? 145 : 126)
-                    .clipShape(RoundedRectangle(cornerRadius: 7))
-                    .accessibilityLabel(illustration)
-            }
+            InvitationArtworkButton(artwork: artwork, height: stacked ? 145 : 126, onOpen: onOpenArtwork)
             Text(title).font(.headline).foregroundStyle(accent)
             Text(subtitle).font(.caption).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
@@ -102,34 +218,30 @@ struct HartBeatMissionExample: View {
         .padding(9)
         .background(RoundedRectangle(cornerRadius: 9).fill(Color.secondary.opacity(0.08)))
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.secondary.opacity(0.28), lineWidth: 1))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private var genieCard: some View {
         role("AI Genie", "Your AI Concierge", "“Your wish is my command.”",
-             artwork: "HartBeatOS-Genie", illustration: "The envisioned AI Genie concierge reaching out to the user.")
+             artwork: .genie)
     }
 
     private var maestroCard: some View {
         role("AI Maestro", "Your AI Orchestrator", "Plans and coordinates your business mission.",
-             artwork: "HartBeatOS-Maestro", illustration: "The envisioned AI Maestro coordinating a team through a mission plan.")
+             artwork: .maestro)
     }
 
     private var beatsCard: some View {
         role("Skilled AI Beats", HarvesterBrand.doersTagline, "Apply specialized Skills to bring it to life.",
-             artwork: "HartBeatOS-Beats-Army", illustration: "The envisioned army of specialized AI Beats.")
+             artwork: .beats)
     }
 
     @ViewBuilder
     private var inAction: some View {
-        if let url = Bundle.main.url(forResource: "HartBeatOS-In-Action", withExtension: "webp"),
-           let image = NSImage(contentsOf: url) {
+        if InvitationArtwork.inAction.url != nil {
             VStack(alignment: .leading, spacing: 6) {
                 Text("HartBeat OS in Action").font(.headline).foregroundStyle(accent)
-                Image(nsImage: image).resizable().scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 9))
-                    .accessibilityLabel("Concept illustration of HartBeat OS connecting human teams and AI workers across business functions, from ideas to delivery and improvement.")
+                InvitationArtworkButton(artwork: .inAction, onOpen: onOpenArtwork)
                 Text("The vision: coordinated AI execution across your business.").font(.caption)
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
@@ -290,13 +402,15 @@ struct HartBeatWebsitePaths: View {
 // floating panel. The hosting controller must not infer fixed window sizing
 // from the SwiftUI scroll content; AppKit owns the window sizing policy.
 @MainActor
-final class InvitationWindowPresenter: ObservableObject {
+final class InvitationWindowPresenter: NSObject, ObservableObject, NSWindowDelegate {
     private var window: NSWindow?
+    private var artworkWindow: NSWindow?
 
     func show() {
         if let existing = window, existing.isVisible || existing.isMiniaturized {
             if existing.isMiniaturized { existing.deminiaturize(nil) }
             existing.makeKeyAndOrderFront(nil)
+            if let viewer = artworkWindow { viewer.makeKeyAndOrderFront(nil) }
             return
         }
 
@@ -314,9 +428,11 @@ final class InvitationWindowPresenter: ObservableObject {
         invitation.isReleasedWhenClosed = false
         invitation.isMovable = true
         invitation.tabbingMode = .disallowed
-        let hosting = NSHostingController(rootView: KnowledgeInvitationView(onClose: { [weak self] in
-            self?.close()
-        }))
+        invitation.delegate = self
+        let hosting = NSHostingController(rootView: KnowledgeInvitationView(
+            onClose: { [weak self] in self?.close() },
+            onOpenArtwork: { [weak self] artwork in self?.showArtwork(artwork) }
+        ))
         hosting.sizingOptions = []
         invitation.contentViewController = hosting
         invitation.contentMinSize = NSSize(width: min(460, width), height: min(320, height))
@@ -330,16 +446,80 @@ final class InvitationWindowPresenter: ObservableObject {
         invitation.makeKeyAndOrderFront(nil)
     }
 
-    func close() {
-        guard let current = window else { return }
-        window = nil
+    private func showArtwork(_ artwork: InvitationArtwork) {
+        guard let invitation = window, invitation.isVisible,
+              let url = artwork.url,
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let decoded = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return }
+        let image = NSImage(cgImage: decoded, size: NSSize(width: CGFloat(decoded.width), height: CGFloat(decoded.height)))
+        // Only one image viewer can exist; replacement must not close the invitation.
+        closeArtwork(restoreFocus: false)
+        let available = (invitation.screen ?? NSScreen.main)?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 960, height: 740)
+        let width = min(available.width - 48, max(480, CGFloat(decoded.width) + 24))
+        let height = min(available.height - 85, max(340, CGFloat(decoded.height) + 100))
+        let viewer = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        viewer.title = artwork.title
+        viewer.isReleasedWhenClosed = false
+        viewer.isMovable = true
+        viewer.tabbingMode = .disallowed
+        viewer.delegate = self
+        let hosting = NSHostingController(rootView: InvitationArtworkViewer(
+            artwork: artwork, image: image, pixelWidth: decoded.width, pixelHeight: decoded.height,
+            onClose: { [weak self] in self?.closeArtwork() }
+        ))
+        hosting.sizingOptions = []
+        viewer.contentViewController = hosting
+        viewer.contentMinSize = NSSize(width: min(360, width), height: min(240, height))
+        viewer.setContentSize(NSSize(width: width, height: height))
+        viewer.setFrameOrigin(NSPoint(x: available.midX - viewer.frame.width / 2,
+                                      y: available.midY - viewer.frame.height / 2))
+        artworkWindow = viewer
+        viewer.makeKeyAndOrderFront(nil)
+    }
+
+    private func closeArtwork(restoreFocus: Bool = true) {
+        guard let current = artworkWindow else { return }
+        artworkWindow = nil
         current.close()
+        if restoreFocus { focusInvitation() }
+    }
+
+    private func focusInvitation() {
+        if let invitation = window, invitation.isVisible, !invitation.isMiniaturized {
+            invitation.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    func close() {
+        let current = window
+        window = nil
+        closeArtwork(restoreFocus: false)
+        current?.close()
+    }
+
+    // Native red close buttons must follow the same lifetime policy as the X.
+    func windowWillClose(_ notification: Notification) {
+        guard let closing = notification.object as? NSWindow else { return }
+        if closing === artworkWindow {
+            artworkWindow = nil
+            focusInvitation()
+        } else if closing === window {
+            window = nil
+            closeArtwork(restoreFocus: false)
+        }
     }
 }
 
 @MainActor
 struct KnowledgeInvitationView: View {
     let onClose: () -> Void
+    let onOpenArtwork: (InvitationArtwork) -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -358,15 +538,10 @@ struct KnowledgeInvitationView: View {
                             Text(HarvesterBrand.invitationTitle).font(.system(size: 26, weight: .bold))
                                 .fixedSize(horizontal: false, vertical: true)
                                 .id("invitation-top")
-                            if let url = Bundle.main.url(forResource: "HartBeatOS-CrowdBuild-Invitation", withExtension: "jpg"),
-                               let image = NSImage(contentsOf: url) {
-                                Image(nsImage: image).resizable().scaledToFit()
-                                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    .accessibilityLabel("An illustration of the HartBeat OS CrowdBuild vision, with Architects gathered in a future city.")
-                            }
+                            InvitationArtworkButton(artwork: .crowdBuild, onOpen: onOpenArtwork)
                             HarvesterBrandStatement(compact: false)
                             Text("Discover HartBeat OS — the Swiss Army Knife for Business AI.").font(.headline)
-                            HartBeatMissionExample(compact: false, stacked: stacked)
+                            HartBeatMissionExample(compact: false, stacked: stacked, onOpenArtwork: onOpenArtwork)
                             Text(HarvesterBrand.freeAppMessage).fixedSize(horizontal: false, vertical: true)
                             Text("Let’s build a better future together.").font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
                             Divider()
