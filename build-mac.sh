@@ -6,7 +6,7 @@ APP="$ROOT/build/HartBeat OS Knowledge Harvester.app"
 if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 ]]; then
   echo 'Requires an Apple Silicon Mac.' >&2; exit 1
 fi
-[[ ! -e "$APP" ]] || { echo "Build already exists: $APP. Use a fresh candidate directory." >&2; exit 1; }
+[[ ! -e "$APP" ]] || { echo "Build already exists: $APP. Use a fresh source directory." >&2; exit 1; }
 mkdir -p "$ROOT/build"
 STAGE=$(mktemp -d "$ROOT/build/.candidate.XXXXXX")
 BUNDLE="$STAGE/HartBeat OS Knowledge Harvester.app"
@@ -140,8 +140,10 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC30 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10848 ]]
+if /usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist" >/dev/null 2>&1; then
+    echo "Stable build must not contain a release-candidate marker." >&2; exit 1
+fi
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10849 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

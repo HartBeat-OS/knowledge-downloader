@@ -1,51 +1,110 @@
-# HartBeat OS Knowledge Harvester — v1.8.1 RC30
+# HartBeat OS Knowledge Harvester
 
-Harvest. Extract. Organize Knowledge. Empower Your AI. Go Beyond Prompting. Feed Your AI with Harvested Knowledge. Create Better Anything. Good Input = Good Output. FREE knowledge capture and local speech transcription for macOS.
+<a href="https://hartbeatos.com/"><img src="Resources/HartBeatOS-Header.png" alt="HartBeat OS — Your Business AI Operating System" width="360"></a>
 
-The official repository is [HartBeat-OS/knowledge-harvester](https://github.com/HartBeat-OS/knowledge-harvester). The installer installs the canonical Harvester app and backs up supported previous app bundles. The internal bundle identifier, preference keys and model locations remain unchanged for safe upgrades.
+**Go Beyond Prompting. Feed Your AI with Harvested Knowledge. Create Better Anything.**
 
-Development candidate v1.8.1 RC30 (build 10848) is based on stable v1.8.0. The compact header includes an original HartBeat OS red, gold and silver multitool illustration, symbolizing the application’s many knowledge harvesting capabilities. RC22 enlarged the illustration by 25% and tilted it 15° clockwise. RC23 made the entire multitool illustration an invitation button, with locally bundled CrowdBuild artwork, refreshed About branding and distinct website links. RC24 made the invitation an independent movable, resizable native window with responsive content and a dedicated scrollbar gutter. RC25 illustrates Genie, Maestro and Skilled AI Beats with the four founder-approved original image files, including HartBeat OS in Action. RC26 makes all five invitation illustrations clickable, with an original-resolution native image viewer, Fit and 100% options, and a dedicated X close control. RC27 places the collaboration motto in the fixed header of both the invitation and About and updates their shared headline to “Go Beyond Prompting. Feed Your AI with Harvested Knowledge. Create Better Anything.” RC28 enlarges the shared invitation/About logo by 25% and opens About, Instructions, Setup & Installation, Software & Dependencies, and Credits & Licenses as independent movable, resizable, scrollable native windows. The About architect attribution opens the HartBeat OS About website. RC29 added the optional review invitation. RC30 makes it platform-neutral: the five unfilled gold stars and Share Feedback button open a local chooser for Trustpilot reviews, GitHub stars and GitHub Issues. The same chooser is accessible from About. Trustpilot opens its homepage until a verified profile is supplied. No rating is displayed, and no feedback is collected or submitted by the app. It is not a public stable release. No signed/notarized binary installer is included.
+**Good Input = Good Output.**
 
-## Features
+Harvest. Extract. Organize Knowledge. Empower Your AI.
 
-- URL Video + Audio + Transcript — supported media URLs, source captions or local transcription when available.
-- Screen Capture + Audio + Transcript — selected region, complete display or selected window; optional cursor and microphone. The native menu-bar Stop Capture control has a pulsing red dot and elapsed timer once recording is confirmed; Reduce Motion retains a steady dot.
-- Local Media — Generate Transcript Only — existing media to a Markdown transcript inside the fixed library.
-- Podcast/Radio/System Audio Capture + Transcript — supported Mac audio playback without video or microphone; optional transcription.
-- Screen Shot — full display or selected region; saves independently selected PNG, JPG and/or Intelligent Background Removal (transparent PNG) under Screen Shots; optionally copies the original lossless image to the macOS clipboard regardless of saved format. The Automatically copy screen shot to clipboard checkbox starts unchecked, remembers the last confirmed choice, and leaves existing clipboard contents untouched when off. PNG is initially checked; JPG and background removal are initially unchecked. Choices are remembered. Background removal runs entirely locally with two explicit radio-button modes: Logos/Graphics/Illustrations (default; perimeter-connected matte with edge color recovery), and Photos/People/Objects (Apple Vision plus edge refinement). No extra dependencies, model downloads or image upload. Preserves the original canvas up to 24 million pixels; graphics requires a nearly uniform perimeter and may retain enclosed background-colored gaps. Results are heuristic. A failed derivative does not discard successful originals. When copying is enabled, paste with ⌘V into a compatible app. The capture dialog has an optional Open destination folder after capture checkbox (unchecked initially, remembers the choice); when checked, Finder opens the saved image’s Screen Shots folder after a successful save. Video recordings remain under Screen Capture. Earlier screenshots are left in their existing folders.
+A free, native macOS knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
 
-**Settings → Whisper Transcription Model Manager** — check model readiness, refresh it, or select/download a compatible local model. Five media actions remain in the main window; a previously selected Whisper action falls back to URL download without starting it.
+**v1.8.1 · build 10849 · Apple Silicon · source edition**
 
-The compact interface uses full-width, color-coded, numbered disclosure buttons (1 Destination Parent Folder, 2 Direct download setup or Creator Library, 3 Intelligent Visual Knowledge Extraction, 4 optional support). It remembers the last action, never starts it automatically, and provides expandable setup, destination, action list and voluntary support footer. The original HartBeat OS logo links to HartBeatOS.com. About displays the installed version/build and checks GitHub for the latest stable public release. It does not install software or accept payments.
+[Download / releases](https://github.com/HartBeat-OS/knowledge-harvester/releases/latest) · [Setup & installation](INSTALL_MAC.md) · [Instructions](USER_GUIDE.md) · [About](ABOUT.md) · [Contribute](CONTRIBUTING.md)
 
-Choose a master folder (default `~/Downloads`). All new saved knowledge goes in its fixed child `HartBeat_OS_Knowledge_Harvester_Library`. Selecting that child uses its parent instead of nesting. Saved custom destinations become master folders; the two former default library names use their parent. Old files and folders are not migrated, renamed or deleted. New remote downloads save `description.txt` and `hashtags.txt` whenever provided by the source; no automatic backfill.
+## Your knowledge-harvesting multitool
 
-## Illustrated Instructions
+<img align="right" src="Resources/HartBeatOS-KnowledgeMultitool.png" width="108" alt="HartBeat OS red, gold and silver multitool illustration">
 
-Open Instructions from the main window or About for a workflow overview, capture routes, expandable example folder tree showing the current configured library path, file-purpose guide, and visual knowledge package diagram. Click the navigation buttons to jump to each illustration. All help is bundled locally; no web content or added dependencies.
+| Tool | What it does |
+|---|---|
+| URL Video + Audio + Transcript | Extract supported authorized media, available captions and local speech transcripts. |
+| Screen Capture + Audio + Transcript | Record a display, selected region or window with optional cursor and microphone. A pulsing red recording dot and elapsed timer confirm recording has started. |
+| Local Media — Generate Transcript Only | Transcribe an existing audio/video file without replacing the original. |
+| Podcast/Radio/System Audio Capture + Transcript | Record supported system playback without video or microphone; optionally transcribe it. |
+| Screen Shot | Save PNG, JPG or transparent PNG; independently opt in to clipboard copying or opening the saved folder. |
+| Creator Library (Batch Mode) | Preview and process selected creator videos or local media; retain source metadata, indexes and progress. |
+| Intelligent Visual Knowledge Extraction | Generate numbered visual snapshots and an optional structured AI Knowledge Package ZIP. |
 
-## Batch Mode (RC30)
-Check **Batch Mode** beside Settings. The main window switches to the collapsible Creator Library workspace. Uncheck to restore all five single-item actions; the last selected action is remembered; Batch Mode always starts unchecked after a full app quit and relaunch. Switching modes does not start a job.
+### What makes v1.8.1 useful
 
-- Online creator profiles are the default. Experimental authorized YouTube channel Videos tab / playlist and TikTok creator-profile scanning and download; paste a supported profile URL or enter @handle. At most 100 source entries are inspected. Choose the processing order and number of items, preview, then explicitly start. Remaining platforms are visible but marked unavailable for creator batch. Full-library coverage, Shorts/Streams tabs and pinned-first are deferred.
-- Local files — transcribe only is an optional source for existing media; originals remain intact. Ordering uses file modification dates rather than publication dates. Known dates are sorted within the inspected set, unknown dates last.
-- Output: video + audio + transcript (online default), audio + transcript, or transcript only. Local Whisper is required. Completed matching outputs are skipped, and per-item receipts and an index preserve provenance. New folders use Destination / Platform / Creator name / Video title. Earlier RC1/RC2 folders stay unchanged and are linked from the new index.
-- Pause/stop after the current item; after restart rescan to skip completed matching outputs. No background auto-resume. See [batch acceptance and limitations](V1.8.1-RC1-TEST-PLAN.md) and the [RC30 test plan](V1.8.1-RC30-TEST-PLAN.md).
+- **Local intelligent background removal:** Logos, Graphics & Illustrations (default) and Photos, People & Objects. No paid service, image upload or additional model download. Results are heuristic: enclosed gaps, complex edges or similar colors can require manual cleanup. Preserve an original PNG/JPG when needed.
+- **Creator Library:** Experimental authorized YouTube channel/playlist and TikTok creator-profile discovery (up to 100 inspected entries); local folder transcription; preview, select, pause and resume via verified completed outputs. Other platforms are not supported for batch. Source descriptions/hashtags are retained where available.
+- **Intelligent Visual Knowledge Extraction:** Choose Intelligent, Fixed Interval or Hybrid for up to 20 existing local videos, optional Apple Vision OCR and local timestamped Whisper transcription. The knowledge-only ZIP contains available Markdown, hashtags/source URL text and numbered JPEGs, not raw MP4/MP3, JSON or SRT. Heuristic detection can miss short/subtle changes; up to 4 hours and 2,000 snapshots per video.
+- **Organized output:** One fixed child library inside your chosen Destination Parent Folder. New captures and downloads use readable, source-aware folders. Existing media and older library folders are not migrated, renamed or deleted.
+- **Native controls:** Compact full-width sections, optional screenshot clipboard copy, local Whisper Transcription Model Manager in Settings, illustrated instructions, independent resizable help windows, full-size invitation artwork and voluntary feedback.
 
-## Intelligent Visual Knowledge Extraction (RC30)
+## Build and install
 
-Expand the panel in either Single or Batch Mode, choose one or more existing authorized local videos (up to 20), choose Intelligent, Fixed Interval or Hybrid, and start. Intelligent samples once per second, compares grayscale fingerprints, waits for stable changes and optionally uses Apple's local Vision OCR. Fixed uses the chosen 1–600 second interval; Hybrid does both. JPEG/PNG snapshots have numbered names and actual frame timestamps. Optionally create an AI Knowledge Package ZIP containing only Markdown (transcript, timestamped cues, description and snapshot guide when available), hashtags.txt, source-url.txt and numbered JPEG snapshots. Local PNGs are converted to JPEG for export; raw JSON, SRT, original audio/video and other files stay outside the archive. The ZIP contents and integrity are verified before saving. The original files are untouched, and each run creates a distinct package. Native visual detection is heuristic; short/animated changes can be missed. No cloud vision or Ollama LLM in RC30; automatic post-download extraction is deferred. Limits: 4 hours, 2,000 snapshots per video. See the RC30 test plan.
+Apple Silicon Mac required. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
 
-## Setup and documentation
+Quit previous app copies. From a fresh checkout of the stable tag:
 
-- [Setup & Installation](INSTALL_MAC.md)
-- [Instructions](USER_GUIDE.md)
-- [About](ABOUT.md)
-- [Credits and third-party notices](Resources/ThirdPartyNotices.txt)
-- [Original MIT source license](LICENSE)
-- [Acceptance tests](V1.8.0-TEST-PLAN.md)
-- [Release readiness audit](RELEASE_AUDIT.md)
+```bash
+git clone --branch v1.8.1 --single-branch \
+  https://github.com/HartBeat-OS/knowledge-harvester.git
+cd knowledge-harvester
+bash build-mac.sh && bash install-mac.sh --install
+```
 
-Use the [RC30 source branch](https://github.com/HartBeat-OS/knowledge-harvester/tree/1.8.1-RC30). Follow the Git checkout procedure in Setup & Installation and verify the commit against the candidate handoff. The [official Releases page](https://github.com/HartBeat-OS/knowledge-harvester/releases) remains the stable channel. The build runs automated checks before producing a locally ad-hoc-signed app. No dependencies are installed silently.
+The build runs automated tests and verifies the locally ad-hoc-signed application. The installer backs up supported old copies and installs the canonical app in /Applications. No dependencies are silently installed; no Developer ID-signed or notarized binary is distributed. Do not use sudo or disable macOS security. Review the scripts before running them. Approve only the requested macOS permissions when needed.
 
-Use authorized media only. Verify machine-generated transcripts. All features remain free. Contributions are voluntary; payment routes are not configured.
+## Harvest, extract and organize
+
+1. Set the **Destination Parent Folder** (default Downloads).
+2. Pick one of the five single-item actions or enable **Batch Mode**. Start explicitly.
+3. Inspect the results inside `HartBeat_OS_Knowledge_Harvester_Library`.
+4. For existing videos, generate an optional **AI Knowledge Package** to feed your preferred AI, with source provenance and reviewed transcripts.
+5. Open **Instructions** for illustrated workflows, or [read the complete guide](USER_GUIDE.md).
+
+Example creator-library output (files depend on source, selected outputs and successful processing):
+
+```text
+HartBeat_OS_Knowledge_Harvester_Library/
+├── YouTube/
+│   └── Creator Name/
+│       └── Video Title/
+│           ├── video.mp4
+│           ├── audio.mp3
+│           ├── transcript.md
+│           ├── description.txt
+│           ├── hashtags.txt
+│           ├── source-url.txt
+│           └── AI Knowledge Package/
+├── Screen Capture/
+├── Audio Captures/
+├── Screen Shots/
+├── Local Media/
+└── Visual Knowledge/
+```
+
+The app is local-first, not internet-free: download URLs, optional upstream tools/models, release checks and links may use the network. No cloud transcription or paid image-removal API is required. Use authorized media, respect access controls and privacy, and verify machine-generated outputs.
+
+## Your Invitation to Build a Better AI Future
+
+**Envisioned by One. Built by Many. Used by All.**
+
+[![HartBeat OS CrowdBuild — a community building a better AI future](Resources/HartBeatOS-CrowdBuild-Invitation.jpg)](docs/HARTBEAT-OS.md)
+
+Discover HartBeat OS — the Swiss Army Knife for Business AI. Imagine saying “Hey Genie, I need 50 new qualified leads for my sales team by tomorrow.” In the wider HartBeat OS vision, **AI Genie** is your concierge, **AI Maestro** plans and orchestrates the mission, and **Skilled AI Beats** — your skilled AI doers army — bring it to life. **Mission: Possible.**
+
+This is an invitation to help build the envisioned AI workforce, not a claim that Genie, Maestro or Beats are implemented in Knowledge Harvester.
+
+[Explore the illustrated invitation](docs/HARTBEAT-OS.md) · [Explore HartBeat OS — for businesses](https://hartbeatos.com/) · [Explore CrowdBuild — for developers](https://hartbeatos.com/crowdbuild/)
+
+[Architected by Richard Hart — Architect 0000 · HartBeat OS, Inc.](https://hartbeatos.com/about/)
+
+## Share feedback and contribute
+
+- [Star this repository](https://github.com/HartBeat-OS/knowledge-harvester) if you wish to support or bookmark the project.
+- [Report a bug or suggest a feature](https://github.com/HartBeat-OS/knowledge-harvester/issues). Include the version/build, macOS version, hardware and reproducible steps; remove private data.
+- [Contributing guide](CONTRIBUTING.md): development, tests, scope and how to propose changes. [CrowdBuild](https://hartbeatos.com/crowdbuild/) is the broader HartBeat OS developer initiative.
+- Choose Share Feedback in the app for GitHub or Trustpilot. The Trustpilot link is a temporary homepage until a verified profile is linked; no rating or review is collected by the app.
+
+## Documentation and licenses
+
+[Instructions](USER_GUIDE.md) · [Setup & Installation](INSTALL_MAC.md) · [About](ABOUT.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/releases/v1.8.1.md) · [Release readiness](RELEASE-READINESS.md) · [Credits & Licenses](Resources/ThirdPartyNotices.txt)
+
+Application source: [MIT license](LICENSE). HartBeat OS names, logo and artwork have separate [branding rights](BRANDING.md). Third-party technologies retain their own licenses. All app features remain free; no donation payment endpoints are configured.

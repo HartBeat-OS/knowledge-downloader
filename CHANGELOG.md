@@ -1,3 +1,12 @@
+# v1.8.1 — stable source edition (build 10849)
+
+- Founder-approved RC30 features, promoted to stable source with no candidate marker. The stable installer recognizes earlier supported releases and RC1–RC30, preserves backups and verifies the local bundle.
+- Creator Library batch mode with experimental YouTube/TikTok profile support and local media transcription; source metadata, creator indexes and safe resumable outputs.
+- Intelligent Visual Knowledge Extraction with local OCR, numbered snapshots, timestamped transcripts and knowledge-only ZIP packages.
+- Improved capture controls, animated recording confirmation and elapsed time, configurable screenshot formats, two local background removal modes and opt-in clipboard/Finder actions.
+- Illustrated instructions; resizable help, About and invitation windows; full-size artwork viewer; unified HartBeat OS message and optional platform-neutral feedback chooser.
+- Developer-facing README, illustrated community invitation, contribution guidance, version-matched setup and release notes. No changes to tested media/capture runtime behavior from RC30.
+
 # v1.8.1 RC30 — development candidate
 
 - Build 10848. Replace the Trustpilot-only link with a platform-neutral Share Feedback button above the main logo, retaining five gold outline stars as an invitation rather than a rating.
