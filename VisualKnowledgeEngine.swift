@@ -201,7 +201,7 @@ enum VisualKnowledgeEngine {
         return archive
     }
     static func processFiles(_ files: [URL], destination: String, options: VisualOptions, whisperModel: String?,
-                             session: ProcessingSession? = nil,
+                             session: ProcessingSession? = nil, reuseExistingTranscript: Bool = false,
                              report: @escaping @Sendable (String, Double) async -> Void) async -> VisualBatchResult {
         var completed: [URL] = []
         var failures: [String] = []
@@ -217,7 +217,7 @@ enum VisualKnowledgeEngine {
             }
             do {
                 let result = try await extract(video: file, destination: destination, options: options,
-                                               whisperModel: whisperModel, session: session, progress: progress)
+                                               whisperModel: whisperModel, session: session, reuseExistingTranscript: reuseExistingTranscript, progress: progress)
                 completed.append(result)
             } catch is CancellationError { break }
             catch { failures.append(file.lastPathComponent + ": " + error.localizedDescription) }
@@ -233,7 +233,7 @@ enum VisualKnowledgeEngine {
            capacity < 512 * 1024 * 1024 { throw fail("Less than 512 MB of free space remains; choose a larger destination.") }
     }
     static func extract(video: URL, destination: String, options: VisualOptions, whisperModel: String?,
-                        session: ProcessingSession? = nil,
+                        session: ProcessingSession? = nil, reuseExistingTranscript: Bool = false,
                         progress: @escaping @Sendable (String, Double) async -> Void) async throws -> URL {
         try Task.checkCancellation()
         let actualVideo = video.standardizedFileURL.resolvingSymlinksInPath()
@@ -302,6 +302,8 @@ enum VisualKnowledgeEngine {
         var transcriptStatus = copied.contains("transcript.md") ? "Existing transcript copied." : "No source transcript available."
         if copied.contains("transcript-timestamped.srt") || copied.contains("captions.srt") {
             transcriptStatus += " Existing timestamped cues included."
+        } else if reuseExistingTranscript && copied.contains("transcript.md") {
+            transcriptStatus += " Existing transcript reused; timestamped cues unavailable (no repeat transcription)."
         } else if options.timestampTranscript {
             await progress("Generating timestamped transcript (local Whisper)…", 0.85)
             if let whisperModel {

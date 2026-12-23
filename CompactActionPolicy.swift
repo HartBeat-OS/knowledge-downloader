@@ -1,7 +1,13 @@
 import Foundation
 
 enum KnowledgeAction: String, CaseIterable, Identifiable {
-    case download, video, local, audio, screenshot
+    case download, video, local, audio, screenshot, localVisual
+    var showsVisualExtraction: Bool { self == .download || self == .video || self == .localVisual }
+    var supportsAutomaticVisualExtraction: Bool { self == .download || self == .video }
+    static let automaticVisualKey = "ivkeAutomaticAfterVideo"
+    static func automaticVisualEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: automaticVisualKey)
+    }
     var id: String { rawValue }
     static let preferenceKey = "hartbeatKnowledgeSelectedAction"
     static func restored(from defaults: UserDefaults = .standard) -> Self {

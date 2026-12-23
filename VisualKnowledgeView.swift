@@ -25,7 +25,14 @@ final class VisualKnowledgeModel: ObservableObject {
         results = []
         status = String(inputs.count) + (inputs.count == 1 ? " video selected." : " videos selected.")
     }
-    func start(destination: String, options: VisualOptions) {
+    func startAutomatic(video: URL, destination: String, options: VisualOptions, session: ProcessingSession) {
+        guard !busy else { return }
+        inputs = [video]
+        results = []
+        start(destination: destination, options: options, existingSession: session, automatic: true)
+    }
+
+    func start(destination: String, options: VisualOptions, existingSession: ProcessingSession? = nil, automatic: Bool = false) {
         guard !busy, !inputs.isEmpty, inputs.count <= VisualPolicy.maxInputs else { return }
         let library: String
         do { library = try LibraryDestination.prepare(path: destination).path }
@@ -34,14 +41,14 @@ final class VisualKnowledgeModel: ObservableObject {
         let model = options.timestampTranscript ? VideoModel.localWhisperModel() : nil
         busy = true; results = []
         status = "Preparing visual extraction…"
-        let session = ProcessingSession("Preparing visual knowledge extraction")
+        let session = existingSession ?? ProcessingSession("Preparing visual knowledge extraction")
         processing = session
         let reporter: @Sendable (String, Double) async -> Void = { [weak self] message, fraction in
             await self?.update(status: message, progress: fraction)
         }
         task = Task.detached(priority: .userInitiated) { [weak self] in
             let result = await VisualKnowledgeEngine.processFiles(files, destination: library, options: options,
-                                                                  whisperModel: model, session: session, report: reporter)
+                                                                  whisperModel: model, session: session, reuseExistingTranscript: automatic, report: reporter)
             await self?.finish(results: result.outputs, summary: result.summary)
         }
     }
@@ -114,6 +121,7 @@ struct VisualKnowledgeView: View {
                         ForEach(VisualImageFormat.allCases) { item in Text(item.rawValue).tag(item) }
                     }.pickerStyle(.segmented)
                     Toggle("Generate timestamped transcript if needed (Whisper)", isOn: $timestampTranscript)
+                    Text("Automatic extraction reuses an available transcript instead of transcribing again; timestamps are included when available.").font(.caption).foregroundStyle(.secondary)
                     Toggle("Create AI Knowledge Package ZIP (Markdown + JPEG)", isOn: $zip)
                     Text("Existing library items: a new package beside the video. Other videos: Visual Knowledge in the fixed Knowledge Library. Originals are never altered. ZIP contains only Markdown, hashtags, source URL and JPEGs.").font(.caption).foregroundStyle(.secondary)
                 }.disabled(otherBusy || model.busy)

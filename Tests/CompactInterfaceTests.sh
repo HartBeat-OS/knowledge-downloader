@@ -13,7 +13,13 @@ grep -Fq 'PanelDisclosure(number: 2, tint: .green, isExpanded: $presentation.set
 grep -Fq 'PanelDisclosure(number: 2, tint: .green, isExpanded: $batch.expanded)' CreatorLibraryView.swift
 grep -Fq 'PanelDisclosure(tint: .green, isExpanded: $batch.previewExpanded)' CreatorLibraryView.swift
 grep -Fq 'PanelDisclosure(number: 3, tint: .purple, isExpanded: $expanded)' VisualKnowledgeView.swift
-grep -Fq 'PanelDisclosure(number: 4, tint: .orange, isExpanded: $presentation.donationExpanded)' main.swift
+grep -Fq 'PanelDisclosure(tint: .orange, isExpanded: $presentation.donationExpanded)' main.swift
+! grep -Fq 'PanelDisclosure(number: 4' main.swift
+grep -Fq 'if showsVisualExtraction || visualKnowledge.busy' main.swift
+grep -Fq 'Text("Love this FREE App?")' main.swift
+grep -Fq 'Bundle.main.url(forResource: "HartBeatOS-KnowledgeHarvester", withExtension: "icns")' main.swift
+grep -Fq 'Local Video — Intelligent Frame Extraction' main.swift
+grep -Fq 'case .localVisual: presentation.visualExpanded = true; visualKnowledge.choose()' main.swift
 grep -Fq 'isExpanded.toggle()' main.swift
 grep -Fq '.contentShape(Rectangle())' main.swift
 grep -Fq 'model.refreshWhisperOnLaunch()' main.swift

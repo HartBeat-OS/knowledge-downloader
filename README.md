@@ -10,9 +10,9 @@ Harvest. Extract. Organize Knowledge. Empower Your AI.
 
 A free knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
 
-**Development candidate: v1.8.3 RC7 · build 10860 · Apple Silicon · source edition**
+**Development candidate: v1.8.3 RC8 · build 10861 · Apple Silicon · source edition**
 
-Public stable release remains [v1.8.2](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.2). RC7 clarifies the visual extraction section and action labels: Intelligent Video Frame Extraction and Extract Video Frames. RC6 uses platform-neutral product language while preserving current Apple Silicon requirements. RC5 explains why local visual knowledge preparation can enrich AI prompts and avoid provider token usage during extraction, including silent and slide-only videos. RC4 expanded the offline How It Works guide with sample-versus-save counts, an illustrative hands-on time comparison and sensitivity guidance. The live timer shows a stage-only estimated human time saving for measured visual analysis and transcription, compared with 1× playback. RC3 added the native How It Works visual extraction guide plus shared live elapsed time and measurement-based stage progress across download, transcription, recording post-processing, Batch Mode, visual extraction and Whisper model installation.
+Public stable release remains [v1.8.2](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.2). RC8 adds contextual Step 3, an opt-in remembered automatic post-video workflow in Single and Batch Mode, a dedicated local video frame extraction action, and an unnumbered branded donation footer. RC7 clarifies the visual extraction section and action labels: Intelligent Video Frame Extraction and Extract Video Frames. RC6 uses platform-neutral product language while preserving current Apple Silicon requirements. RC5 explains why local visual knowledge preparation can enrich AI prompts and avoid provider token usage during extraction, including silent and slide-only videos. RC4 expanded the offline How It Works guide with sample-versus-save counts, an illustrative hands-on time comparison and sensitivity guidance. The live timer shows a stage-only estimated human time saving for measured visual analysis and transcription, compared with 1× playback. RC3 added the native How It Works visual extraction guide plus shared live elapsed time and measurement-based stage progress across download, transcription, recording post-processing, Batch Mode, visual extraction and Whisper model installation.
 
 New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple Silicon compatibility note and visible public GitHub link. One Copy Message button copies exactly the displayed text; no automatic send or clipboard change until requested. See the [release notes](docs/releases/v1.8.2.md).
 
@@ -30,7 +30,7 @@ New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple S
 | Podcast/Radio/System Audio Capture + Transcript | Record supported system playback without video or microphone; optionally transcribe it. |
 | Screen Shot | Save PNG, JPG or transparent PNG; independently opt in to clipboard copying or opening the saved folder. |
 | Creator Library (Batch Mode) | Preview and process selected creator videos or local media; retain source metadata, indexes and progress. |
-| Intelligent Video Frame Extraction | Generate numbered visual snapshots and an optional structured AI Knowledge Package ZIP. |
+| Local Video — Intelligent Frame Extraction | Select existing videos; generate numbered snapshots and an optional AI Knowledge Package ZIP. Step 3 is also available with video-producing actions and can run automatically if enabled. |
 
 ### What makes Knowledge Harvester useful
 
@@ -48,10 +48,10 @@ Many AI systems cannot accept video directly, and even video-capable models can 
 
 Apple Silicon Mac required. Intel Mac, Windows and Ubuntu ports are deferred while we focus on quality and reliability on the existing platform. No mobile version is available. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
 
-Quit previous app copies. For RC7 testing, use a fresh checkout of the development branch 1.8.3-RC7. For stable use, select the public v1.8.2 tag instead:
+Quit previous app copies. For RC8 testing, use a fresh checkout of the development branch 1.8.3-RC8. For stable use, select the public v1.8.2 tag instead:
 
 ```bash
-git clone --branch 1.8.3-RC7 --single-branch \
+git clone --branch 1.8.3-RC8 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git
 cd knowledge-harvester
 bash build-mac.sh && bash install-mac.sh --install

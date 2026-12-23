@@ -26,6 +26,17 @@ struct VisualOptions: Codable, Sendable {
     let recognizeText: Bool
     let timestampTranscript: Bool
     let zip: Bool
+
+    static func saved(in defaults: UserDefaults = .standard) -> Self {
+        func enabled(_ key: String) -> Bool { defaults.object(forKey: key) == nil || defaults.bool(forKey: key) }
+        let interval = defaults.object(forKey: "ivkeInterval") == nil ? 10 : defaults.integer(forKey: "ivkeInterval")
+        return Self(mode: VisualMode(rawValue: defaults.string(forKey: "ivkeMode") ?? "") ?? .smart,
+                    sensitivity: VisualSensitivity(rawValue: defaults.string(forKey: "ivkeSensitivity") ?? "") ?? .balanced,
+                    interval: min(600, max(1, interval)),
+                    format: VisualImageFormat(rawValue: defaults.string(forKey: "ivkeFormat") ?? "") ?? .jpeg,
+                    recognizeText: enabled("ivkeOCR"), timestampTranscript: enabled("ivkeTimestampTranscript"),
+                    zip: enabled("ivkeZip"))
+    }
 }
 struct VisualFingerprint: Sendable {
     let pixels: [UInt8]

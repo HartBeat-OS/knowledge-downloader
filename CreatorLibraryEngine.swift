@@ -166,7 +166,7 @@ enum CreatorLibraryEngine {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(value).write(to: url, options: .atomic)
     }
-    static func runItem(_ item: CreatorItem, root: URL, output: CreatorOutput, session: ProcessingSession? = nil) throws {
+    static func runItem(_ item: CreatorItem, root: URL, output: CreatorOutput, session: ProcessingSession? = nil) throws -> URL {
         let ffmpeg = try tool("ffmpeg"), ffprobe = try tool("ffprobe")
         _ = try tool("whisper-cli")
         guard let model = VideoModel.localWhisperModel() else { throw fail("Select a compatible Whisper model before starting.") }
@@ -218,6 +218,7 @@ enum CreatorLibraryEngine {
         // Only remove our temporary audio after recording a valid nonempty transcript.
         if !item.local && output == .transcript { try fm.removeItem(at: audio) }
         try fm.moveItem(at: stage, to: target)
+        return target
     }
     static func updateIndex(_ scan: CreatorScan) throws {
         let records = CreatorLibraryStorage.records(root: scan.root, legacy: scan.legacyRoot)

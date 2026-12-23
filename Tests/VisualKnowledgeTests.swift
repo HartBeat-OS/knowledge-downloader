@@ -47,6 +47,18 @@ enum VisualKnowledgeTests {
         guard writer.status == .completed else { throw writer.error ?? VisualKnowledgeEngine.fail("Fixture finalize failed.") }
     }
     static func main() async throws {
+        let suite = "com.hartbeatos.visual-tests." + UUID().uuidString
+        guard let defaults = UserDefaults(suiteName: suite) else { fatalError("Cannot create fixture preferences") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let initial = VisualOptions.saved(in: defaults)
+        precondition(initial.mode == .smart && initial.sensitivity == .balanced && initial.interval == 10 && initial.format == .jpeg)
+        precondition(initial.recognizeText && initial.timestampTranscript && initial.zip)
+        defaults.set(VisualMode.hybrid.rawValue, forKey: "ivkeMode")
+        defaults.set(VisualImageFormat.png.rawValue, forKey: "ivkeFormat")
+        defaults.set(999, forKey: "ivkeInterval")
+        defaults.set(false, forKey: "ivkeZip")
+        let custom = VisualOptions.saved(in: defaults)
+        precondition(custom.mode == .hybrid && custom.format == .png && custom.interval == 600 && !custom.zip)
         let black = VisualFingerprint(pixels: Array(repeating: 0, count: 64), words: ["intro"])
         let white = VisualFingerprint(pixels: Array(repeating: 255, count: 64), words: ["results"])
         var smart = VisualSelector(options: options(.smart))
@@ -138,6 +150,21 @@ enum VisualKnowledgeTests {
         for name in ["metadata.json", "captions.srt", "description.txt", "snapshot-index.json"] {
             precondition(FileManager.default.fileExists(atPath: output.appendingPathComponent(name).path))
         }
+        // Automatic extraction must not invoke Whisper again for an existing plain transcript.
+        let autoItem = dest.appendingPathComponent("AutomaticReuse")
+        try FileManager.default.createDirectory(at: autoItem, withIntermediateDirectories: false)
+        let autoVideo = autoItem.appendingPathComponent("video.mp4")
+        try FileManager.default.copyItem(at: src, to: autoVideo)
+        try Data("Existing plain transcript".utf8).write(to: autoItem.appendingPathComponent("transcript.md"))
+        let autoOptions = VisualOptions(mode: .fixed, sensitivity: .balanced, interval: 2, format: .jpeg,
+            recognizeText: false, timestampTranscript: true, zip: true)
+        let auto = try await VisualKnowledgeEngine.extract(video: autoVideo, destination: dest.path,
+            options: autoOptions, whisperModel: nil, reuseExistingTranscript: true) { _, _ in }
+        let autoManifest = try JSONDecoder().decode(VisualManifest.self, from: Data(contentsOf: auto.appendingPathComponent("snapshot-index.json")))
+        precondition(autoManifest.transcriptStatus.contains("no repeat transcription"))
+        let autoBytes = try Data(contentsOf: auto.appendingPathComponent("transcript.md"))
+        precondition(autoBytes == Data("Existing plain transcript".utf8))
+        precondition(FileManager.default.fileExists(atPath: autoVideo.path))
         let managedAfter = try Data(contentsOf: managed)
         precondition(managedAfter == original)
         for (name, content) in fixture {

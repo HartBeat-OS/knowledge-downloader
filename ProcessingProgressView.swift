@@ -170,6 +170,7 @@ struct VisualExtractionHelpView: View {
                     .background(RoundedRectangle(cornerRadius: 9).fill(accent.opacity(0.08)))
                     .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(accent.opacity(0.35), lineWidth: 1))
                     Divider()
+                    step("Run Step 3 automatically or choose local videos", detail: "Step 3 appears only for video-producing actions, video-output batches or Local Video — Intelligent Frame Extraction. Enable the remembered, initially off checkbox in Step 2 to run extraction after each successfully saved video using your saved settings. Existing transcripts and cues are reused without a second transcription; when only a plain transcript is available, timestamped cues may be absent. Failed or cancelled acquisitions do not launch Step 3. Batch Pause/Stop waits for the current item, including extraction. If extraction fails, your original media stays saved.", icon: "arrow.triangle.branch")
                     Text("Direct video frame extraction — not screen capture").font(.headline)
                     Text("Choose a downloaded, recorded or existing local video. Nothing needs to play on your display; the original file remains unchanged.")
                         .fixedSize(horizontal: false, vertical: true)

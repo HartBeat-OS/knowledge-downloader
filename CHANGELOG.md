@@ -1,3 +1,9 @@
+# v1.8.3 RC8 — development candidate (build 10861)
+
+- Contextual Step 3 for the two video-acquisition actions, video-output batch, and new Local Video — Intelligent Frame Extraction action. No Step 3 for audio, transcript-only or still-image actions. Unnumbered donation panel with bundled branded red-heart icon and Love this FREE App? Pay it forward.
+- Opt-in default-off remembered automatic handoff after successful video acquisition; snapshot saved Step 3 settings at start, reuse transcript/cues, maintain shared progress, keep original media on extraction failure. Batch processes newly committed videos serially; pause/stop after current item. No provider inference or new dependencies.
+- Stable v1.8.2 unchanged; native and founder acceptance pending.
+
 # v1.8.3 RC7 — development candidate (build 10860)
 
 - Rename section 3 to Intelligent Video Frame Extraction, the start action to Extract Video Frames, and the help window to How Intelligent Video Frame Extraction Works. Align README, About and instructions. Visual knowledge remains the purpose and output of the feature.
