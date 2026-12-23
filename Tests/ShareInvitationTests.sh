@@ -6,17 +6,23 @@ grep -A12 -F 'Button { openInformation(.shareApp) } label:' main.swift | grep -F
 grep -Fq 'case .shareApp: ShareInvitationView(onClose: onClose)' main.swift
 grep -Fq 'Button { onOpen(.shareApp) } label:' main.swift
 grep -Fq 'TextEditor(text: Binding(get: { state.message }' ShareInvitationView.swift
-grep -Fq 'state.copy(ShareInvitationPolicy.repository.absoluteString, confirmation: "Link copied.")' ShareInvitationView.swift
-grep -Fq 'state.copy(invitation, confirmation: "Invitation and link copied.")' ShareInvitationView.swift
-grep -Fq 'Share this app with anyone! Click Copy Invitation & Link, then paste it into a text message, messaging app, or email' ShareInvitationView.swift
+grep -Fq 'state.copyMessage()' ShareInvitationView.swift
+grep -Fq 'ShareInvitationPolicy.clipboardMessage(message)' ShareInvitationView.swift
+grep -Fq 'clipboard.setString(value, forType: .string)' ShareInvitationView.swift
+grep -Fq 'Label("Copy Message", systemImage: "doc.on.doc")' ShareInvitationView.swift
+grep -Fq 'Share this app with anyone! Click Copy Message, then paste it into a text message, messaging app, or email' ShareInvitationView.swift
 ! grep -Fq 'Share this app with anyone!' ShareInvitationPolicy.swift
-grep -Fq 'ShareLink(item: invitation)' ShareInvitationView.swift
-grep -Fq 'ShareInvitationPolicy.invitation(state.message)' ShareInvitationView.swift
-grep -Fq 'Link(destination: ShareInvitationPolicy.repository)' ShareInvitationView.swift
+grep -Fq 'Hi there!' ShareInvitationPolicy.swift
+grep -Fq 'Download your FREE copy today:' ShareInvitationPolicy.swift
+grep -Fq '\(repository.absoluteString)' ShareInvitationPolicy.swift
+grep -Fq '.disabled(ShareInvitationPolicy.clipboardMessage(state.message) == nil)' ShareInvitationView.swift
 grep -Fq '.keyboardShortcut(.cancelAction)' ShareInvitationView.swift
-grep -Fq '.padding(.trailing, 28)' ShareInvitationView.swift
+grep -Fq '.frame(minHeight: 60, maxHeight: .infinity)' ShareInvitationView.swift
+grep -Fq '.layoutPriority(1)' ShareInvitationView.swift
 test "$(grep -Fc 'NSPasteboard.general' ShareInvitationView.swift)" = 1
+test "$(grep -Fc 'systemImage: "doc.on.doc"' ShareInvitationView.swift)" = 1
+! grep -Eq 'Copy Link|Copy Invitation|ShareLink|Link\(destination:|ScrollView \{' ShareInvitationView.swift
 ! grep -Eq 'URLSession|FileManager|UserDefaults|onAppear|NSWorkspace|Process\(' ShareInvitationView.swift ShareInvitationPolicy.swift
 grep -Fq '"$ROOT/ShareInvitationView.swift"' build-mac.sh
 grep -Fq '"$ROOT/Tests/ShareInvitationPolicyTests.swift"' build-mac.sh
-echo 'Share invitation source policy passed (explicit sharing, clipboard, native window, editing, public destination).'
+echo 'Share invitation source policy passed (one explicit copy action, inline URL, no separate sharing controls, fixed footer).'

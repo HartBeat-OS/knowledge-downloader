@@ -1,10 +1,12 @@
 import Foundation
 
-/// Only a fixed public project URL and the user's invitation text are shared.
+/// The displayed invitation is the complete clipboard payload.
 enum ShareInvitationPolicy {
     static let repository = URL(string: "https://github.com/HartBeat-OS/knowledge-harvester")!
 
     static let defaultMessage = """
+    Hi there!
+
     I've been using HartBeat OS Knowledge Harvester, and I think you should too!
 
     It's an incredibly useful FREE app that lets you harvest knowledge, build your own private offline knowledge library, and feed your AI to create better anything.
@@ -14,10 +16,11 @@ enum ShareInvitationPolicy {
     Go Beyond Prompting. Feed Your AI with Harvested Knowledge. Create Better Anything.
 
     Download your FREE copy today:
+    \(repository.absoluteString)
     """
 
-    static func invitation(_ message: String) -> String {
-        let body = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        return body.isEmpty ? repository.absoluteString : body + "\n\n" + repository.absoluteString
+    /// Reject a blank message, but otherwise preserve the exact editor contents.
+    static func clipboardMessage(_ message: String) -> String? {
+        message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : message
     }
 }

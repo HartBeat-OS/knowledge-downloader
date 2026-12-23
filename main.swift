@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.2 RC1
+// HartBeat OS Knowledge Harvester v1.8.2 RC2
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1057,7 +1057,7 @@ final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDele
         let available = (NSApp.keyWindow?.screen ?? NSScreen.main)?.visibleFrame
             ?? NSRect(x: 0, y: 0, width: 960, height: 740)
         let preferredWidth: CGFloat = page == .shareApp ? 560 : (page == .feedback ? 490 : (page == .instructions ? 800 : 760))
-        let preferredHeight: CGFloat = page == .feedback ? 470 : (page == .shareApp ? 650 : 680)
+        let preferredHeight: CGFloat = page == .feedback ? 470 : (page == .shareApp ? 520 : 680)
         let width = min(preferredWidth, max(340, available.width - 48))
         let height = min(preferredHeight, max(240, available.height - 85))
         let information = NSWindow(
@@ -1078,7 +1078,7 @@ final class InformationWindowPresenter: NSObject, ObservableObject, NSWindowDele
         ))
         hosting.sizingOptions = []
         information.contentViewController = hosting
-        information.contentMinSize = NSSize(width: min(page == .feedback ? 360 : 480, width), height: min(320, height))
+        information.contentMinSize = NSSize(width: min(page == .feedback ? 360 : 480, width), height: min(page == .shareApp ? 360 : 320, height))
         information.setContentSize(NSSize(width: width, height: height))
         // Cascade slightly from the center, while keeping the whole frame onscreen.
         let frame = information.frame

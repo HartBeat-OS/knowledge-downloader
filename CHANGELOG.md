@@ -1,3 +1,8 @@
+# v1.8.2 RC2 — development candidate (build 10851)
+
+- Founder feedback from RC1: simplify the Share window to one editable complete message beginning with “Hi there!” and containing the public GitHub URL. Copy Message copies exactly what is displayed; no hidden suffix or separate copy-link action.
+- Remove the separate native share-service menu and repository navigation from this popup in favor of manual paste into the user's chosen sending app. Keep instructions outside the copied text. The editor scrolls independently of the fixed copy button; preserve the standard Close control, resizing, and existing feedback/capture behavior.
+
 # v1.8.2 RC1 — development candidate (build 10850)
 
 - Add a native Share icon above the main application name and a matching entry in About. Open one independent movable, resizable window with the public GitHub link, editable invitation, Copy Link, Copy Invitation & Link, native Share menu and GitHub browser link. No automatic clipboard replacement, recipient selection, network access or submission.

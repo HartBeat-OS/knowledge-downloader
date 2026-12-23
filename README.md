@@ -10,9 +10,9 @@ Harvest. Extract. Organize Knowledge. Empower Your AI.
 
 A free, native macOS knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
 
-**Development candidate: v1.8.2 RC1 · build 10850 · Apple Silicon · source edition**
+**Development candidate: v1.8.2 RC2 · build 10851 · Apple Silicon · source edition**
 
-Public stable version: [v1.8.1](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.1). RC1 adds an optional Share This FREE App window, editable invitation, public GitHub link, explicit copy controls and the native macOS share menu. See the [RC1 acceptance plan](V1.8.2-RC1-TEST-PLAN.md).
+Public stable version: [v1.8.1](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.1). RC2 simplifies Share This FREE App to a single editable invitation with the public GitHub link inside it, one always-visible Copy Message action, and a friendly greeting. See the [RC2 acceptance plan](V1.8.2-RC2-TEST-PLAN.md).
 
 [Download / releases](https://github.com/HartBeat-OS/knowledge-harvester/releases/latest) · [Setup & installation](INSTALL_MAC.md) · [Instructions](USER_GUIDE.md) · [About](ABOUT.md) · [Contribute](CONTRIBUTING.md)
 
@@ -42,10 +42,10 @@ Public stable version: [v1.8.1](https://github.com/HartBeat-OS/knowledge-harvest
 
 Apple Silicon Mac required. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
 
-Quit previous app copies. For RC1 testing, use a fresh checkout of the development branch, verify the commit against the pinned candidate command, then build. For the public stable release, use the v1.8.1 tag instead:
+Quit previous app copies. For RC2 testing, use a fresh checkout of the development branch, verify the commit against the pinned candidate command, then build. For the public stable release, use the v1.8.1 tag instead:
 
 ```bash
-git clone --branch 1.8.2-RC1 --single-branch \
+git clone --branch 1.8.2-RC2 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git
 cd knowledge-harvester
 bash build-mac.sh && bash install-mac.sh --install
