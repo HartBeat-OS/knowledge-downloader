@@ -1,3 +1,8 @@
+# v1.8.3 RC5 — development candidate (build 10858)
+
+- Add the “Go Beyond Prompting / Feed Your AI with Visual Knowledge” opening to How It Works and document the prompt + transcript + selected images workflow, including silent/slide-only media. Explain that supported local extraction uses no AI provider tokens while later use with an external AI may incur charges. Avoid universal video capability or guaranteed quality/savings claims.
+- Retain existing RC4 accuracy, hardware guidance, timer and all processing behavior. No changes to dependencies. Stable v1.8.2 remains unchanged.
+
 # v1.8.3 RC4 — development candidate (build 10857)
 
 - Expand How It Works with a clear distinction between sampled frames and saved images, the one-hour/40-slide example, extraction modes, sensitivity guidance, snapshot safeguards and an illustrative hands-on time comparison (not a tested speed benchmark).

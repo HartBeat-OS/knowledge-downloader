@@ -34,4 +34,7 @@ for f in ProcessingProgressView.swift VisualKnowledgeView.swift USER_GUIDE.md; d
     grep -Fq '100% capture is not guaranteed' "$f"
     grep -Fq 'Verify important information against the original video' "$f"
 done
+for needle in 'Feed Your AI with Visual Knowledge.' 'without consuming AI provider tokens during extraction' 'No audio? No problem.' 'Text-only models' 'may still consume tokens or incur charges' 'improvement is not guaranteed'; do
+    grep -Fq "$needle" ProcessingProgressView.swift
+done
 echo 'How It Works route, pinned stage timer and all long-processing workflow source checks passed.'

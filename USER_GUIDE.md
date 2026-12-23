@@ -1,4 +1,4 @@
-# Instructions — HartBeat OS Knowledge Harvester v1.8.3 RC4
+# Instructions — HartBeat OS Knowledge Harvester v1.8.3 RC5
 
 ## From media to reusable knowledge
 
@@ -92,6 +92,8 @@ See the installation guide and About > Credits & Licenses for setup, software ac
 
 
 ### How It Works and processing time
+
+**Go Beyond Prompting. Feed Your AI with Visual Knowledge.** Many AI models cannot accept video directly; video-capable models may still have size, duration, context and token limits. Local frame extraction, OCR and optional local Whisper transcription use the Mac’s processing power and memory rather than AI provider tokens. Combine your prompt with relevant timestamped speech transcripts (when available) and selected visual frames in a compatible multimodal AI. Silent reels, slides and visual-only demonstrations can yield useful images even without a transcript. Open the optional AI Knowledge ZIP and choose the files your AI accepts; text-only models cannot interpret images directly. External AI processing may consume tokens or incur fees; quality improvements and savings are not guaranteed.
 
 Accuracy notice: Frame extraction is selective and approximate. Some frames, slides or important details may be missed; 100% capture is not guaranteed. Verify important information against the original video before relying on the extracted results.
 
