@@ -1,3 +1,9 @@
+# v1.8.2 — stable source edition (build 10853)
+
+- Promote RC3 to stable release without a candidate marker. Preserve the tested single editable Share Message workflow, greeting, compatibility note and visible public repository URL; retain existing capture and local processing features.
+- Version-match setup, About, README and release notes; support verified upgrades from RC1–RC3 and stable reinstall with the existing backup and consent policies.
+- Apple Silicon remains the only supported platform. Intel Mac, Windows and Ubuntu development is deferred pending platform quality and founder authorization. No new dependencies, permissions or paid processing services.
+
 # v1.8.2 RC3 — development candidate (build 10852)
 
 - Update the default share message to clarify that the free app is for Apple Silicon Macs (M1 and newer), not currently Windows or mobile devices. Preserve the visible download URL, greeting, editable text, and single Copy Message workflow from RC2.
