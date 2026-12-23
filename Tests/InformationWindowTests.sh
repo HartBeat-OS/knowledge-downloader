@@ -53,5 +53,5 @@ grep -Fq 'let stacked = viewport.size.width < 590' <<< "$dependencies_source"
 grep -Fq 'Button("Refresh") { inspector.refresh() }' <<< "$dependencies_source"
 grep -Fq 'Button("Copy Install Command")' <<< "$dependencies_source"
 grep -Fq 'Button("Copy Update Command")' <<< "$dependencies_source"
-grep -Fq 'HarvesterBrand.about : HarvesterBrand.homepage' InvitationBranding.swift
+grep -Fq 'Link(destination: HarvesterBrand.about)' InvitationBranding.swift
 echo 'Information windows, routes, sizing, cleanup, scrolling, and dependency controls checks passed.'

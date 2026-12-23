@@ -1,3 +1,10 @@
+# v1.8.3 RC2 — development candidate (build 10855)
+
+- Distinguish the FREE standalone Knowledge Harvester from the broader HartBeat OS Business AI Appliance vision in the multitool invitation, with the approved origin story, separate sections and a gold divider.
+- Place the original CrowdBuild artwork with the broader vision; retain all five full-size artwork viewers and the mission example.
+- Correct the invitation's architect attribution to https://hartbeatos.com/about/ (matching About); preserve all other destinations.
+- Retain enlarged Share icon from RC1, native resizable windows and all previous capture behavior. Version-match the source build and backup-preserving installation. Stable v1.8.2 remains unchanged.
+
 # v1.8.3 RC1 — development candidate (build 10854)
 
 - Enlarge the main-header Share This FREE App icon from 17 to 24 points, expand its clickable area from 28 × 24 to 38 × 32 points, and add six points of clearance below the control before the application name.

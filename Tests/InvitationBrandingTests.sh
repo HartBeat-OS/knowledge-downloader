@@ -8,7 +8,12 @@ for copy in \
     'Create Better Anything.' \
     'Good Input = Good Output.' \
     'Harvest. Extract. Organize Knowledge. Empower Your AI.' \
-    'turn knowledge into valuable AI Feed, and create better anything in the Age of AI.' \
+    'We originally created HartBeat OS Knowledge Harvester for ourselves while developing the HartBeat OS Business AI Appliance.' \
+    'If it empowered us to build HartBeat OS, imagine what it could empower you to create.' \
+    'absolutely FREE' \
+    'Our FREE contribution to the world' \
+    'From Our FREE App to Our Bigger Vision' \
+    'Here is a glimpse of the AI-powered workforce we are building for your business.' \
     'Architected by Richard Hart' \
     'Architect 0000 · HartBeat OS, Inc.' \
     'Envisioned by One. Built by Many. Used by All.' \
@@ -37,7 +42,7 @@ grep -Fq '.onReceive(presentation.$panel) { if $0 != nil { closeAuxiliaryWindows
 grep -B1 -A2 -F 'presentation.menuExpanded = false' main.swift | grep -Fq 'closeAuxiliaryWindows()'
 grep -Fq 'resource: "HartBeatOS-CrowdBuild-Invitation", fileExtension: "jpg"' InvitationBranding.swift
 grep -Fq '.resizable().scaledToFit()' InvitationBranding.swift
-grep -Fq 'Link(destination: compact ? HarvesterBrand.about : HarvesterBrand.homepage)' InvitationBranding.swift
+grep -Fq 'Link(destination: HarvesterBrand.about)' InvitationBranding.swift
 grep -Fq 'https://hartbeatos.com/about/' InvitationBranding.swift
 grep -Fq 'Button("Close") { onClose() }' InvitationBranding.swift
 # Both panels use one fixed header and shared brand statement.
@@ -48,6 +53,24 @@ grep -Fq 'Text(HarvesterBrand.feed)' InvitationBranding.swift
 grep -Fq 'Text(HarvesterBrand.create)' InvitationBranding.swift
 grep -Fq 'Text(HarvesterBrand.principle)' InvitationBranding.swift
 grep -Fq 'HarvesterBrandStatement(compact: false)' InvitationBranding.swift
+# Standalone Harvester story, philosophy and statement stay together, before the
+# separate Business AI Appliance vision and its community/mission illustrations.
+harvester_section=$(awk '/private var knowledgeHarvesterSection: some View/{f=1} /private func widerVisionSection/{f=0} f' InvitationBranding.swift)
+vision_section=$(awk '/private func widerVisionSection/{f=1} /var body: some View/{f=0} f' InvitationBranding.swift)
+for value in harvesterOrigin harvesterNeed harvesterRealization harvesterQuestion harvesterAudience harvesterGift philosophy; do
+    grep -Fq "Text(HarvesterBrand.$value)" <<< "$harvester_section"
+done
+grep -Fq 'HarvesterBrandStatement(compact: false)' <<< "$harvester_section"
+! grep -Fq 'InvitationArtworkButton' <<< "$harvester_section"
+! grep -Fq 'HarvesterBrandStatement' <<< "$vision_section"
+grep -Fq 'InvitationArtworkButton(artwork: .crowdBuild, onOpen: onOpenArtwork)' <<< "$vision_section"
+grep -Fq 'HartBeatMissionExample(compact: false, stacked: stacked, onOpenArtwork: onOpenArtwork)' <<< "$vision_section"
+grep -Fq 'HartBeat OS Business AI Appliance' <<< "$vision_section"
+awk '/^                            knowledgeHarvesterSection$/{first=NR} /^                            Rectangle\(\)\.fill\(HarvesterBrand.gold/{separator=NR} /^                            widerVisionSection\(stacked: stacked\)$/{second=NR} END{exit !(first>0 && first<separator && separator<second)}' InvitationBranding.swift
+! grep -Fq 'HarvesterBrand.freeAppMessage' InvitationBranding.swift
+grep -Fq 'destination(compact ? "Visit HartBeatOS.com" : "Explore HartBeat OS", audience: "For businesses", url: HarvesterBrand.homepage' InvitationBranding.swift
+grep -Fq 'destination("Explore CrowdBuild", audience: "For developers", url: HarvesterBrand.crowdBuild' InvitationBranding.swift
+
 test "$(grep -Fc 'Text(HarvesterBrand.collaboration)' InvitationBranding.swift)" = 1
 # Header is above the scroll content, and the motto is between the logo and Close.
 brand_header_source() {
