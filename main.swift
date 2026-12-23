@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC22
+// HartBeat OS Knowledge Harvester v1.8.1 RC23
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1006,8 +1006,8 @@ struct HartBeatLogo: View {
     }
 }
 
-/// The original HartBeat OS multitool illustration is a visual identity,
-/// not another control. The bundle build and installer verify the PNG.
+/// The original HartBeat OS multitool illustration is the invitation button.
+/// The bundle build and installer verify the PNG.
 @MainActor
 struct KnowledgeMultitoolBadge: View {
     var body: some View {
@@ -1136,6 +1136,7 @@ struct HelpSheet: View {
 struct AboutDownloaderView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var presentation = HelpPresentation()
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -1147,8 +1148,17 @@ struct AboutDownloaderView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     HartBeatLogo().frame(width: 300, height: 102).frame(maxWidth: .infinity)
-                    Text("Harvest. Extract. Organize. Empower.").font(.headline)
                     Text("FREE knowledge capture and local speech transcription for macOS.")
+                        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    HarvesterBrandStatement(compact: true)
+                    Text(HarvesterBrand.description).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
+                    Text(HarvesterBrand.philosophy).font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    HartBeatMissionExample(compact: true)
+                    HartBeatArchitectAttribution(compact: true)
+                    HartBeatWebsitePaths(compact: true)
+                    Divider()
                     ReleaseUpdateView()
                     Text("Copyright © 2026 UpperStatus, Inc.").font(.caption)
                     Text("Application source code: MIT. The original HartBeat-OS copyright and license are preserved. HartBeat OS names and logo artwork are separately owned. Third-party technologies retain their own licenses.")
@@ -1162,15 +1172,11 @@ struct AboutDownloaderView: View {
                     }
                     Text("Use only authorized media. Verify machine-generated transcripts. All features remain free.")
                         .font(.caption).foregroundStyle(.secondary)
-                    HStack {
-                        Link("Visit HartBeatOS.com", destination: URL(string: "https://hartbeatos.com")!)
-                        Text("·")
-                        Link("Discover Ehsan.ART", destination: URL(string: "https://ehsan.art")!)
-                    }.font(.caption)
+                    Link("Discover Ehsan.ART", destination: URL(string: "https://ehsan.art")!).font(.caption)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: min(465, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 150)))
-        }.padding(20).frame(width: 550)
+            .frame(height: min(750, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 150)))
+        }.padding(20).frame(width: min(570, max(450, (NSScreen.main?.visibleFrame.width ?? 960) - 60)))
         .sheet(item: $presentation.page) { HelpSheet(page: $0) }
     }
 }
@@ -1367,7 +1373,7 @@ struct DependenciesView: View {
 }
 
 enum MainPanel: String, Identifiable {
-    case about, settings, instructions
+    case about, settings, instructions, invitation
     var id: String { rawValue }
 }
 
@@ -1503,10 +1509,18 @@ struct ContentView: View {
         HStack(alignment: .center, spacing: 4) {
             HartBeatLogo().frame(width: 220, height: 81)
             Spacer(minLength: 4)
-            KnowledgeMultitoolBadge()
-                .frame(width: 80, height: 95)
-                .rotationEffect(.degrees(15))
-                .frame(width: 80, height: 81)
+            Button { presentation.panel = .invitation } label: {
+                KnowledgeMultitoolBadge()
+                    .frame(width: 80, height: 95)
+                    .rotationEffect(.degrees(15))
+                    .frame(width: 80, height: 81)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .modifier(InvitationHotSurface())
+            .help("Your Invitation to Build a Better AI Future")
+            .accessibilityLabel("Open the HartBeat OS invitation")
+            .disabled(appBusy)
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 4) {
                 Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
@@ -1702,6 +1716,7 @@ struct ContentView: View {
         .sheet(item: $presentation.panel) { panel in
             switch panel {
             case .about: AboutDownloaderView()
+            case .invitation: KnowledgeInvitationView()
             case .settings: DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager)
             case .instructions: BundledHelpView(page: .instructions)
             }

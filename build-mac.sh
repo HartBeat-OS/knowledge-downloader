@@ -16,7 +16,7 @@ cp "$ROOT/Info.plist" "$BUNDLE/Contents/Info.plist"
 # Explicitly bundle the verified original code license and version-matched offline help.
 cp "$ROOT/LICENSE" "$BUNDLE/Contents/Resources/LICENSE.txt"
 cp "$ROOT/USER_GUIDE.md" "$ROOT/INSTALL_MAC.md" "$BUNDLE/Contents/Resources/"
-for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png; do
+for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png HartBeatOS-CrowdBuild-Invitation.jpg; do
   [[ -s "$BUNDLE/Contents/Resources/$document" ]] || { echo "Missing bundled resource: $document"; exit 1; }
 done
 cmp "$ROOT/LICENSE" "$BUNDLE/Contents/Resources/LICENSE.txt"
@@ -26,6 +26,8 @@ cmp "$ROOT/Resources/ThirdPartyNotices.txt" "$BUNDLE/Contents/Resources/ThirdPar
 cmp "$ROOT/Resources/HartBeatOS-Header.png" "$BUNDLE/Contents/Resources/HartBeatOS-Header.png"
 cmp "$ROOT/Resources/HartBeatOS-KnowledgeMultitool.png" "$BUNDLE/Contents/Resources/HartBeatOS-KnowledgeMultitool.png"
 printf '%s  %s\n' 'a14e3ac1ce8275f1c2cc70ba6de7cf81cb05dcdfdc7faad94d65ad513cb02e1b' "$BUNDLE/Contents/Resources/HartBeatOS-KnowledgeMultitool.png" | /usr/bin/shasum -a 256 -c -
+cmp "$ROOT/Resources/HartBeatOS-CrowdBuild-Invitation.jpg" "$BUNDLE/Contents/Resources/HartBeatOS-CrowdBuild-Invitation.jpg"
+printf '%s  %s\n' '660cbcd9e0056ce95aef3a34dfc2078906afd08fe6f9863e8b8a4d5930aeee7a' "$BUNDLE/Contents/Resources/HartBeatOS-CrowdBuild-Invitation.jpg" | /usr/bin/shasum -a 256 -c -
 /usr/bin/plutil -lint "$BUNDLE/Contents/Info.plist"
 ICON="$BUNDLE/Contents/Resources/HartBeatOS-KnowledgeHarvester.icns"
 printf '%s  %s\n' '7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81' "$ICON" | /usr/bin/shasum -a 256 -c -
@@ -109,9 +111,11 @@ echo "=== Check compact interface source policy ==="
 /bin/bash "$ROOT/Tests/CompactInterfaceTests.sh"
 echo "=== Check illustrated Instructions ==="
 /bin/bash "$ROOT/Tests/IllustratedInstructionsTests.sh"
+echo "=== Check invitation branding ==="
+/bin/bash "$ROOT/Tests/InvitationBrandingTests.sh"
 echo "=== Compile application (warnings are errors) ==="
 /usr/bin/xcrun swiftc -warnings-as-errors -O -parse-as-library -target arm64-apple-macos13.0 \
-  "$ROOT/main.swift" "$ROOT/IllustratedInstructions.swift" "$ROOT/LibraryDestination.swift" "$ROOT/VisualKnowledgePolicy.swift" "$ROOT/VisualKnowledgeEngine.swift" "$ROOT/VisualKnowledgeView.swift" "$ROOT/SourceMetadata.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/CreatorLibraryEngine.swift" "$ROOT/CreatorLibraryView.swift" "$ROOT/CompactActionPolicy.swift" "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/ReleaseUpdateView.swift" "$ROOT/SystemAudioCapture.swift" "$ROOT/RecordingIndicatorPolicy.swift" "$ROOT/Capture.swift" "$ROOT/StillCapture.swift" "$ROOT/ScreenshotOutput.swift" "$ROOT/ScreenshotImageCodec.swift" "$ROOT/BackgroundRemoval.swift" "$ROOT/CaptureOptions.swift" "$ROOT/CaptureSource.swift" "$ROOT/RegionEditor.swift" "$ROOT/WhisperModelManager.swift" \
+  "$ROOT/main.swift" "$ROOT/InvitationBranding.swift" "$ROOT/IllustratedInstructions.swift" "$ROOT/LibraryDestination.swift" "$ROOT/VisualKnowledgePolicy.swift" "$ROOT/VisualKnowledgeEngine.swift" "$ROOT/VisualKnowledgeView.swift" "$ROOT/SourceMetadata.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/CreatorLibraryEngine.swift" "$ROOT/CreatorLibraryView.swift" "$ROOT/CompactActionPolicy.swift" "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/ReleaseUpdateView.swift" "$ROOT/SystemAudioCapture.swift" "$ROOT/RecordingIndicatorPolicy.swift" "$ROOT/Capture.swift" "$ROOT/StillCapture.swift" "$ROOT/ScreenshotOutput.swift" "$ROOT/ScreenshotImageCodec.swift" "$ROOT/BackgroundRemoval.swift" "$ROOT/CaptureOptions.swift" "$ROOT/CaptureSource.swift" "$ROOT/RegionEditor.swift" "$ROOT/WhisperModelManager.swift" \
   -o "$BUNDLE/Contents/MacOS/HartBeatVideo"
 /usr/bin/plutil -lint "$ROOT/CaptureEntitlements.plist"
 /usr/bin/codesign --force --sign - --entitlements "$ROOT/CaptureEntitlements.plist" "$BUNDLE"
@@ -121,8 +125,8 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC22 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10840 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC23 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10841 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

@@ -1,3 +1,9 @@
+# v1.8.1 RC23 — development candidate
+
+- Build 10841. Click the multitool illustration to open an optional, native, scrollable invitation with the founder-supplied artwork, new branding and business/CrowdBuild links.
+- Refresh About with approved taglines, architect attribution, “Envisioned by One. Built by Many. Used by All.”, CrowdBuild message and an illustrative AI mission. Preserve existing update checks, help, credits and notices.
+- No changes to capture, clipboard, transcription, media storage or visual extraction.
+
 # v1.8.1 RC22 — development candidate
 
 - Build 10840. Enlarge the original multitool illustration by 25%, tilt it 15° clockwise and reserve the same header height; unchanged application artwork and window width.

@@ -5,3 +5,7 @@ The MIT license in this repository applies to application source code only. Hart
 ## Knowledge Harvester multitool
 
 `Resources/HartBeatOS-KnowledgeMultitool.png` is an original AI-generated illustration commissioned for HartBeat OS RC21 using the founder's transparent multitool image as a conceptual reference. It features a red handle, gold accents and silver tools. The captured reference image is not bundled; there is no third-party manufacturer logo. This secondary brand artwork follows the same separate branding rights policy above. It is not the application icon or an indication of affiliation with a tool manufacturer.
+
+## CrowdBuild invitation
+
+The founder-supplied invitation illustration is bundled locally as `Resources/HartBeatOS-CrowdBuild-Invitation.jpg` (full image, JPEG encoding). It is used only in the optional invitation sheet and is covered by the separate brand-artwork rights policy.
