@@ -3,6 +3,7 @@
 - Expand How It Works with a clear distinction between sampled frames and saved images, the one-hour/40-slide example, extraction modes, sensitivity guidance, snapshot safeguards and an illustrative hands-on time comparison (not a tested speed benchmark).
 - Add estimated human time saved to the shared timer during measured visual analysis or Whisper transcription: covered media time at 1× minus elapsed current-stage time, clamped at zero, hidden for unknown/stale progress and unrelated stages. Do not combine stages or claim measured labor.
 - Explain hardware-dependent local processing time in the timer and How It Works, with practical guidance to wait, reduce competing workloads or consider faster hardware for frequent large jobs.
+- Show a prominent accuracy notice for all visual extraction modes in the panel and How It Works: some meaningful material may be missed; verify against original media.
 - Preserve RC3's extraction, ETA and capture behavior. No dependency changes. Stable v1.8.2 remains unchanged.
 
 # v1.8.3 RC3 — development candidate (build 10856)

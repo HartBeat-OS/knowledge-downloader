@@ -103,8 +103,10 @@ struct VisualKnowledgeView: View {
                             ForEach(VisualSensitivity.allCases) { item in Text(item.rawValue).tag(item) }
                         }
                         Toggle("Use on-device text recognition (OCR)", isOn: $recognizeText)
-                        Text("Samples visual changes every second. Stable changes are preferred; short or animated slides may be missed. No cloud or vision LLM required.").font(.caption).foregroundStyle(.secondary)
+                        Text("Samples visual changes every second. Stable changes are preferred. No cloud or vision LLM required.").font(.caption).foregroundStyle(.secondary)
                     }
+                    Text("Accuracy notice: Frame extraction is selective and approximate. Some frames, slides or important details may be missed; 100% capture is not guaranteed. Verify important information against the original video before relying on the extracted results.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     if mode.usesInterval {
                         Stepper("Snapshot interval: " + String(options.interval) + " seconds", value: $interval, in: 1...600)
                     }

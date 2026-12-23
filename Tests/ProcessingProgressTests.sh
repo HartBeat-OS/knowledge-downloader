@@ -30,4 +30,8 @@ grep -Fq 'manualComparison: .viewing' VisualKnowledgeEngine.swift
 grep -Fq 'manualComparison: .listening' ProcessingProgress.swift
 grep -Fq 'Processing speed depends on your Mac' ProcessingProgressView.swift
 grep -Fq 'available memory and workload' ProcessingProgressView.swift
+for f in ProcessingProgressView.swift VisualKnowledgeView.swift USER_GUIDE.md; do
+    grep -Fq '100% capture is not guaranteed' "$f"
+    grep -Fq 'Verify important information against the original video' "$f"
+done
 echo 'How It Works route, pinned stage timer and all long-processing workflow source checks passed.'

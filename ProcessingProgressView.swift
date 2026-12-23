@@ -147,6 +147,7 @@ struct VisualExtractionHelpView: View {
                     Text("Choose a downloaded, recorded or existing local video. Nothing needs to play on your display; the original file remains unchanged.")
                         .fixedSize(horizontal: false, vertical: true)
                     step("One sample per second is not one saved image per second", detail: "Intelligent and Hybrid examine a video frame each second in memory, at up to 960 × 540 resolution. Only selected frames are exported, at up to 1920 × 1080. Intelligent mode is designed to harvest knowledge, not thousands of redundant images.", icon: "checkmark.circle")
+                    step("Accuracy notice", detail: "Frame extraction is selective and approximate. Some frames, slides or important details may be missed; 100% capture is not guaranteed. Verify important information against the original video before relying on the extracted results.", icon: "exclamationmark.triangle")
                     step("Original video file", detail: "Downloaded, recorded or existing local video.", icon: "film")
                     arrow
                     step("Apple AVFoundation", detail: "Decodes video frames directly. Intelligent and Hybrid examine one frame per second in memory, without capturing your desktop or saving every sample.", icon: "film.stack")
