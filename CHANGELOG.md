@@ -1,3 +1,8 @@
+# v1.8.3 RC1 — development candidate (build 10854)
+
+- Enlarge the main-header Share This FREE App icon from 17 to 24 points, expand its clickable area from 28 × 24 to 38 × 32 points, and add six points of clearance below the control before the application name.
+- Preserve native Share invitation behavior, copy semantics, feedback, capture workflows, permissions and dependencies. Public stable v1.8.2 remains unchanged; no new platform work.
+
 # v1.8.2 — stable source edition (build 10853)
 
 - Promote RC3 to stable release without a candidate marker. Preserve the tested single editable Share Message workflow, greeting, compatibility note and visible public repository URL; retain existing capture and local processing features.

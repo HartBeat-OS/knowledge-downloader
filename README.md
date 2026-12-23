@@ -10,7 +10,9 @@ Harvest. Extract. Organize Knowledge. Empower Your AI.
 
 A free, native macOS knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
 
-**Stable release: v1.8.2 · build 10853 · Apple Silicon · source edition**
+**Development candidate: v1.8.3 RC1 · build 10854 · Apple Silicon · source edition**
+
+Public stable release remains [v1.8.2](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.2). RC1 enlarges the Share icon and increases its clearance above the app name; no other runtime changes.
 
 New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple Silicon compatibility note and visible public GitHub link. One Copy Message button copies exactly the displayed text; no automatic send or clipboard change until requested. See the [release notes](docs/releases/v1.8.2.md).
 
@@ -42,10 +44,10 @@ New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple S
 
 Apple Silicon Mac required. Intel Mac, Windows and Ubuntu ports are deferred while we focus on quality and reliability on the existing platform. No mobile version is available. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
 
-Quit previous app copies. Use a fresh checkout of the stable v1.8.2 tag:
+Quit previous app copies. For RC1 testing, use a fresh checkout of the development branch 1.8.3-RC1. For stable use, select the public v1.8.2 tag instead:
 
 ```bash
-git clone --branch v1.8.2 --single-branch \
+git clone --branch 1.8.3-RC1 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git
 cd knowledge-harvester
 bash build-mac.sh && bash install-mac.sh --install

@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.2
+// HartBeat OS Knowledge Harvester v1.8.3 RC1
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1645,8 +1645,8 @@ struct ContentView: View {
             VStack(alignment: .trailing, spacing: 4) {
                 Button { openInformation(.shareApp) } label: {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 17, weight: .medium))
-                        .frame(width: 28, height: 24)
+                        .font(.system(size: 24, weight: .medium))
+                        .frame(width: 38, height: 32)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1654,6 +1654,7 @@ struct ContentView: View {
                 .help("Share This FREE App")
                 .accessibilityLabel("Share This FREE App")
                 .disabled(appBusy)
+                .padding(.bottom, 6)
                 Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
