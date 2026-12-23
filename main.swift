@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.3 RC6
+// HartBeat OS Knowledge Harvester v1.8.3 RC7
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1032,7 +1032,7 @@ enum HelpPage: String, Identifiable, Hashable {
         case .dependencies: return "Software & Dependencies"
         case .feedback: return "Share Feedback"
         case .shareApp: return "Share This FREE App"
-        case .visualHowItWorks: return "How Intelligent Visual Knowledge Extraction Works"
+        case .visualHowItWorks: return "How Intelligent Video Frame Extraction Works"
         }
     }
 }

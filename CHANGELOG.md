@@ -1,3 +1,8 @@
+# v1.8.3 RC7 — development candidate (build 10860)
+
+- Rename section 3 to Intelligent Video Frame Extraction, the start action to Extract Video Frames, and the help window to How Intelligent Video Frame Extraction Works. Align README, About and instructions. Visual knowledge remains the purpose and output of the feature.
+- No extraction engine, timer, capture, platform support or dependency changes. Stable v1.8.2 remains unchanged.
+
 # v1.8.3 RC6 — development candidate (build 10859)
 
 - Use platform-neutral wording (“your computer,” “your local computer,” “supported computer”) in visual knowledge help, processing timer, model memory guidance, audio-capture descriptions, permission prompt, illustrated instructions and general product documentation.

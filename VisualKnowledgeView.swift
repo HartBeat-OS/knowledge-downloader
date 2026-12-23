@@ -121,7 +121,7 @@ struct VisualKnowledgeView: View {
                     Button("Cancel") { model.cancel() }
                 } else {
                     HStack {
-                        Button("Extract Visual Knowledge") { model.start(destination: destination, options: options) }
+                        Button("Extract Video Frames") { model.start(destination: destination, options: options) }
                             .buttonStyle(.borderedProminent).tint(.purple)
                             .disabled(otherBusy || model.inputs.isEmpty)
                         Spacer()
@@ -134,7 +134,7 @@ struct VisualKnowledgeView: View {
             }.padding(.top, 6)
         } label: {
             HStack {
-                Label("Intelligent Visual Knowledge Extraction", systemImage: "photo.on.rectangle.angled").font(.headline)
+                Label("Intelligent Video Frame Extraction", systemImage: "photo.on.rectangle.angled").font(.headline)
                 Spacer()
                 Text(model.busy ? "Processing…" : mode.rawValue).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }

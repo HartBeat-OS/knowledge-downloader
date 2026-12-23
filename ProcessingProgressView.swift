@@ -135,7 +135,7 @@ struct VisualExtractionHelpView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("How Intelligent Visual Knowledge Extraction Works").font(.title2.bold())
+                Text("How Intelligent Video Frame Extraction Works").font(.title2.bold())
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Button("Close") { onClose() }.keyboardShortcut(.cancelAction).fixedSize()

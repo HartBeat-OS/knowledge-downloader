@@ -46,4 +46,7 @@ done
 grep -Fq 'Current release: Apple Silicon macOS.' main.swift
 grep -Fq 'Apple Silicon Mac required.' README.md
 grep -Fq 'Available for Apple Silicon Macs' ShareInvitationPolicy.swift
+grep -Fq 'Label("Intelligent Video Frame Extraction"' VisualKnowledgeView.swift
+grep -Fq 'Button("Extract Video Frames")' VisualKnowledgeView.swift
+grep -Fq 'How Intelligent Video Frame Extraction Works' ProcessingProgressView.swift main.swift
 echo 'How It Works route, pinned stage timer and all long-processing workflow source checks passed.'
