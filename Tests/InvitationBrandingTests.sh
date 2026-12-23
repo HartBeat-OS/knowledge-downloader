@@ -3,7 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 for copy in \
     'Your Invitation to Build a Better AI Future' \
-    'Feed Your AI with Knowledge.' \
+    'Go Beyond Prompting.' \
+    'Feed Your AI with Harvested Knowledge.' \
     'Create Better Anything.' \
     'Good Input = Good Output.' \
     'Harvest. Extract. Organize Knowledge. Empower Your AI.' \
@@ -28,7 +29,7 @@ grep -Fq 'ScrollView(.vertical)' InvitationBranding.swift
 grep -Fq '.padding(.trailing, 28)' InvitationBranding.swift
 grep -Fq 'let stacked = viewport.size.width < 590' InvitationBranding.swift
 grep -Fq 'HartBeatMissionExample(compact: false, stacked: stacked, onOpenArtwork: onOpenArtwork)' InvitationBranding.swift
-grep -Fq 'HartBeatArchitectAttribution(compact: false, stacked: stacked)' InvitationBranding.swift
+grep -Fq 'HartBeatArchitectAttribution(compact: false)' InvitationBranding.swift
 grep -Fq 'HartBeatWebsitePaths(compact: false, stacked: stacked)' InvitationBranding.swift
 grep -Fq 'position.scrollTo("invitation-top", anchor: .top)' InvitationBranding.swift
 grep -Fq '.onReceive(model.$busy) { if $0 { invitationWindow.close() } }' main.swift
@@ -38,6 +39,23 @@ grep -Fq 'resource: "HartBeatOS-CrowdBuild-Invitation", fileExtension: "jpg"' In
 grep -Fq '.resizable().scaledToFit()' InvitationBranding.swift
 grep -Fq 'Link(destination: HarvesterBrand.homepage)' InvitationBranding.swift
 grep -Fq 'Button("Close") { onClose() }' InvitationBranding.swift
+# Both panels use one fixed header and shared brand statement.
+grep -Fq 'HarvesterBrandHeader(onClose: onClose)' InvitationBranding.swift
+grep -Fq 'HarvesterBrandHeader(onClose: { dismiss() })' main.swift
+grep -Fq 'Text(HarvesterBrand.beyondPrompting)' InvitationBranding.swift
+grep -Fq 'Text(HarvesterBrand.feed)' InvitationBranding.swift
+grep -Fq 'Text(HarvesterBrand.create)' InvitationBranding.swift
+grep -Fq 'Text(HarvesterBrand.principle)' InvitationBranding.swift
+grep -Fq 'HarvesterBrandStatement(compact: false)' InvitationBranding.swift
+test "$(grep -Fc 'Text(HarvesterBrand.collaboration)' InvitationBranding.swift)" = 1
+# Header is above the scroll content, and the motto is between the logo and Close.
+brand_header_source() {
+    awk '/struct HarvesterBrandHeader: View/{capture=1} /struct HarvesterBrandStatement: View/{capture=0} capture' InvitationBranding.swift
+}
+brand_header_source | grep -Fq 'HartBeatLogo().frame(width: 180, height: 56)'
+brand_header_source | grep -Fq '.fixedSize(horizontal: false, vertical: true)'
+brand_header_source | grep -Fq '.multilineTextAlignment(.center)'
+! grep -Fq 'Feed Your AI with Knowledge.' InvitationBranding.swift main.swift README.md ABOUT.md USER_GUIDE.md
 grep -Fq 'HarvesterBrandStatement(compact: true)' main.swift
 grep -Fq 'HartBeatArchitectAttribution(compact: true)' main.swift
 grep -Fq 'HartBeatWebsitePaths(compact: true)' main.swift

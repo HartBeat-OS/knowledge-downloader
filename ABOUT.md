@@ -2,7 +2,7 @@
 
 Harvest. Extract. Organize Knowledge. Empower Your AI.
 
-Feed Your AI with Knowledge. Create Better Anything. Good Input = Good Output.
+Go Beyond Prompting. Feed Your AI with Harvested Knowledge. Create Better Anything. Good Input = Good Output.
 
 **An indispensable tool to harvest, extract, and organize knowledge — empowering you and your AI to create better anything.**
 
@@ -12,7 +12,7 @@ Envisioned by One. Built by Many. Used by All. The wider HartBeat OS vision: AI 
 
 **FREE knowledge capture and transcription for macOS.**
 
-Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC26, build 10844. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction; AI Knowledge Package exports remain knowledge-only. Updates use the new official knowledge-harvester GitHub repository. The internal bundle identifier is retained for safe upgrades.
+Version and build: read dynamically from the installed application bundle. Candidate source: v1.8.1 RC27, build 10845. Enables Creator Library Batch Mode and local Intelligent Visual Knowledge Extraction; AI Knowledge Package exports remain knowledge-only. Updates use the new official knowledge-harvester GitHub repository. The internal bundle identifier is retained for safe upgrades.
 
 Capture knowledge from supported URLs, screen recordings, existing media, podcasts, internet radio, other supported system playback, and screenshots that are saved and optionally copied to the clipboard, with optional PNG, JPG, two local Intelligent Background Removal modes for transparent PNG output and destination-folder opening. Generate Markdown speech transcripts locally with Whisper when configured.
 

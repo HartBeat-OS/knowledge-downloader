@@ -1,3 +1,9 @@
+# v1.8.1 RC27 — development candidate
+
+- Build 10845. Both the invitation and About use a common fixed header with the logo, gold “Envisioned by One. Built by Many. Used by All.” motto, and Close button. The motto wraps at narrow widths and is no longer repeated in the attribution footer.
+- Shared headline: “Go Beyond Prompting. Feed Your AI with Harvested Knowledge. Create Better Anything.” Retain “Good Input = Good Output.” and the approved Harvest/Extract/Organize/Empower philosophy.
+- Keep the RC26 full-size image viewer, all original assets, links, credits, capture engines, preferences and library behavior.
+
 # v1.8.1 RC26 — development candidate
 
 - Build 10844. All five invitation illustrations open in a separate native, movable, resizable viewer with original-resolution artwork, Fit and 100% scale options, and a visible X close control.

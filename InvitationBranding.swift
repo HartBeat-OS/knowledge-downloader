@@ -8,7 +8,8 @@ enum HarvesterBrand {
     static let homepage = URL(string: "https://hartbeatos.com/")!
     static let crowdBuild = URL(string: "https://hartbeatos.com/crowdbuild/")!
     static let invitationTitle = "Your Invitation to Build a Better AI Future"
-    static let feed = "Feed Your AI with Knowledge."
+    static let beyondPrompting = "Go Beyond Prompting."
+    static let feed = "Feed Your AI with Harvested Knowledge."
     static let create = "Create Better Anything."
     static let principle = "Good Input = Good Output."
     static let philosophy = "Harvest. Extract. Organize Knowledge. Empower Your AI."
@@ -177,6 +178,29 @@ private struct InvitationArtworkViewer: View {
     }
 }
 
+// Shared fixed header: the motto remains visible while either panel scrolls.
+@MainActor
+struct HarvesterBrandHeader: View {
+    let onClose: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HartBeatLogo().frame(width: 180, height: 56)
+            Text(HarvesterBrand.collaboration)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(HarvesterBrand.accent(scheme))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+            Button("Close") { onClose() }
+                .keyboardShortcut(.cancelAction)
+                .fixedSize()
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 @MainActor
 struct HarvesterBrandStatement: View {
     @Environment(\.colorScheme) private var scheme
@@ -184,8 +208,9 @@ struct HarvesterBrandStatement: View {
 
     var body: some View {
         VStack(alignment: compact ? .center : .leading, spacing: 4) {
-            Text(HarvesterBrand.feed).font(.system(size: compact ? 24 : 28, weight: .bold))
+            Text(HarvesterBrand.beyondPrompting).font(.system(size: compact ? 22 : 26, weight: .bold))
                 .foregroundStyle(HarvesterBrand.accent(scheme))
+            Text(HarvesterBrand.feed).font(.system(size: compact ? 24 : 28, weight: .bold))
             Text(HarvesterBrand.create).font(.system(size: compact ? 24 : 28, weight: .bold))
             Text(HarvesterBrand.principle).font(.headline)
         }
@@ -309,7 +334,6 @@ struct HartBeatMissionExample: View {
 struct HartBeatArchitectAttribution: View {
     @Environment(\.colorScheme) private var scheme
     let compact: Bool
-    var stacked = false
 
     private var attributionLink: some View {
         Link(destination: HarvesterBrand.homepage) {
@@ -334,24 +358,12 @@ struct HartBeatArchitectAttribution: View {
     var body: some View {
         VStack(alignment: compact ? .center : .leading, spacing: 9) {
             if compact {
-                VStack(spacing: 6) {
-                    attributionLink
-                    Text(HarvesterBrand.collaboration).font(.headline).multilineTextAlignment(.center)
-                }
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 10).fill(HarvesterBrand.gold.opacity(0.08)))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HarvesterBrand.gold.opacity(0.40), lineWidth: 1))
-            } else if stacked {
-                VStack(alignment: .leading, spacing: 8) {
-                    attributionLink
-                    Text(HarvesterBrand.collaboration).font(.headline)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                attributionLink
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(HarvesterBrand.gold.opacity(0.08)))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HarvesterBrand.gold.opacity(0.40), lineWidth: 1))
             } else {
-                HStack(alignment: .center, spacing: 10) {
-                    attributionLink
-                    Text("Envisioned by One.\nBuilt by Many.\nUsed by All.").font(.headline).multilineTextAlignment(.trailing)
-                }
+                attributionLink
             }
             Text(HarvesterBrand.developerInvitation).font(.callout).foregroundStyle(.secondary)
                 .multilineTextAlignment(compact ? .center : .leading)
@@ -524,11 +536,7 @@ struct KnowledgeInvitationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                HartBeatLogo().frame(width: 180, height: 56)
-                Spacer()
-                Button("Close") { onClose() }.keyboardShortcut(.cancelAction)
-            }
+            HarvesterBrandHeader(onClose: onClose)
             Divider()
             GeometryReader { viewport in
                 let stacked = viewport.size.width < 590
@@ -545,7 +553,7 @@ struct KnowledgeInvitationView: View {
                             Text(HarvesterBrand.freeAppMessage).fixedSize(horizontal: false, vertical: true)
                             Text("Let’s build a better future together.").font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
                             Divider()
-                            HartBeatArchitectAttribution(compact: false, stacked: stacked)
+                            HartBeatArchitectAttribution(compact: false)
                             HartBeatWebsitePaths(compact: false, stacked: stacked)
                             Text(HarvesterBrand.philosophy).font(.caption.bold()).foregroundStyle(HarvesterBrand.accent(scheme))
                                 .multilineTextAlignment(.center).frame(maxWidth: .infinity)

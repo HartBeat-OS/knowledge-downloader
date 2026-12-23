@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC26
+// HartBeat OS Knowledge Harvester v1.8.1 RC27
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1140,14 +1140,11 @@ struct AboutDownloaderView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("About HartBeat OS Knowledge Harvester").font(.headline)
-                Spacer()
-                Button("Close") { dismiss() }
-            }
+            Text("About HartBeat OS Knowledge Harvester").font(.headline)
+            HarvesterBrandHeader(onClose: { dismiss() })
+            Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    HartBeatLogo().frame(width: 300, height: 102).frame(maxWidth: .infinity)
                     Text("FREE knowledge capture and local speech transcription for macOS.")
                         .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                     HarvesterBrandStatement(compact: true)
@@ -1175,7 +1172,7 @@ struct AboutDownloaderView: View {
                     Link("Discover Ehsan.ART", destination: URL(string: "https://ehsan.art")!).font(.caption)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: min(750, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 150)))
+            .frame(height: min(750, max(200, (NSScreen.main?.visibleFrame.height ?? 680) - 210)))
         }.padding(20).frame(width: min(570, max(450, (NSScreen.main?.visibleFrame.width ?? 960) - 60)))
         .sheet(item: $presentation.page) { HelpSheet(page: $0) }
     }
