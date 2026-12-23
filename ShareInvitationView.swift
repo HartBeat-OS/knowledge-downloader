@@ -39,7 +39,7 @@ struct ShareInvitationView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Share this FREE app with someone who could use it.")
+                    Text("Share this app with anyone! Click Copy Invitation & Link, then paste it into a text message, messaging app, or email and send it to anyone you think would appreciate or need it.")
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Public GitHub link").font(.headline)

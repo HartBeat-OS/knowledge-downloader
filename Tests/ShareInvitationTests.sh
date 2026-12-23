@@ -8,6 +8,8 @@ grep -Fq 'Button { onOpen(.shareApp) } label:' main.swift
 grep -Fq 'TextEditor(text: Binding(get: { state.message }' ShareInvitationView.swift
 grep -Fq 'state.copy(ShareInvitationPolicy.repository.absoluteString, confirmation: "Link copied.")' ShareInvitationView.swift
 grep -Fq 'state.copy(invitation, confirmation: "Invitation and link copied.")' ShareInvitationView.swift
+grep -Fq 'Share this app with anyone! Click Copy Invitation & Link, then paste it into a text message, messaging app, or email' ShareInvitationView.swift
+! grep -Fq 'Share this app with anyone!' ShareInvitationPolicy.swift
 grep -Fq 'ShareLink(item: invitation)' ShareInvitationView.swift
 grep -Fq 'ShareInvitationPolicy.invitation(state.message)' ShareInvitationView.swift
 grep -Fq 'Link(destination: ShareInvitationPolicy.repository)' ShareInvitationView.swift
