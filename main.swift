@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.1 RC28
+// HartBeat OS Knowledge Harvester v1.8.1 RC29
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1609,7 +1609,11 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 4) {
-            HartBeatLogo().frame(width: 220, height: 81)
+            VStack(spacing: 0) {
+                ReviewInvitationLink().disabled(appBusy)
+                HartBeatLogo().frame(width: 220, height: 81)
+            }
+            .frame(width: 220)
             Spacer(minLength: 4)
             Button { invitationWindow.show() } label: {
                 KnowledgeMultitoolBadge()

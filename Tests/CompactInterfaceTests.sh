@@ -23,6 +23,18 @@ grep -Fq '.frame(width: 80, height: 95)' main.swift
 grep -Fq '.rotationEffect(.degrees(15))' main.swift
 grep -Fq '.frame(width: 80, height: 81)' main.swift
 grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)' main.swift
+# Review invitation must remain above the original independent homepage logo.
+grep -B1 -A2 -F 'ReviewInvitationLink().disabled(appBusy)' main.swift | grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)'
+grep -Fq 'static let reviewDestination = URL(string: "https://www.trustpilot.com/")!' InvitationBranding.swift
+review_source=$(awk '/struct ReviewInvitationLink: View/{f=1} /struct InvitationArtwork/{f=0} f' InvitationBranding.swift)
+grep -Fq 'Link(destination: HarvesterBrand.reviewDestination)' <<< "$review_source"
+grep -Fq 'ForEach(0..<5' <<< "$review_source"
+grep -Fq 'Image(systemName: "star")' <<< "$review_source"
+grep -Fq 'How useful is this app?' <<< "$review_source"
+grep -Fq 'Share feedback on Trustpilot' <<< "$review_source"
+grep -Fq 'No rating is displayed or submitted.' <<< "$review_source"
+! grep -Eq 'star\.fill|5\.0|App of the Year|TrustScore|URLSession|NSWorkspace|onAppear' <<< "$review_source"
+
 grep -Fq '.help("The Swiss Army Knife of Knowledge Harvesting")' main.swift
 grep -Fq '.frame(width: 560, height:' main.swift
 test -s Resources/HartBeatOS-KnowledgeMultitool.png

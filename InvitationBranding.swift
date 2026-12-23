@@ -8,6 +8,8 @@ enum HarvesterBrand {
     static let homepage = URL(string: "https://hartbeatos.com/")!
     static let about = URL(string: "https://hartbeatos.com/about/")!
     static let crowdBuild = URL(string: "https://hartbeatos.com/crowdbuild/")!
+    // Temporary public homepage; replace only after the founder verifies our listing.
+    static let reviewDestination = URL(string: "https://www.trustpilot.com/")!
     static let invitationTitle = "Your Invitation to Build a Better AI Future"
     static let beyondPrompting = "Go Beyond Prompting."
     static let feed = "Feed Your AI with Harvested Knowledge."
@@ -55,6 +57,45 @@ struct InvitationHotSurface: ViewModifier {
                 if hover.active { NSCursor.arrow.set() }
                 hover.active = false
             }
+    }
+}
+
+// Review invitation, not an aggregate rating. No reviews are fetched, scored
+// or submitted by the app; only a user-initiated link opens the homepage.
+@MainActor
+struct ReviewInvitationLink: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Link(destination: HarvesterBrand.reviewDestination) {
+            VStack(spacing: 3) {
+                HStack(spacing: 4) {
+                    ForEach(0..<5, id: \.self) { _ in
+                        Image(systemName: "star")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(HarvesterBrand.accent(scheme))
+                .accessibilityHidden(true)
+                Text("How useful is this app?")
+                    .font(.caption.bold())
+                HStack(spacing: 3) {
+                    Text("Share feedback on Trustpilot").font(.caption2)
+                    Image(systemName: "arrow.up.right").font(.caption2)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(HarvesterBrand.accent(scheme))
+            }
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .modifier(InvitationHotSurface())
+        .help("Open Trustpilot’s homepage. Our review profile is not linked yet.")
+        .accessibilityLabel("Share honest feedback on Trustpilot")
+        .accessibilityHint("Opens the Trustpilot homepage in your browser. No rating is displayed or submitted.")
     }
 }
 

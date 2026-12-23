@@ -1,3 +1,9 @@
+# v1.8.1 RC29 — development candidate
+
+- Build 10847. Add a native, optional feedback link above the main window logo with five outlined gold stars, “How useful is this app?” and “Share feedback on Trustpilot.” No star score, award claim, selected rating, incentive or review submission.
+- Temporarily open the public Trustpilot homepage only on user click; switch to a verified profile-specific destination when available. Keep the existing HartBeat OS homepage logo link independent. Disable the review link while the app is busy.
+- Preserve RC28 informational windows, original illustrations, capture behavior and preferences.
+
 # v1.8.1 RC28 — development candidate
 
 - Build 10846. Enlarge the invitation and About header logo by 25% (180×56 to 225×70 points), without altering the main window logo or original image.
