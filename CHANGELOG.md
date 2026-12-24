@@ -1,3 +1,8 @@
+# v1.8.3 RC13 — development candidate (build 10866)
+
+- Add contextual How It Works link for URL Video + Audio + Transcript and modeless help with supported sources, yt-dlp, FFmpeg/FFprobe, caption-first/local Whisper, library outputs, optional automatic Step 3, timing, authorized use and limitations. Match user guide.
+- No acquisition, transcription, extraction, storage or permissions changes. Stable v1.8.2 unchanged; native and founder visual acceptance pending.
+
 # v1.8.3 RC12 — development candidate (build 10865)
 
 - Add contextual How It Works link under Local Media — Generate Transcript Only and an independent scrollable, resizable help window with format examples, local FFmpeg/Whisper pipeline, Markdown output, privacy, timing and accuracy guidance. Update the user guide.

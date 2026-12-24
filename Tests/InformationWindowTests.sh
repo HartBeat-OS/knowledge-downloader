@@ -23,9 +23,16 @@ grep -Fq 'case .about: AboutDownloaderView(onClose: onClose, onOpen: onOpen)' ma
 grep -Fq 'case .dependencies: DependenciesView(onClose: onClose)' main.swift
 grep -Fq 'case .feedback: FeedbackChooserView(onClose: onClose)' main.swift
 grep -Fq 'case .localTranscriptionHowItWorks: LocalTranscriptionHelpView(onClose: onClose)' main.swift
+grep -Fq 'case .urlVideoHowItWorks: URLVideoHelpView(onClose: onClose)' main.swift
+grep -A8 -F 'if activeAction == .download {' main.swift | grep -Fq 'openInformation(.urlVideoHowItWorks)'
+grep -A8 -F 'if activeAction == .download {' main.swift | grep -Fq '.disabled(appBusy)'
+url_help=$(awk '/struct URLVideoHelpView: View/{f=1} f' ProcessingProgressView.swift)
+for needle in 'ScrollView {' '.padding(.trailing, 28)' '.keyboardShortcut(.cancelAction)' 'yt-dlp' 'FFprobe' 'English source captions' 'local Whisper' 'video.mp4' 'source-url.txt' 'Automatically Run Step 3 after video is harvested' 'Internet access is required' 'Do not bypass'; do
+    grep -Fq "$needle" <<< "$url_help"
+done
 grep -A8 -F 'if activeAction == .local {' main.swift | grep -Fq 'openInformation(.localTranscriptionHowItWorks)'
 grep -A8 -F 'if activeAction == .local {' main.swift | grep -Fq '.disabled(appBusy)'
-local_help=$(awk '/struct LocalTranscriptionHelpView: View/{f=1} f' ProcessingProgressView.swift)
+local_help=$(awk '/struct LocalTranscriptionHelpView: View/{f=1} /struct URLVideoHelpView: View/{f=0} f' ProcessingProgressView.swift)
 for needle in 'ScrollView {' '.padding(.trailing, 28)' '.keyboardShortcut(.cancelAction)' '16 kHz mono WAV' 'Markdown transcript (.md)' 'MP3 (.mp3)' 'MPEG-4 (.mp4)' 'not a hard-coded format whitelist' 'Accuracy is not guaranteed' 'without overwriting'; do
     grep -Fq "$needle" <<< "$local_help"
 done

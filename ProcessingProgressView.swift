@@ -277,3 +277,67 @@ struct LocalTranscriptionHelpView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
+
+
+/// Direct-download help documents the existing URL acquisition workflow only.
+@MainActor
+struct URLVideoHelpView: View {
+    let onClose: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    private var accent: Color { HarvesterBrand.accent(scheme) }
+
+    private func panel(_ title: String, icon: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon).font(.headline).foregroundStyle(accent)
+            Text(detail).font(.callout).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.secondary.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1))
+    }
+
+    private var arrow: some View {
+        Image(systemName: "arrow.down").foregroundStyle(accent)
+            .frame(maxWidth: .infinity).accessibilityHidden(true)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("How URL Video + Audio + Transcript Works").font(.title2.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Close") { onClose() }.keyboardShortcut(.cancelAction).fixedSize()
+            }
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Harvest video, audio and knowledge from one authorized URL.").font(.headline).foregroundStyle(accent)
+                    Text("Use a direct HTTPS link to a video you are authorized to download. The app retrieves media from the source, then processes local copies on your computer. The video does not need to play on your display.").font(.callout).fixedSize(horizontal: false, vertical: true)
+                    panel("Paste a direct video URL", icon: "link", detail: "Choose URL Video + Audio + Transcript, expand Direct download setup, and paste one supported HTTPS video or post URL. The app detects the source from the link. The action becomes available when a complete HTTPS URL is entered; the source is checked when you start. It is for individual items, not playlists or creator collections.")
+                    arrow
+                    panel("yt-dlp — retrieve authorized media", icon: "arrow.down.circle", detail: "The open-source command-line tool requests the available media streams from the supported source. Internet access is required. YouTube also requires the configured Deno runtime and may retrieve supporting components. Media availability is determined by the source; not every URL can be downloaded.")
+                    arrow
+                    panel("FFmpeg and FFprobe — prepare and validate", icon: "film", detail: "FFprobe checks the actual video and audio streams. FFmpeg prepares a compatible H.264 MP4 video with AAC audio when present and separately extracts an MP3 audio file. The app validates the new media before saving it. Silent video does not produce an audio file; an audio-only source does not produce a video.")
+                    arrow
+                    panel("Transcript — source captions first, local Whisper if needed", icon: "text.bubble", detail: "The app first attempts available English source captions, including automatically generated captions. Usable captions become a readable Markdown transcript; retrieved SRT captions are preserved. If no usable captions are found and audio is available, FFmpeg prepares temporary 16 kHz mono WAV audio and the installed whisper.cpp model recognizes speech locally. If a transcript cannot be created, the status explains why; successfully saved media remains available.")
+                    arrow
+                    panel("Organized Knowledge Library", icon: "folder", detail: "Each harvested item is stored in the chosen Knowledge Library, under its platform and a video-title/ID folder. Expected output when available: video.mp4, audio.mp3, transcript.md, captions.srt (and additional caption files), source-url.txt, description.txt, hashtags.txt, media-status.txt and transcript-status.txt. Missing source metadata is not invented. The raw extractor JSON and temporary staging files do not become permanent output.")
+                    Divider()
+                    panel("Optional automatic Step 3", icon: "photo.on.rectangle", detail: "Check Automatically Run Step 3 after video is harvested to analyze a successfully saved video using your remembered visual extraction settings. The optional AI Knowledge Package ZIP includes Markdown and selected JPEG video frames plus available knowledge sidecars, not the original video or audio. If no video is available, visual extraction cannot run. Review Step 3 settings before starting.")
+                    panel("Supported source links", icon: "globe", detail: "YouTube, Facebook, Instagram, X, TikTok, LinkedIn, Reddit and experimental Substack links are recognized. For Instagram, use a single Reel or Post link, not a profile or collection. Source changes, restricted access, regional availability, account limitations and extractor compatibility can affect success.")
+                    panel("Requirements, privacy and timing", icon: "clock", detail: "Requires yt-dlp, FFmpeg and FFprobe; YouTube additionally requires Deno. If source captions are not usable, local transcription requires whisper.cpp and a configured Whisper model. Downloading contacts the source; local media conversion and speech recognition do not require cloud AI inference or AI provider tokens. Download speed depends on the connection and source; local speed depends on media length, processor, available memory and workload. The processing timer reports live elapsed time and estimates when measurable. Allow the operation to finish.")
+                    panel("Access and accuracy notice", icon: "exclamationmark.triangle", detail: "Download and process only media you have permission to use. Do not bypass payment, authentication, DRM or other access controls. If direct download is unavailable, the app may offer Screen Capture only for authorized, capturable playback where permitted. Some videos or transcripts may be unavailable or incomplete. Captions and locally generated transcripts may contain errors. Verify important information against the original authorized source.")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 4)
+                .padding(.trailing, 28)
+                .padding(.vertical, 4)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
