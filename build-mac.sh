@@ -107,7 +107,7 @@ echo "=== Test source description and hashtags ==="
   -o "$STAGE/source-metadata-tests"
 "$STAGE/source-metadata-tests"
 mv "$STAGE/source-metadata-tests" "$ROOT/build/source-metadata-tests"
-echo "=== Test Intelligent Visual Knowledge Extraction ==="
+echo "=== Test Intelligent Video Frame Harvester ==="
 /usr/bin/xcrun swiftc -warnings-as-errors -parse-as-library -target arm64-apple-macos13.0 \
   "$ROOT/ProcessingProgress.swift" "$ROOT/VisualKnowledgePolicy.swift" "$ROOT/VisualKnowledgeEngine.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/Tests/VisualKnowledgeTests.swift" \
   -o "$STAGE/visual-knowledge-tests"
@@ -152,10 +152,10 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC15 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10868 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC16 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10869 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"
-echo "Built v$VERSION RC15 at $APP. Existing installed apps and GitHub were not modified."
+echo "Built v$VERSION RC16 at $APP. Existing installed apps and GitHub were not modified."
 /usr/bin/file "$APP/Contents/MacOS/HartBeatVideo"

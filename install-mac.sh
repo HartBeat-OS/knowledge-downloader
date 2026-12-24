@@ -22,8 +22,8 @@ verify_candidate() {
     [[ "$(plist "$1" CFBundleDisplayName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.3 ]] &&
-    [[ "$(plist "$1" CFBundleVersion)" == 10868 ]] || return 1
-    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC15 ]] || return 1
+    [[ "$(plist "$1" CFBundleVersion)" == 10869 ]] || return 1
+    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC16 ]] || return 1
     for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png HartBeatOS-CrowdBuild-Invitation.jpg HartBeatOS-Genie.webp HartBeatOS-Maestro.webp HartBeatOS-Beats-Army.webp HartBeatOS-In-Action.webp; do
         [[ -s "$1/Contents/Resources/$document" ]] || return 1
     done
@@ -36,7 +36,7 @@ verify_candidate() {
     /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
     printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeHarvester.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact v1.8.3 RC15 source build ==="
+echo "=== Verify exact v1.8.3 RC16 source build ==="
 verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
 if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit any running previous or current version with Command-Q first."; fi
 paths=("$DEST" "$PREVIOUS" "$OLD" "$USER_NEW" "$USER_PREVIOUS" "$USER_OLD")
@@ -65,7 +65,7 @@ for existing in "${paths[@]}"; do
                 esac;;
             1.8.3)
                 case "$(plist "$existing" CFBundleVersion):$(plist "$existing" HartBeatReleaseCandidate 2>/dev/null || true)" in
-                    10854:RC1|10855:RC2|10856:RC3|10857:RC4|10858:RC5|10859:RC6|10860:RC7|10861:RC8|10862:RC9|10863:RC10|10864:RC11|10865:RC12|10866:RC13|10867:RC14|10868:RC15) ;;
+                    10854:RC1|10855:RC2|10856:RC3|10857:RC4|10858:RC5|10859:RC6|10860:RC7|10861:RC8|10862:RC9|10863:RC10|10864:RC11|10865:RC12|10866:RC13|10867:RC14|10868:RC15|10869:RC16) ;;
                     *) die "Unexpected installed candidate: $existing";;
                 esac;;
             *) die "Refusing to replace an unexpected version: $existing";;
@@ -124,7 +124,7 @@ verify_candidate "$DEST"
 trap - ERR
 rmdir "$STAGE"
 "$LSREGISTER" -u "$APP" || true
-echo "=== Installed v1.8.3 RC15 build 10868 ==="
+echo "=== Installed v1.8.3 RC16 build 10869 ==="
 echo "BACKUP_PATH=$BACKUP"
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""

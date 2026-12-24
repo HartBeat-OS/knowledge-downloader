@@ -40,8 +40,8 @@ final class VisualKnowledgeModel: ObservableObject {
         let files = inputs
         let model = options.timestampTranscript ? VideoModel.localWhisperModel() : nil
         busy = true; results = []
-        status = "Preparing visual extraction…"
-        let session = existingSession ?? ProcessingSession("Preparing visual knowledge extraction")
+        status = "Preparing video frame harvesting…"
+        let session = existingSession ?? ProcessingSession("Preparing video frame harvesting")
         processing = session
         let reporter: @Sendable (String, Double) async -> Void = { [weak self] message, fraction in
             await self?.update(status: message, progress: fraction)
@@ -63,7 +63,7 @@ final class VisualKnowledgeModel: ObservableObject {
     }
     func cancel() {
         task?.cancel()
-        status = "Cancelling after the current extraction or transcription step…"
+        status = "Cancelling after the current frame harvesting or transcription step…"
     }
     func reveal() { if !results.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(results) } }
 }
@@ -101,7 +101,7 @@ struct VisualKnowledgeView: View {
                                 Button(action: onHowItWorks) {
                                     Label("How It Works", systemImage: "info.circle").font(.caption)
                                 }.buttonStyle(.link)
-                                .help("Learn how local video frame extraction works")
+                                .help("Learn how the Intelligent Video Frame Harvester works")
                             }
                         }
                     }
@@ -124,7 +124,7 @@ struct VisualKnowledgeView: View {
                         ForEach(VisualImageFormat.allCases) { item in Text(item.rawValue).tag(item) }
                     }.pickerStyle(.segmented)
                     Toggle("Generate timestamped transcript if needed (Whisper)", isOn: $timestampTranscript)
-                    Text("Automatic extraction reuses an available transcript instead of transcribing again; timestamps are included when available.").font(.caption).foregroundStyle(.secondary)
+                    Text("Automatic frame harvesting reuses an available transcript instead of transcribing again; timestamps are included when available.").font(.caption).foregroundStyle(.secondary)
                     Toggle("Create AI Knowledge Package ZIP (Markdown + JPEG)", isOn: $zip)
                     Text("Existing library items: a new package beside the video. Other videos: Visual Knowledge in the fixed Knowledge Library. Originals are never altered. ZIP contains only Markdown, hashtags, source URL and JPEGs.").font(.caption).foregroundStyle(.secondary)
                 }.disabled(otherBusy || model.busy)
@@ -132,7 +132,7 @@ struct VisualKnowledgeView: View {
                     Button("Cancel") { model.cancel() }
                 } else {
                     HStack {
-                        Button("Extract Video Frames") { model.start(destination: destination, options: options) }
+                        Button("Harvest Video Frames") { model.start(destination: destination, options: options) }
                             .buttonStyle(.borderedProminent).tint(.purple)
                             .disabled(otherBusy || model.inputs.isEmpty)
                         Spacer()
@@ -145,7 +145,7 @@ struct VisualKnowledgeView: View {
             }.padding(.top, 6)
         } label: {
             HStack {
-                Label("Intelligent Video Frame Extraction", systemImage: "photo.on.rectangle.angled").font(.headline)
+                Label("Intelligent Video Frame Harvester", systemImage: "photo.on.rectangle.angled").font(.headline)
                 Spacer()
                 Text(model.busy ? "Processing…" : mode.rawValue).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }

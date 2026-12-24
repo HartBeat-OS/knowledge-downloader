@@ -210,7 +210,7 @@ enum VisualKnowledgeEngine {
             if Task.isCancelled { break }
             let prefix = "Video " + String(i + 1) + "/" + String(count) + " · "
             session?.setItem("Video " + String(i + 1) + " of " + String(count))
-            session?.begin("Preparing video frame extraction")
+            session?.begin("Preparing video frame harvesting")
             let progress: @Sendable (String, Double) async -> Void = { message, fraction in
                 let overall = (Double(i) + fraction) / Double(count)
                 await report(prefix + message, overall)

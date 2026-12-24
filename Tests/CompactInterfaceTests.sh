@@ -18,7 +18,7 @@ grep -Fq 'PanelDisclosure(tint: .orange, isExpanded: $presentation.donationExpan
 grep -Fq 'if showsVisualExtraction || visualKnowledge.busy' main.swift
 grep -Fq 'Text("Love this FREE App?")' main.swift
 grep -Fq 'Bundle.main.url(forResource: "HartBeatOS-KnowledgeHarvester", withExtension: "icns")' main.swift
-grep -Fq 'Local Video — Intelligent Frame Extraction' main.swift
+grep -Fq 'Local Video — Intelligent Frame Harvester' main.swift
 grep -Fq 'case .localVisual: presentation.visualExpanded = true; visualKnowledge.choose()' main.swift
 grep -Fq 'isExpanded.toggle()' main.swift
 grep -Fq '.contentShape(Rectangle())' main.swift

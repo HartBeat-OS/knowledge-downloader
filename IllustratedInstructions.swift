@@ -177,7 +177,7 @@ struct IllustratedGuidePanel: View {
             }
             GuideArrow()
             GuideTile(icon: "folder", title: "One destination library",
-                      detail: "Outputs are filed by source or capture type. Visual extraction is a separate, optional step on existing videos.", tint: .blue)
+                      detail: "Outputs are filed by source or capture type. Video frame harvesting is a separate, optional step on existing videos.", tint: .blue)
         }
     }
 
@@ -216,7 +216,7 @@ struct IllustratedGuidePanel: View {
                         file("hashtags.txt", 3, "number", .green)
                         file("source-url.txt", 3, "link", .teal)
                         file("metadata.json", 3, "doc.badge.gearshape", .secondary)
-                        folder("AI Knowledge Package", 3, detail: "If visual extraction is run")
+                        folder("AI Knowledge Package", 3, detail: "If Step 3 is run")
                     }
                 }
                 folder("Video Title - source ID", 1, detail: "Single URL download, directly inside platform")
@@ -267,7 +267,7 @@ struct IllustratedGuidePanel: View {
                 file("transcript.md", 2)
                 file("metadata.json", 2, "doc.badge.gearshape", .secondary)
             }
-            GuideFolder("Visual Knowledge", detail: "Visual extraction from an external local video") {
+            GuideFolder("Visual Knowledge", detail: "Harvested frames from an external local video") {
                 folder("Video filename", 0)
                 file("knowledge-package.md", 1)
                 file("snapshot-index.json", 1, "doc.badge.gearshape", .secondary)
@@ -301,7 +301,7 @@ struct IllustratedGuidePanel: View {
 
     private var package: some View {
         VStack(spacing: 8) {
-            GuideTile(icon: "film", title: "Choose a saved video", detail: "Choose Local Video — Intelligent Frame Extraction, or enable automatic Step 3 for video download, recording or video-output batches. Manual runs accept up to 20 input videos; 4 hours and 2,000 snapshots per video.", tint: .purple)
+            GuideTile(icon: "film", title: "Choose a saved video", detail: "Choose Local Video — Intelligent Frame Harvester, or enable automatic Step 3 for video download, recording or video-output batches. Manual runs accept up to 20 input videos; 4 hours and 2,000 snapshots per video.", tint: .purple)
             GuideArrow()
             LazyVGrid(columns: tiles, spacing: 8) {
                 GuideTile(icon: "photo.on.rectangle", title: "Intelligent / Fixed / Hybrid", detail: "Collect stable visual changes, interval frames, or both. Number and timestamp the snapshots.", tint: .purple)

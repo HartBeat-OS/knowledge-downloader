@@ -1,3 +1,7 @@
+# v1.8.3 RC16 — development candidate (build 10869)
+
+- Standardize the feature name as Intelligent Video Frame Harvester, selected action as Local Video — Intelligent Frame Harvester, and start command as Harvest Video Frames. Align help, progress copy, illustrated instructions, About and current README/user guide. Retain technical extraction terminology, original branding tagline and all existing extraction behavior.
+
 # v1.8.3 RC15 — development candidate (build 10868)
 
 - Place the Local Video How It Works link beneath Change like the other Single Mode actions. Remove the duplicate link beneath Choose Videos for Local Video only; retain the separate Step 3 help in other workflows. No extraction or capture behavior changes.

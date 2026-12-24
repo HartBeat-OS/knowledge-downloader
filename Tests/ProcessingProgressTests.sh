@@ -46,9 +46,20 @@ done
 grep -Fq 'Current release: Apple Silicon macOS.' main.swift
 grep -Fq 'Apple Silicon Mac required.' README.md
 grep -Fq 'Available for Apple Silicon Macs' ShareInvitationPolicy.swift
-grep -Fq 'Label("Intelligent Video Frame Extraction"' VisualKnowledgeView.swift
-grep -Fq 'Button("Extract Video Frames")' VisualKnowledgeView.swift
-grep -Fq 'How Intelligent Video Frame Extraction Works' ProcessingProgressView.swift main.swift
+grep -Fq 'Label("Intelligent Video Frame Harvester"' VisualKnowledgeView.swift
+grep -Fq 'Button("Harvest Video Frames")' VisualKnowledgeView.swift
+for file in ProcessingProgressView.swift main.swift; do
+    grep -Fq 'How Intelligent Video Frame Harvester Works' "$file"
+done
+for file in main.swift ProcessingProgressView.swift IllustratedInstructions.swift CreatorLibraryView.swift README.md USER_GUIDE.md; do
+    grep -Fq 'Local Video — Intelligent Frame Harvester' "$file"
+done
+for file in VisualKnowledgeView.swift main.swift ProcessingProgressView.swift IllustratedInstructions.swift CreatorLibraryView.swift README.md USER_GUIDE.md ABOUT.md; do
+    if grep -Eq 'Intelligent (Video Frame|Frame|Visual Knowledge) Extraction|Extract Video Frames' "$file"; then
+        echo "Legacy feature label in $file" >&2
+        exit 1
+    fi
+done
 echo 'How It Works route, pinned stage timer and all long-processing workflow source checks passed.'
 
 grep -Fq 'One ZIP. All your harvested frames.' ProcessingProgressView.swift

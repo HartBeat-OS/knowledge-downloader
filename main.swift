@@ -1045,7 +1045,7 @@ enum HelpPage: String, Identifiable, Hashable {
         case .dependencies: return "Software & Dependencies"
         case .feedback: return "Share Feedback"
         case .shareApp: return "Share This FREE App"
-        case .visualHowItWorks: return "How Intelligent Video Frame Extraction Works"
+        case .visualHowItWorks: return "How Intelligent Video Frame Harvester Works"
         case .localTranscriptionHowItWorks: return "How Local Media Transcription Works"
         case .urlVideoHowItWorks: return "How URL Video + Audio + Transcript Works"
         case .screenCaptureHowItWorks: return CaptureHelpKind.screenVideo.title
@@ -1591,7 +1591,7 @@ struct ContentView: View {
         case .local: return "Local Media — Generate Transcript Only"
         case .audio: return recording ? "Stop System Audio Capture" : "Podcast/Radio/System Audio Capture + Transcript"
         case .screenshot: return "Screen Shot"
-        case .localVisual: return "Local Video — Intelligent Frame Extraction"
+        case .localVisual: return "Local Video — Intelligent Frame Harvester"
         }
     }
 
@@ -1735,7 +1735,7 @@ struct ContentView: View {
             }
             if activeAction.supportsAutomaticVisualExtraction {
                 Toggle("Automatically Run Step 3 after video is harvested", isOn: $autoVisual)
-                    .help("Extract frames using saved Step 3 settings after a successful download or recording.")
+                    .help("Harvest frames using saved Step 3 settings after a successful download or recording.")
                     .padding(.top, 5)
             }
         } label: {

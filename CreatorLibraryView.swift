@@ -143,7 +143,7 @@ final class CreatorLibraryModel: ObservableObject {
                             }.value
                             completed += 1
                             if mode == .video, let visualOptions, let visualDestination {
-                                status = "Extracting video frames: " + item.title
+                                status = "Harvesting video frames: " + item.title
                                 do {
                                     _ = try await Task.detached(priority: .userInitiated) {
                                         try await VisualKnowledgeEngine.extract(video: committed.appendingPathComponent("video.mp4"),
@@ -172,7 +172,7 @@ final class CreatorLibraryModel: ObservableObject {
                 try persist(scan, state: state)
                 status = "\(state.capitalized) · \(completed) media items completed · \(skipped) skipped · \(failures.count) errors (including Step 3)."
                 if !pending.isEmpty && !paused { status += " Rescan to continue remaining items." }
-                if !failures.isEmpty { status += " See batch-failures.json. Completed media is retained; retry failed Step 3 with Local Video — Intelligent Frame Extraction. Other incomplete work stays in hidden staging folders." }
+                if !failures.isEmpty { status += " See batch-failures.json. Completed media is retained; retry failed Step 3 with Local Video — Intelligent Frame Harvester. Other incomplete work stays in hidden staging folders." }
             } catch {
                 paused = false
                 status = "Batch interrupted: " + error.localizedDescription + ". Committed items are preserved; rescan before retrying."
