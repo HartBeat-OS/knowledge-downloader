@@ -12,7 +12,7 @@ A free knowledge-capture tool for developers, researchers, content creators and 
 
 **Public stable release: v1.8.3 · build 10874 · Apple Silicon · source edition**
 
-**Development candidate: v1.8.4 RC1 · build 10875.** This branch adds the shared gold hover highlight to the main HartBeat OS logo and makes the application name a direct link to the public GitHub repository. The logo continues to open HartBeatOS.com. The candidate is for testing, not a new stable release.
+**Development candidate: v1.8.4 RC2 · build 10876.** Settings, Change/Close, Instructions and About now transition the button fill to gold on hover, with no separate highlight box. This branch adds the shared gold hover highlight to the main HartBeat OS logo and makes the application name a direct link to the public GitHub repository. The logo continues to open HartBeatOS.com. The candidate is for testing, not a new stable release.
 
 [What's new in v1.8.3](docs/releases/v1.8.3.md): a clearer, action-specific workflow with six contextual How It Works guides; the Intelligent Video Frame Harvester with optional automatic Step 3, local video harvesting and remembered Finder opening; the knowledge-only AI Knowledge Feed Package ZIP; measured processing progress and estimated human time saved; improved header controls and a distinct origin story for the FREE app and the broader HartBeat OS Business AI Appliance.
 
@@ -50,7 +50,7 @@ Many AI systems cannot accept video directly, and even video-capable models can 
 
 Apple Silicon Mac required. Intel Mac, Windows and Ubuntu ports are deferred while we focus on quality and reliability on the existing platform. No mobile version is available. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
 
-Quit previous app copies. Use a fresh checkout of the public stable tag v1.8.3 (or follow the [candidate setup](INSTALL_MAC.md) for RC1 testing):
+Quit previous app copies. Use a fresh checkout of the public stable tag v1.8.3 (or follow the [candidate setup](INSTALL_MAC.md) for RC2 testing):
 
 ```bash
 git clone --branch v1.8.3 --single-branch \

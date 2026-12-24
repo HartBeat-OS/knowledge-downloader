@@ -116,6 +116,24 @@ grep -A1 -F '.accessibilityHint("Opens the public GitHub repository in your brow
 test "$(grep -Fc '.modifier(InvitationHotSurface())' <<< "$header_source")" = 4
 echo 'Neutral feedback chooser routes, optional links, independent logo and repository-title hover checks passed.'
 
+# Only the four requested native utility buttons get the fill transition.
+test "$(grep -Fc '.buttonStyle(UtilityHoverButtonStyle())' main.swift)" = 4
+grep -A1 -F 'Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+grep -A2 -F 'Label(presentation.menuExpanded ? "Close" : "Change",' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+grep -A2 -F 'Label(presentation.menuExpanded ? "Close" : "Change",' main.swift | grep -Fq '.disabled(appBusy)'
+grep -A1 -F 'Button("Instructions") { openInformation(.instructions) }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+grep -A1 -F 'Button("About") { openInformation(.about) }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+utility_face=$(awk '/private struct UtilityHoverButtonFace/{f=1} /struct FeedbackInvitationButton: View/{f=0} f' InvitationBranding.swift)
+grep -Fq 'private var hot: Bool { enabled && hover.active }' <<< "$utility_face"
+grep -Fq 'HarvesterBrand.gold.opacity(pressed ? 0.84 : 1)' <<< "$utility_face"
+grep -Fq '.foregroundStyle(hot ? Color.black' <<< "$utility_face"
+grep -Fq '.background(RoundedRectangle(cornerRadius: 6).fill(fill))' <<< "$utility_face"
+grep -Fq '.onHover { inside in hover.active = inside }' <<< "$utility_face"
+grep -Fq '.onDisappear { hover.active = false }' <<< "$utility_face"
+grep -Fq '.animation(reduceMotion ? nil : .easeInOut(duration: 0.10), value: hot)' <<< "$utility_face"
+! grep -Eq '\.overlay|strokeBorder|scaleEffect|offset\(' <<< "$utility_face"
+echo 'Four utility button fill transitions, unchanged native actions, no separate overlay, and reduce-motion checks passed.'
+
 grep -Fq '.help("The Swiss Army Knife of Knowledge Harvesting")' main.swift
 grep -Fq '.frame(width: 560, height:' main.swift
 test -s Resources/HartBeatOS-KnowledgeMultitool.png
@@ -138,7 +156,7 @@ for method in 'func stop()' 'private func streamEnded(' 'private func fail(' 'pr
   sed -n "/$method/,/^    }/p" Capture.swift | grep -Fq 'endRecordingIndicator()'
 done
 grep -Fq '"$ROOT/Tests/RecordingIndicatorPolicyTests.swift"' build-mac.sh
-echo 'Screen recording indicator lifecycle wiring checks passed.' 
+echo 'Screen recording indicator lifecycle wiring checks passed.'
 
 # Model management belongs in Settings, not the daily action list or creator workspace.
 if grep -nE 'case .*screenshot, whisper|case \.whisper: model\.|showWhisperManager|openModelManager' CompactActionPolicy.swift main.swift CreatorLibraryView.swift; then
@@ -230,4 +248,4 @@ if grep -E '\.automatic|requireGraphicPalette' BackgroundRemoval.swift Screensho
     echo 'Automatic mode routing remains.' >&2; exit 1
 fi
 grep -Fq '"$ROOT/Tests/BackgroundRemovalTests.swift"' build-mac.sh
-echo 'Screenshot output-format and local intelligent background-mode wiring checks passed.' 
+echo 'Screenshot output-format and local intelligent background-mode wiring checks passed.'

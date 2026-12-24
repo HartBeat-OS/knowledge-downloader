@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.4 RC1
+// HartBeat OS Knowledge Harvester v1.8.4 RC2
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1733,6 +1733,7 @@ struct ContentView: View {
                         .fixedSize(horizontal: true, vertical: false)
                         .help("Switch between single-item tools and Creator Library batch processing.")
                     Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
+                        .buttonStyle(UtilityHoverButtonStyle())
                 }.disabled(appBusy)
             }.layoutPriority(1)
         }
@@ -1830,7 +1831,8 @@ struct ContentView: View {
                     presentation.menuExpanded.toggle()
                 } label: {
                     Label(presentation.menuExpanded ? "Close" : "Change", systemImage: presentation.menuExpanded ? "chevron.up" : "chevron.down")
-                }.disabled(appBusy)
+                }.buttonStyle(UtilityHoverButtonStyle())
+                    .disabled(appBusy)
                     .help("Choose a different action; choosing does not start it.")
             }
             if activeAction == .download {
@@ -1949,7 +1951,9 @@ struct ContentView: View {
             HStack {
                 Spacer()
                 Button("Instructions") { openInformation(.instructions) }
+                    .buttonStyle(UtilityHoverButtonStyle())
                 Button("About") { openInformation(.about) }
+                    .buttonStyle(UtilityHoverButtonStyle())
             }.font(.caption).disabled(appBusy)
         }.padding(15)
     }
