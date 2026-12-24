@@ -1,3 +1,7 @@
+# v1.8.4 RC5 — development candidate (build 10879)
+
+- Use a deeper lime green and rich orange on hover for URL Video + Audio + Transcript and Podcast/Radio/System Audio Capture + Transcript. Keep the normal colors, black labels, icons/checkmarks and the other four action hover shades unchanged. Both the main selected action and its menu row share the same appearance. Preserve the 0.10-second transition, disabled state and Reduce Motion; no new highlight outline, resize or action changes.
+
 # v1.8.4 RC4 — development candidate (build 10878)
 
 - Extend the existing gold utility-button hover treatment to Destination Parent Folder’s Choose…, URL Paste/Clear and the platform selector. Keep the existing platform selection binding and choices in a native menu, retain the same 146-point control allocation, and show the current platform on its custom label. No hover activation, added highlight box or changes to destination/download behavior. Honor disabled state and Reduce Motion.

@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.4 RC4
+// HartBeat OS Knowledge Harvester v1.8.4 RC5
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1609,10 +1609,10 @@ struct ContentView: View {
 
     private func style(_ action: KnowledgeAction) -> PersistentActionButtonStyle {
         switch action {
-        case .download: return .init(red: 0.70, green: 0.90, blue: 0.20, darkInk: true)
+        case .download: return .init(red: 0.70, green: 0.90, blue: 0.20, darkInk: true, hoverColor: Color(red: 0.36, green: 0.62, blue: 0.04))
         case .video: return .init(red: 0.86, green: 0.15, blue: 0.20, darkInk: false)
         case .local: return .init(red: 0.00, green: 0.40, blue: 0.84, darkInk: false)
-        case .audio: return .init(red: 1.0, green: 0.68, blue: 0.20, darkInk: true)
+        case .audio: return .init(red: 1.0, green: 0.68, blue: 0.20, darkInk: true, hoverColor: Color(red: 0.88, green: 0.40, blue: 0.04))
         case .screenshot: return .init(red: 1.0, green: 0.40, blue: 0.70, darkInk: true)
         case .localVisual: return .init(red: 0.49, green: 0.22, blue: 0.65, darkInk: false)
         }
@@ -2127,13 +2127,14 @@ private struct PersistentActionButtonStyle: ButtonStyle {
     let hoverFill: Color
     let ink: Color
 
-    init(red: Double, green: Double, blue: Double, darkInk: Bool) {
+    init(red: Double, green: Double, blue: Double, darkInk: Bool, hoverColor: Color? = nil) {
         fill = Color(red: red, green: green, blue: blue)
         ink = darkInk ? .black : .white
-        // Lighten black-ink buttons and deepen white-ink buttons. This
-        // preserves each base hue and improves label contrast on hover.
+        // Default: lighten black-ink buttons and deepen white-ink buttons.
+        // The very bright lime and amber actions have explicit deeper hover
+        // shades for a more visible change while retaining readable black ink.
         let adjust: (Double) -> Double = { darkInk ? $0 + (1 - $0) * 0.26 : $0 * 0.80 }
-        hoverFill = Color(red: adjust(red), green: adjust(green), blue: adjust(blue))
+        hoverFill = hoverColor ?? Color(red: adjust(red), green: adjust(green), blue: adjust(blue))
     }
 
     func makeBody(configuration: Configuration) -> some View {

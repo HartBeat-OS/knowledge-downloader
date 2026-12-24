@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-echo "HartBeat OS Knowledge Harvester v1.8.4 RC4 — local candidate source build"
+echo "HartBeat OS Knowledge Harvester v1.8.4 RC5 — local candidate source build"
 echo "Quit any running copy first. This builds locally, then backs up and installs supported prior copies in /Applications."
 echo "No Homebrew packages are installed or upgraded by this script."
 if [[ -t 0 ]]; then

@@ -162,13 +162,16 @@ grep -Fq 'ColoredButtonHoverSurface { hot in' <<< "$panel_style"
 grep -Fq '(hot ? 0.36 : 0.21)' <<< "$panel_style"
 grep -Fq 'ColoredButtonHoverSurface { hot in' <<< "$action_style"
 grep -Fq 'darkInk ? $0 + (1 - $0) * 0.26 : $0 * 0.80' <<< "$action_style"
+grep -Fq 'hoverFill = hoverColor ?? Color(red: adjust(red), green: adjust(green), blue: adjust(blue))' <<< "$action_style"
+# Only lime and amber override the default hover color.
+test "$(grep -Fc 'hoverColor: Color(red:' main.swift)" = 2
 grep -Fq '.fill((hot ? hoverFill : fill).opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1.0) : 0.38))' <<< "$action_style"
 grep -Fq '.foregroundStyle(isEnabled ? ink : Color.primary.opacity(0.85))' <<< "$action_style"
 ! grep -Eq '\.overlay|strokeBorder|scaleEffect|offset\(' <<< "$panel_style$action_style"
-grep -Fq 'case .download: return .init(red: 0.70, green: 0.90, blue: 0.20, darkInk: true)' main.swift
+grep -Fq 'case .download: return .init(red: 0.70, green: 0.90, blue: 0.20, darkInk: true, hoverColor: Color(red: 0.36, green: 0.62, blue: 0.04))' main.swift
 grep -Fq 'case .video: return .init(red: 0.86, green: 0.15, blue: 0.20, darkInk: false)' main.swift
 grep -Fq 'case .local: return .init(red: 0.00, green: 0.40, blue: 0.84, darkInk: false)' main.swift
-grep -Fq 'case .audio: return .init(red: 1.0, green: 0.68, blue: 0.20, darkInk: true)' main.swift
+grep -Fq 'case .audio: return .init(red: 1.0, green: 0.68, blue: 0.20, darkInk: true, hoverColor: Color(red: 0.88, green: 0.40, blue: 0.04))' main.swift
 grep -Fq 'case .screenshot: return .init(red: 1.0, green: 0.40, blue: 0.70, darkInk: true)' main.swift
 grep -Fq 'case .localVisual: return .init(red: 0.49, green: 0.22, blue: 0.65, darkInk: false)' main.swift
 grep -Fq '.buttonStyle(PanelHeaderStyle(tint: tint))' main.swift
