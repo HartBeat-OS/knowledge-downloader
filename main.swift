@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.4 RC3
+// HartBeat OS Knowledge Harvester v1.8.4 RC4
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1751,15 +1751,25 @@ struct ContentView: View {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Source").font(.caption).foregroundStyle(.secondary)
-                    Picker("Direct-download source", selection: $model.platform) {
-                        ForEach(platforms, id: \.self) { item in Text(platformName(item)).tag(item) }
-                    }.labelsHidden().frame(width: 146)
+                    Menu {
+                        Picker("Direct-download source", selection: $model.platform) {
+                            ForEach(platforms, id: \.self) { item in Text(platformName(item)).tag(item) }
+                        }.pickerStyle(.inline)
+                    } label: {
+                        UtilityHoverMenuLabel(title: platformName(model.platform))
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .frame(width: 146)
+                    .accessibilityLabel("Direct-download source")
+                    .accessibilityValue(platformName(model.platform))
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Video URL").font(.caption).foregroundStyle(.secondary)
                     HStack {
                         TextField("https://...", text: $model.url).textFieldStyle(.roundedBorder)
                         Button(model.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Paste" : "Clear") { model.pasteOrClearURL() }
+                            .buttonStyle(UtilityHoverButtonStyle())
                     }
                 }
             }.padding(.top, 6)
@@ -1784,6 +1794,7 @@ struct ContentView: View {
                 }
                 Spacer()
                 Button("Choose…") { model.chooseFolder() }
+                    .buttonStyle(UtilityHoverButtonStyle())
             }.padding(.top, 6)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Knowledge Library (fixed name)").font(.caption.bold())

@@ -1,3 +1,7 @@
+# v1.8.4 RC4 — development candidate (build 10878)
+
+- Extend the existing gold utility-button hover treatment to Destination Parent Folder’s Choose…, URL Paste/Clear and the platform selector. Keep the existing platform selection binding and choices in a native menu, retain the same 146-point control allocation, and show the current platform on its custom label. No hover activation, added highlight box or changes to destination/download behavior. Honor disabled state and Reduce Motion.
+
 # v1.8.4 RC3 — development candidate (build 10877)
 
 - Colored expandable section headers (including Creator Library and its preview), the selected action and all six action menu buttons transition their own fill on hover in 0.10 seconds. Strengthen section tints; brighten black-ink action colors and deepen white-ink colors to preserve readability. No additional outline, sizing change or automatic selection. Respect disabled state and Reduce Motion. Keep RC1/RC2 header and utility button behavior.

@@ -116,8 +116,8 @@ grep -A1 -F '.accessibilityHint("Opens the public GitHub repository in your brow
 test "$(grep -Fc '.modifier(InvitationHotSurface())' <<< "$header_source")" = 4
 echo 'Neutral feedback chooser routes, optional links, independent logo and repository-title hover checks passed.'
 
-# Only the four requested native utility buttons get the fill transition.
-test "$(grep -Fc '.buttonStyle(UtilityHoverButtonStyle())' main.swift)" = 4
+# The six native utility buttons and platform menu use the same fill transition.
+test "$(grep -Fc '.buttonStyle(UtilityHoverButtonStyle())' main.swift)" = 6
 grep -A1 -F 'Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
 grep -A2 -F 'Label(presentation.menuExpanded ? "Close" : "Change",' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
 grep -A2 -F 'Label(presentation.menuExpanded ? "Close" : "Change",' main.swift | grep -Fq '.disabled(appBusy)'
@@ -132,7 +132,21 @@ grep -Fq '.onHover { inside in hover.active = inside }' <<< "$utility_face"
 grep -Fq '.onDisappear { hover.active = false }' <<< "$utility_face"
 grep -Fq '.animation(reduceMotion ? nil : .easeInOut(duration: 0.10), value: hot)' <<< "$utility_face"
 ! grep -Eq '\.overlay|strokeBorder|scaleEffect|offset\(' <<< "$utility_face"
-echo 'Four utility button fill transitions, unchanged native actions, no separate overlay, and reduce-motion checks passed.'
+grep -A1 -F 'Button("Choose…") { model.chooseFolder() }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+grep -A1 -F 'Button(model.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Paste" : "Clear") { model.pasteOrClearURL() }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+download_setup=$(awk '/private var downloadSetup: some View/{f=1} /private var destination: some View/{f=0} f' main.swift)
+grep -Fq 'Menu {' <<< "$download_setup"
+grep -Fq 'Picker("Direct-download source", selection: $model.platform)' <<< "$download_setup"
+grep -Fq 'ForEach(platforms, id: \.self) { item in Text(platformName(item)).tag(item) }' <<< "$download_setup"
+grep -Fq '.pickerStyle(.inline)' <<< "$download_setup"
+grep -Fq 'UtilityHoverMenuLabel(title: platformName(model.platform))' <<< "$download_setup"
+grep -Fq '.menuStyle(.borderlessButton)' <<< "$download_setup"
+grep -Fq '.menuIndicator(.hidden)' <<< "$download_setup"
+grep -Fq '.frame(width: 146)' <<< "$download_setup"
+grep -Fq '.accessibilityValue(platformName(model.platform))' <<< "$download_setup"
+grep -Fq '.disabled(appBusy)' <<< "$download_setup"
+grep -Fq 'UtilityHoverButtonFace(label: HStack(spacing: 6)' InvitationBranding.swift
+echo 'Six utility buttons and platform menu fill transitions, existing selection/actions, disabled state and reduce-motion checks passed.'
 
 # Full-width colored panels and all six actions now share a fill-only hover
 # surface. Preserve the original palette, action handlers, and selection.

@@ -110,6 +110,23 @@ private struct UtilityHoverButtonFace<Label: View>: View {
     }
 }
 
+// The platform menu uses the same neutral/gold face as Settings. A native
+// Menu contains the existing selection-bound Picker; hover never opens it.
+@MainActor
+struct UtilityHoverMenuLabel: View {
+    let title: String
+
+    var body: some View {
+        UtilityHoverButtonFace(label: HStack(spacing: 6) {
+            Text(title).lineLimit(1)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .accessibilityHidden(true)
+        }.frame(width: 126), pressed: false)
+    }
+}
+
 // Shared pointer state for the existing colored button faces. The closure
 // changes their own fill only; the full-size native Button still owns taps.
 @MainActor
