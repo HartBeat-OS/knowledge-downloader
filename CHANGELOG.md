@@ -1,3 +1,7 @@
+# v1.8.3 RC18 — development candidate (build 10871)
+
+- Replace the selected-action caption with 2 > Click/tap on the button below for non-URL single actions, and omit the numeral for URL Video (its download panel is already Step 2). Improve caption contrast and weight in light/dark appearance. Preserve the existing actions, layout logic, processing and preferences.
+
 # v1.8.3 RC17 — development candidate (build 10870)
 
 - Show Direct download setup and Video URL only for URL Video + Audio + Transcript. Other single actions retain a numbered Step 2 action area with no unrelated download controls. Screen Capture retains the shared remembered automatic Step 3 option beneath its action and help. Preserve contextual Step 3, Batch Mode and all six How It Works guides.

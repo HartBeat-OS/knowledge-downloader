@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.3 RC17
+// HartBeat OS Knowledge Harvester v1.8.3 RC18
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1796,7 +1796,7 @@ struct ContentView: View {
     private var actions: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(activeAction.selectedActionCaption).font(.caption).foregroundStyle(.secondary)
+                Text(activeAction.selectedActionCaption).font(.caption.weight(.semibold)).foregroundStyle(.primary)
                 Spacer()
                 Text("Last choice remembered").font(.caption).foregroundStyle(.secondary)
             }
