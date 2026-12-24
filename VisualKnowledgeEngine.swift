@@ -23,6 +23,7 @@ struct VisualManifest: Codable, Sendable {
 struct VisualBatchResult: Sendable {
     let outputs: [URL]
     let summary: String
+    let cancelled: Bool
 }
 enum VisualKnowledgeEngine {
     private static let fm = FileManager.default
@@ -205,6 +206,7 @@ enum VisualKnowledgeEngine {
                              report: @escaping @Sendable (String, Double) async -> Void) async -> VisualBatchResult {
         var completed: [URL] = []
         var failures: [String] = []
+        var cancelled = false
         let count = files.count
         for (i, file) in files.enumerated() {
             if Task.isCancelled { break }
@@ -219,14 +221,15 @@ enum VisualKnowledgeEngine {
                 let result = try await extract(video: file, destination: destination, options: options,
                                                whisperModel: whisperModel, session: session, reuseExistingTranscript: reuseExistingTranscript, progress: progress)
                 completed.append(result)
-            } catch is CancellationError { break }
+            } catch is CancellationError { cancelled = true; break }
             catch { failures.append(file.lastPathComponent + ": " + error.localizedDescription) }
         }
-        var summary = Task.isCancelled ? "Cancelled. " : "Finished. "
+        cancelled = cancelled || Task.isCancelled
+        var summary = cancelled ? "Cancelled. " : "Finished. "
         summary += String(completed.count) + " package(s) saved, "
         summary += String(failures.count) + " failed."
         if !failures.isEmpty { summary += "\n" + failures.joined(separator: "\n") }
-        return VisualBatchResult(outputs: completed, summary: summary)
+        return VisualBatchResult(outputs: completed, summary: summary, cancelled: cancelled)
     }
     static func checkSpace(_ directory: URL) throws {
         if let capacity = try directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,

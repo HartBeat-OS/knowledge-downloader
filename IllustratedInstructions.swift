@@ -314,7 +314,7 @@ struct IllustratedGuidePanel: View {
             }
             caption("No MP3, MP4, raw JSON or SRT in the ZIP. Contents are verified before saving; available text differs by source.")
             GuideArrow()
-            GuideTile(icon: "checkmark.shield", title: "Review, then use with your AI", detail: "Unzip if needed. Give supported files to your chosen AI tool, ask it to cite source and timestamps, and verify findings against the original. Nothing is uploaded automatically.", tint: .green)
+            GuideTile(icon: "checkmark.shield", title: "Review, then use with your AI", detail: "Open the completed folder automatically using the remembered Step 3 checkbox, or use Show Packages. Unzip if needed. Give supported files to your chosen AI tool, ask it to cite source and timestamps, and verify findings against the original. Nothing is uploaded automatically.", tint: .green)
         }
     }
 

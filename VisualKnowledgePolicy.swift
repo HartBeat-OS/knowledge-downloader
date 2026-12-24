@@ -38,6 +38,27 @@ struct VisualOptions: Codable, Sendable {
                     zip: enabled("ivkeZip"))
     }
 }
+// Finder behavior is a UI preference, deliberately excluded from the exported VisualOptions manifest.
+enum VisualCompletionAction: Equatable {
+    case open(URL)
+    case reveal([URL])
+}
+enum VisualCompletionPolicy {
+    static let openDestinationKey = "ivkeOpenDestinationAfterHarvest"
+    static func openDestinationEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: openDestinationKey) == nil || defaults.bool(forKey: openDestinationKey)
+    }
+    static func singleAction(outputs: [URL], automatic: Bool, cancelled: Bool, enabled: Bool) -> VisualCompletionAction? {
+        guard enabled, !cancelled, let first = outputs.first else { return nil }
+        if outputs.count > 1 { return .reveal(outputs) }
+        // A newly acquired video lives beside its package. For a standalone run, open the package itself.
+        return .open(automatic ? first.deletingLastPathComponent() : first)
+    }
+    static func batchFolder(root: URL, finished: Bool, packagesSaved: Int, enabled: Bool) -> URL? {
+        guard finished, packagesSaved > 0, enabled else { return nil }
+        return root
+    }
+}
 struct VisualFingerprint: Sendable {
     let pixels: [UInt8]
     let words: Set<String>

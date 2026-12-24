@@ -78,3 +78,25 @@ grep -Fq 'Toggle("Automatically Run Step 3 after video is harvested", isOn: $aut
 grep -Fq 'Toggle("Automatically Run Step 3 after each video is harvested", isOn: $autoVisual)' CreatorLibraryView.swift
 grep -Fq 'Automatically Run Step 3 after video is harvested' USER_GUIDE.md
 grep -Fq 'Automatically Run Step 3 after each video is harvested' USER_GUIDE.md
+
+# Completion preference is shared across automatic, local, and batch Step 3.
+grep -Fq '@AppStorage(VisualCompletionPolicy.openDestinationKey) private var openDestination = true' VisualKnowledgeView.swift
+grep -Fq 'Toggle("Open destination folder after Step 3", isOn: $openDestination)' VisualKnowledgeView.swift
+grep -Fq 'defaults.object(forKey: openDestinationKey) == nil || defaults.bool(forKey: openDestinationKey)' VisualKnowledgePolicy.swift
+grep -Fq 'guard enabled, !cancelled, let first = outputs.first else { return nil }' VisualKnowledgePolicy.swift
+grep -Fq 'guard finished, packagesSaved > 0, enabled else { return nil }' VisualKnowledgePolicy.swift
+grep -Fq 'let openDestination = VisualCompletionPolicy.openDestinationEnabled()' main.swift
+grep -Fq 'options: options, openDestination: openDestination, session: session)' main.swift
+grep -Fq 'options: options, openDestination: openDestination)' VisualKnowledgeView.swift
+grep -Fq 'cancelled: result.cancelled || Task.isCancelled, enabled: openDestination)' VisualKnowledgeView.swift
+grep -Fq 'VisualBatchResult(outputs: completed, summary: summary, cancelled: cancelled)' VisualKnowledgeEngine.swift
+grep -Fq 'automaticOpenDestination = automaticOptions != nil && VisualCompletionPolicy.openDestinationEnabled()' CreatorLibraryView.swift
+grep -Fq 'automaticPackagesSaved += 1' CreatorLibraryView.swift
+grep -Fq 'finished: state == "finished",' CreatorLibraryView.swift
+grep -Fq 'if let folderToOpen, !NSWorkspace.shared.open(folderToOpen)' CreatorLibraryView.swift
+grep -Fq 'Button("Show Packages") { model.reveal() }' VisualKnowledgeView.swift
+if grep -Fq 'NSWorkspace' VisualKnowledgeEngine.swift; then
+    echo 'Finder must only open in UI completion handlers, not in the extraction engine.' >&2
+    exit 1
+fi
+echo 'Step 3 completion preference and dedicated Finder routing checks passed.'

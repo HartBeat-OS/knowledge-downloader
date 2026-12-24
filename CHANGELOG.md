@@ -1,3 +1,8 @@
+# v1.8.3 RC19 — development candidate (build 10872)
+
+- Add remembered, initially checked Open destination folder after Step 3. On completed harvesting, automatically open the acquired media folder (for automatic single jobs), the generated package (single local video), or reveal multiple completed packages. Video-output Batch Mode opens the creator library once at a completed batch, never mid-batch. No launch on cancellation, stop, pause, no saved packages or opt-out. Preserve manual Show Packages/Open Library and existing media/output settings.
+- Keep this UI preference outside the package manifest. Propagate explicit cancellation status and test completion policies; no changes to capture, transcription, frame selection, ZIP format, or permissions.
+
 # v1.8.3 RC18 — development candidate (build 10871)
 
 - Replace the selected-action caption with 2 > Click/tap on the button below for non-URL single actions, and omit the numeral for URL Video (its download panel is already Step 2). Improve caption contrast and weight in light/dark appearance. Preserve the existing actions, layout logic, processing and preferences.

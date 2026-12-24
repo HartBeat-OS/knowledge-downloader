@@ -21,9 +21,9 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.8.3</string>
 	<key>CFBundleVersion</key>
-	<string>10871</string>
+	<string>10872</string>
 	<key>HartBeatReleaseCandidate</key>
-	<string>RC18</string>
+	<string>RC19</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSAudioCaptureUsageDescription</key>

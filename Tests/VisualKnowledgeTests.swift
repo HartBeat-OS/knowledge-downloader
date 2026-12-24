@@ -50,6 +50,24 @@ enum VisualKnowledgeTests {
         let suite = "com.hartbeatos.visual-tests." + UUID().uuidString
         guard let defaults = UserDefaults(suiteName: suite) else { fatalError("Cannot create fixture preferences") }
         defer { defaults.removePersistentDomain(forName: suite) }
+        precondition(VisualCompletionPolicy.openDestinationEnabled(in: defaults))
+        defaults.set(false, forKey: VisualCompletionPolicy.openDestinationKey)
+        precondition(!VisualCompletionPolicy.openDestinationEnabled(in: defaults))
+        defaults.set(true, forKey: VisualCompletionPolicy.openDestinationKey)
+        precondition(VisualCompletionPolicy.openDestinationEnabled(in: defaults))
+        let media = URL(fileURLWithPath: "/test/library/clip", isDirectory: true)
+        let package = media.appendingPathComponent("AI Knowledge Package", isDirectory: true)
+        let second = URL(fileURLWithPath: "/test/library/other/package", isDirectory: true)
+        precondition(VisualCompletionPolicy.singleAction(outputs: [package], automatic: true, cancelled: false, enabled: true) == .open(media))
+        precondition(VisualCompletionPolicy.singleAction(outputs: [package], automatic: false, cancelled: false, enabled: true) == .open(package))
+        precondition(VisualCompletionPolicy.singleAction(outputs: [package, second], automatic: false, cancelled: false, enabled: true) == .reveal([package, second]))
+        precondition(VisualCompletionPolicy.singleAction(outputs: [], automatic: true, cancelled: false, enabled: true) == nil)
+        precondition(VisualCompletionPolicy.singleAction(outputs: [package], automatic: true, cancelled: false, enabled: false) == nil)
+        precondition(VisualCompletionPolicy.singleAction(outputs: [package], automatic: true, cancelled: true, enabled: true) == nil)
+        precondition(VisualCompletionPolicy.batchFolder(root: media, finished: true, packagesSaved: 2, enabled: true) == media)
+        precondition(VisualCompletionPolicy.batchFolder(root: media, finished: false, packagesSaved: 2, enabled: true) == nil)
+        precondition(VisualCompletionPolicy.batchFolder(root: media, finished: true, packagesSaved: 0, enabled: true) == nil)
+        precondition(VisualCompletionPolicy.batchFolder(root: media, finished: true, packagesSaved: 2, enabled: false) == nil)
         let initial = VisualOptions.saved(in: defaults)
         precondition(initial.mode == .smart && initial.sensitivity == .balanced && initial.interval == 10 && initial.format == .jpeg)
         precondition(initial.recognizeText && initial.timestampTranscript && initial.zip)
@@ -82,6 +100,13 @@ enum VisualKnowledgeTests {
         try await makeVideo(src)
         let original = try Data(contentsOf: src)
         let dest = root.appendingPathComponent("library")
+        let missing = root.appendingPathComponent("missing.mp4")
+        let partial = await VisualKnowledgeEngine.processFiles([src, missing], destination: dest.path,
+            options: options(.fixed, interval: 4, zip: false), whisperModel: nil) { _, _ in }
+        precondition(partial.outputs.count == 1 && !partial.cancelled && partial.summary.contains("1 failed"))
+        let failed = await VisualKnowledgeEngine.processFiles([missing], destination: dest.path,
+            options: options(.fixed, interval: 4, zip: false), whisperModel: nil) { _, _ in }
+        precondition(failed.outputs.isEmpty && !failed.cancelled && failed.summary.contains("1 failed"))
         for (mode, interval, expected) in [(VisualMode.smart, 4, 2), (.fixed, 2, 3), (.hybrid, 4, 3)] {
             let output = try await VisualKnowledgeEngine.extract(video: src, destination: dest.path, options: options(mode, interval: interval), whisperModel: nil) { _, _ in }
             let index = try JSONDecoder().decode(VisualManifest.self, from: Data(contentsOf: output.appendingPathComponent("snapshot-index.json")))

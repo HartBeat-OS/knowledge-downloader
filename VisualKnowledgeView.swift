@@ -25,14 +25,14 @@ final class VisualKnowledgeModel: ObservableObject {
         results = []
         status = String(inputs.count) + (inputs.count == 1 ? " video selected." : " videos selected.")
     }
-    func startAutomatic(video: URL, destination: String, options: VisualOptions, session: ProcessingSession) {
+    func startAutomatic(video: URL, destination: String, options: VisualOptions, openDestination: Bool, session: ProcessingSession) {
         guard !busy else { return }
         inputs = [video]
         results = []
-        start(destination: destination, options: options, existingSession: session, automatic: true)
+        start(destination: destination, options: options, openDestination: openDestination, existingSession: session, automatic: true)
     }
 
-    func start(destination: String, options: VisualOptions, existingSession: ProcessingSession? = nil, automatic: Bool = false) {
+    func start(destination: String, options: VisualOptions, openDestination: Bool, existingSession: ProcessingSession? = nil, automatic: Bool = false) {
         guard !busy, !inputs.isEmpty, inputs.count <= VisualPolicy.maxInputs else { return }
         let library: String
         do { library = try LibraryDestination.prepare(path: destination).path }
@@ -49,17 +49,29 @@ final class VisualKnowledgeModel: ObservableObject {
         task = Task.detached(priority: .userInitiated) { [weak self] in
             let result = await VisualKnowledgeEngine.processFiles(files, destination: library, options: options,
                                                                   whisperModel: model, session: session, reuseExistingTranscript: automatic, report: reporter)
-            await self?.finish(results: result.outputs, summary: result.summary)
+            await self?.finish(result: result, automatic: automatic, openDestination: openDestination)
         }
     }
     private func update(status: String, progress: Double) {
         self.status = status
     }
-    private func finish(results: [URL], summary: String) {
-        self.results = results
-        status = summary
+    private func finish(result: VisualBatchResult, automatic: Bool, openDestination: Bool) {
+        results = result.outputs
+        status = result.summary
+        let action = VisualCompletionPolicy.singleAction(outputs: result.outputs, automatic: automatic,
+            cancelled: result.cancelled || Task.isCancelled, enabled: openDestination)
         busy = false
         task = nil
+        switch action {
+        case .some(.open(let folder)):
+            if !NSWorkspace.shared.open(folder) {
+                status += "\nPackages saved; Finder could not open the destination folder. Use Show Packages."
+            }
+        case .some(.reveal(let packages)):
+            NSWorkspace.shared.activateFileViewerSelecting(packages)
+        case .none:
+            break
+        }
     }
     func cancel() {
         task?.cancel()
@@ -82,6 +94,7 @@ struct VisualKnowledgeView: View {
     @AppStorage("ivkeOCR") private var recognizeText = true
     @AppStorage("ivkeTimestampTranscript") private var timestampTranscript = true
     @AppStorage("ivkeZip") private var zip = true
+    @AppStorage(VisualCompletionPolicy.openDestinationKey) private var openDestination = true
     private var options: VisualOptions {
         VisualOptions(mode: mode, sensitivity: sensitivity, interval: min(600, max(1, interval)),
                       format: format, recognizeText: recognizeText, timestampTranscript: timestampTranscript, zip: zip)
@@ -127,12 +140,14 @@ struct VisualKnowledgeView: View {
                     Text("Automatic frame harvesting reuses an available transcript instead of transcribing again; timestamps are included when available.").font(.caption).foregroundStyle(.secondary)
                     Toggle("Create AI Knowledge Package ZIP (Markdown + JPEG)", isOn: $zip)
                     Text("Existing library items: a new package beside the video. Other videos: Visual Knowledge in the fixed Knowledge Library. Originals are never altered. ZIP contains only Markdown, hashtags, source URL and JPEGs.").font(.caption).foregroundStyle(.secondary)
+                    Toggle("Open destination folder after Step 3", isOn: $openDestination)
+                        .help("Open the completed media folder or knowledge package in Finder after harvesting; Batch Mode opens its library only when finished.")
                 }.disabled(otherBusy || model.busy)
                 if model.busy {
                     Button("Cancel") { model.cancel() }
                 } else {
                     HStack {
-                        Button("Harvest Video Frames") { model.start(destination: destination, options: options) }
+                        Button("Harvest Video Frames") { model.start(destination: destination, options: options, openDestination: openDestination) }
                             .buttonStyle(.borderedProminent).tint(.purple)
                             .disabled(otherBusy || model.inputs.isEmpty)
                         Spacer()

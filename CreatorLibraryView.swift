@@ -28,6 +28,8 @@ final class CreatorLibraryModel: ObservableObject {
     private var finished = Set<String>()
     private var automaticOptions: VisualOptions?
     private var automaticDestination: String?
+    private var automaticOpenDestination = false
+    private var automaticPackagesSaved = 0
 
     var local: Bool { platform == .local }
     var canScan: Bool {
@@ -110,6 +112,8 @@ final class CreatorLibraryModel: ObservableObject {
         guard eligible else { return }
         automaticOptions = autoVisual && format == .video ? options : nil
         automaticDestination = destination
+        automaticOpenDestination = automaticOptions != nil && VisualCompletionPolicy.openDestinationEnabled()
+        automaticPackagesSaved = 0
         pending = rows.filter { selected.contains($0.id) && !finished.contains($0.id) }
         guard !pending.isEmpty else { return }
         run()
@@ -128,6 +132,7 @@ final class CreatorLibraryModel: ObservableObject {
         processing = session
         let total = pending.count
         Task {
+            var folderToOpen: URL?
             do {
                 try persist(scan, state: "running")
                 while let item = pending.first, !pauseRequested, !stopRequested {
@@ -151,6 +156,7 @@ final class CreatorLibraryModel: ObservableObject {
                                             options: visualOptions, whisperModel: VideoModel.localWhisperModel(),
                                             session: session, reuseExistingTranscript: true) { _, _ in }
                                     }.value
+                                    automaticPackagesSaved += 1
                                 } catch {
                                     failures[item.id] = "Video retained; Step 3 failed: " + CreatorPolicy.safeText(error.localizedDescription)
                                 }
@@ -170,6 +176,8 @@ final class CreatorLibraryModel: ObservableObject {
                 paused = pauseRequested && !stopRequested && !pending.isEmpty
                 let state = stopRequested ? "stopped" : paused ? "paused" : "finished"
                 try persist(scan, state: state)
+                folderToOpen = VisualCompletionPolicy.batchFolder(root: scan.root, finished: state == "finished",
+                    packagesSaved: automaticPackagesSaved, enabled: automaticOpenDestination)
                 status = "\(state.capitalized) · \(completed) media items completed · \(skipped) skipped · \(failures.count) errors (including Step 3)."
                 if !pending.isEmpty && !paused { status += " Rescan to continue remaining items." }
                 if !failures.isEmpty { status += " See batch-failures.json. Completed media is retained; retry failed Step 3 with Local Video — Intelligent Frame Harvester. Other incomplete work stays in hidden staging folders." }
@@ -179,6 +187,9 @@ final class CreatorLibraryModel: ObservableObject {
             }
             busy = false
             pauseRequested = false; stopRequested = false
+            if let folderToOpen, !NSWorkspace.shared.open(folderToOpen) {
+                status += " Packages saved; Finder could not open the library. Use Open Library."
+            }
         }
     }
     func openLibrary() { if let scan { NSWorkspace.shared.open(scan.root) } }

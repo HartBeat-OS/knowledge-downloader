@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.3 RC18
+// HartBeat OS Knowledge Harvester v1.8.3 RC19
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1564,11 +1564,12 @@ struct ContentView: View {
     private func automaticHandler() -> VideoReadyHandler? {
         guard autoVisual else { return nil }
         let options = VisualOptions.saved()
+        let openDestination = VisualCompletionPolicy.openDestinationEnabled()
         let visual = visualKnowledge
         let display = presentation
         return { video, destination, session in
             display.visualExpanded = true
-            visual.startAutomatic(video: video, destination: destination, options: options, session: session)
+            visual.startAutomatic(video: video, destination: destination, options: options, openDestination: openDestination, session: session)
         }
     }
     private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused || visualKnowledge.busy }
