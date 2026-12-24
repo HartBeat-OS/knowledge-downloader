@@ -1,3 +1,8 @@
+# v1.8.3 RC12 — development candidate (build 10865)
+
+- Add contextual How It Works link under Local Media — Generate Transcript Only and an independent scrollable, resizable help window with format examples, local FFmpeg/Whisper pipeline, Markdown output, privacy, timing and accuracy guidance. Update the user guide.
+- No transcription, media compatibility, capture, storage, or workflow changes. Stable v1.8.2 unchanged; native and founder visual acceptance pending.
+
 # v1.8.3 RC11 — development candidate (build 10864)
 
 - Change automatic Step 3 checkbox wording to “Automatically Run Step 3 after video is harvested”; Batch Mode reads “Automatically Run Step 3 after each video is harvested.” Align user guide.

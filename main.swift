@@ -1033,7 +1033,7 @@ struct KnowledgeMultitoolBadge: View {
 
 enum HelpPage: String, Identifiable, Hashable {
     case about, instructions, installation, credits, dependencies, feedback, shareApp
-    case visualHowItWorks
+    case visualHowItWorks, localTranscriptionHowItWorks
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -1045,6 +1045,7 @@ enum HelpPage: String, Identifiable, Hashable {
         case .feedback: return "Share Feedback"
         case .shareApp: return "Share This FREE App"
         case .visualHowItWorks: return "How Intelligent Video Frame Extraction Works"
+        case .localTranscriptionHowItWorks: return "How Local Media Transcription Works"
         }
     }
 }
@@ -1134,7 +1135,7 @@ struct BundledHelpView: View {
         case .instructions: return read("USER_GUIDE", "md")
         case .installation: return read("INSTALL_MAC", "md")
         case .credits: return read("ThirdPartyNotices", "txt") + "\n\n──────── HartBeat OS source license ────────\n\n" + read("LICENSE", "txt")
-        case .about, .dependencies, .feedback, .shareApp, .visualHowItWorks: return ""
+        case .about, .dependencies, .feedback, .shareApp, .visualHowItWorks, .localTranscriptionHowItWorks: return ""
         }
     }
 
@@ -1217,6 +1218,7 @@ struct InformationPageView: View {
         case .feedback: FeedbackChooserView(onClose: onClose)
         case .shareApp: ShareInvitationView(onClose: onClose)
         case .visualHowItWorks: VisualExtractionHelpView(onClose: onClose)
+        case .localTranscriptionHowItWorks: LocalTranscriptionHelpView(onClose: onClose)
         case .instructions, .installation, .credits:
             BundledHelpView(page: page, onClose: onClose)
         }
@@ -1783,6 +1785,16 @@ struct ContentView: View {
                     Label(presentation.menuExpanded ? "Close" : "Change", systemImage: presentation.menuExpanded ? "chevron.up" : "chevron.down")
                 }.disabled(appBusy)
                     .help("Choose a different action; choosing does not start it.")
+            }
+            if activeAction == .local {
+                HStack {
+                    Spacer()
+                    Button { openInformation(.localTranscriptionHowItWorks) } label: {
+                        Label("How It Works", systemImage: "info.circle").font(.caption)
+                    }.buttonStyle(.link)
+                    .help("Learn how local audio and video transcription works")
+                    .disabled(appBusy)
+                }
             }
             if presentation.menuExpanded && !appBusy {
                 VStack(spacing: 5) {

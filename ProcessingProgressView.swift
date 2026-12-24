@@ -212,3 +212,68 @@ struct VisualExtractionHelpView: View {
         }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
+
+
+/// Local-file help shares the native modeless information-window presenter.
+@MainActor
+struct LocalTranscriptionHelpView: View {
+    let onClose: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    private var accent: Color { HarvesterBrand.accent(scheme) }
+
+    private func panel(_ title: String, icon: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon).font(.headline).foregroundStyle(accent)
+            Text(detail).font(.callout).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.secondary.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1))
+    }
+
+    private var arrow: some View {
+        Image(systemName: "arrow.down").foregroundStyle(accent)
+            .frame(maxWidth: .infinity).accessibilityHidden(true)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("How Local Media Transcription Works").font(.title2.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Close") { onClose() }.keyboardShortcut(.cancelAction).fixedSize()
+            }
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Turn existing audio and video into reusable knowledge.").font(.headline).foregroundStyle(accent)
+                    Text("Choose a podcast, interview, meeting, lecture, voice memo or video already on your computer. No new download or screen recording is needed. Transcription is free and local, without sending media to an AI provider or consuming provider tokens.").font(.callout).fixedSize(horizontal: false, vertical: true)
+                    panel("Original audio or video file", icon: "folder", detail: "Select one readable local media file using Local Media — Generate Transcript Only. A video must contain a decodable audio track with speech. The original file remains unchanged.")
+                    arrow
+                    panel("FFmpeg — prepare audio", icon: "waveform", detail: "FFmpeg reads the selected file directly and converts its audio to a temporary 16 kHz mono WAV file for Whisper. No screen capture or video playback is required.")
+                    arrow
+                    panel("Local Whisper AI — recognize speech", icon: "text.bubble", detail: "Your installed whisper.cpp command-line tool and selected local Whisper model turn speech into text. English-only models use English; multilingual models detect the language automatically. Temporary working files are removed after processing.")
+                    arrow
+                    panel("Markdown transcript (.md)", icon: "doc.text", detail: "The app creates a new Markdown transcript without overwriting existing media or transcripts. Files already in your Knowledge Library get the transcript alongside them. Other files receive a named folder under Local Media in your Knowledge Library. Finder reveals the saved transcript. This action generates text only; it does not create a frame package, audio copy or timestamped subtitle file.")
+                    Divider()
+                    Text("Common compatible audio and video formats").font(.title3.bold()).foregroundStyle(accent)
+                    panel("Audio", icon: "waveform", detail: "MP3 (.mp3), WAV (.wav), MPEG-4 audio / Apple Voice Memos (.m4a), AAC (.aac), FLAC (.flac), Ogg (.ogg), Opus (.opus), Windows Media Audio (.wma), AIFF (.aiff), AMR (.amr).")
+                    panel("Video", icon: "film", detail: "MPEG-4 (.mp4), QuickTime (.mov), AVI (.avi), Matroska (.mkv), WebM (.webm), Windows Media Video (.wmv), Flash Video (.flv), MPEG (.mpeg / .mpg), MPEG-4 Video (.m4v), 3GPP (.3gp).")
+                    Text("These are common formats FFmpeg can decode, not a hard-coded format whitelist or a claim that every file has been tested. Compatibility depends on the installed FFmpeg build, internal codecs, readable audio and file integrity. Encrypted, damaged, incompatible or speech-free media may fail or produce no usable transcript.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    panel("Requirements and processing time", icon: "clock", detail: "FFmpeg, whisper.cpp and a local Whisper model must be installed. Use Settings to check or install a Whisper model. The processing timer displays elapsed time and progress or estimated remaining time when measurable. Speed depends on media length, model, processor, available memory and workload. Let the operation finish; estimates may change.")
+                    panel("Feed Your AI with Harvested Knowledge.", icon: "doc.on.doc", detail: "Instead of manually listening and typing, reuse the locally generated Markdown transcript for research, content creation, writing or your private offline Knowledge Library. If you upload the transcript to an external AI later, that provider may consume tokens or charge fees.")
+                    panel("Accuracy notice", icon: "exclamationmark.triangle", detail: "Machine-generated transcripts may contain mistakes or omit speech, especially with background noise, overlapping speakers or unclear audio. Accuracy is not guaranteed. Verify important information against the original recording. Only process media you are authorized to use.")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 4)
+                .padding(.trailing, 28)
+                .padding(.vertical, 4)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
