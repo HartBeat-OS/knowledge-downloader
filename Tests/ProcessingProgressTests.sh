@@ -63,3 +63,7 @@ grep -Fq 'reuseExistingTranscript && copied.contains("transcript.md")' VisualKno
 grep -Fq 'if mode == .video, let visualOptions, let visualDestination' CreatorLibraryView.swift
 grep -Fq 'Video retained; Step 3 failed:' CreatorLibraryView.swift
 grep -Fq '@AppStorage(KnowledgeAction.automaticVisualKey) private var autoVisual = false' main.swift
+grep -Fq 'Toggle("Automatically Run Step 3 after video is harvested", isOn: $autoVisual)' main.swift
+grep -Fq 'Toggle("Automatically Run Step 3 after each video is harvested", isOn: $autoVisual)' CreatorLibraryView.swift
+grep -Fq 'Automatically Run Step 3 after video is harvested' USER_GUIDE.md
+grep -Fq 'Automatically Run Step 3 after each video is harvested' USER_GUIDE.md

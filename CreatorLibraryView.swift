@@ -235,7 +235,7 @@ struct CreatorLibraryView: View {
                         }
                     }
                     if batch.format == .video {
-                        Toggle("Automatically Run Step 3 After Each Saved Video", isOn: $autoVisual)
+                        Toggle("Automatically Run Step 3 after each video is harvested", isOn: $autoVisual)
                     }
                     Text(batch.local ? "Existing files stay unchanged; transcripts go to Destination folder." : "Up to 100 source entries inspected; unknown dates last.").font(.caption).foregroundStyle(.secondary)
                     Toggle("I am authorized to access and process this media", isOn: $batch.authorized)

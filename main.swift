@@ -1722,7 +1722,7 @@ struct ContentView: View {
             }.padding(.top, 6)
             }
             if activeAction.supportsAutomaticVisualExtraction {
-                Toggle("Automatically Run Step 3 After Video Is Saved", isOn: $autoVisual)
+                Toggle("Automatically Run Step 3 after video is harvested", isOn: $autoVisual)
                     .help("Extract frames using saved Step 3 settings after a successful download or recording.")
                     .padding(.top, 5)
             }
