@@ -152,10 +152,12 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC20 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10873 ]]
+if /usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist" >/dev/null 2>&1; then
+    echo "Stable build must not contain a release-candidate marker." >&2; exit 1
+fi
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10874 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"
-echo "Built v$VERSION RC20 at $APP. Existing installed apps and GitHub were not modified."
+echo "Built v$VERSION at $APP. Existing installed apps and GitHub were not modified."
 /usr/bin/file "$APP/Contents/MacOS/HartBeatVideo"

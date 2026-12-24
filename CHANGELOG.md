@@ -1,3 +1,8 @@
+# v1.8.3 — stable source edition (build 10874)
+
+- Promote founder-approved RC20 to stable. Include RC1–RC20 improvements: contextual help for all six actions, measured processing feedback, Intelligent Video Frame Harvester and optional automated Step 3, remembered Finder opening, new AI-Knowledge-Feed-Package.zip filename, clearer mode-specific controls, and refined HartBeat OS invitation and header.
+- Stable build identity and update recognition, backup-preserving installer compatibility, and synchronized documentation. No new harvesting engine changes in stable promotion. See [release notes](docs/releases/v1.8.3.md).
+
 # v1.8.3 RC20 — development candidate (build 10873)
 
 - URL Video + Audio + Transcript now instructs users to paste the video URL in Step 2, then click the button below. Keep the shorter numbered instruction for the other actions; allow the longer text to wrap without truncation.

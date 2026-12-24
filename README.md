@@ -10,9 +10,9 @@ Harvest. Extract. Organize Knowledge. Empower Your AI.
 
 A free knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
 
-**Development candidate: v1.8.3 RC20 · build 10873 · Apple Silicon · source edition**
+**Public stable release: v1.8.3 · build 10874 · Apple Silicon · source edition**
 
-Public stable release remains [v1.8.2](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.2). RC20 clarifies the URL Video instruction to paste the video URL in Step 2, then click the action, and names new ZIP exports AI-Knowledge-Feed-Package.zip without changing contents or older packages. RC19 adds a remembered, initially checked Step 3 option to open completed output in Finder, including the media folder after automatic harvesting and one library opening after a completed video batch. RC18 clarifies the selected action caption with Click/tap on the button below, using the Step 2 prefix when there is no separate setup panel. RC17 shows Direct download setup and Video URL only for URL video downloads; other single actions use a numbered action area, with the automatic Step 3 toggle retained beneath Screen Capture. New recordings begin without a source URL unless the user explicitly accepts a failed-download fallback, which supplies only the failed URL. Batch Mode is unchanged. RC16 standardizes the Intelligent Video Frame Harvester name, Harvest Video Frames command, help, instructions and status wording without changing its processing. RC15 places the local video frame guide beneath Change to match the other five Single Mode actions; contextual Step 3 help remains for download, screen recording and Batch Mode. RC14 adds contextual How It Works for Screen Capture, Podcast/Radio/System Audio Capture, and Screen Shot. RC13 adds contextual How It Works for URL Video + Audio + Transcript. RC12 adds contextual How It Works help for local media transcription, formats, and output. RC11 clarifies automatic Step 3 wording in Single and Batch Mode. RC10 optically centers the multitool hover target and restores a single-line Batch Mode label. RC9 refines the three header hover targets and clarifies parent-folder wording. RC8 adds contextual Step 3, an opt-in remembered automatic post-video workflow in Single and Batch Mode, a dedicated local video frame extraction action, and an unnumbered branded donation footer. RC7 clarified the then-current visual extraction section and action labels (superseded by RC16). RC6 uses platform-neutral product language while preserving current Apple Silicon requirements. RC5 explains why local visual knowledge preparation can enrich AI prompts and avoid provider token usage during extraction, including silent and slide-only videos. RC4 expanded the offline How It Works guide with sample-versus-save counts, an illustrative hands-on time comparison and sensitivity guidance. The live timer shows a stage-only estimated human time saving for measured visual analysis and transcription, compared with 1× playback. RC3 added the native How It Works visual extraction guide plus shared live elapsed time and measurement-based stage progress across download, transcription, recording post-processing, Batch Mode, visual extraction and Whisper model installation.
+[What's new in v1.8.3](docs/releases/v1.8.3.md): a clearer, action-specific workflow with six contextual How It Works guides; the Intelligent Video Frame Harvester with optional automatic Step 3, local video harvesting and remembered Finder opening; the knowledge-only AI Knowledge Feed Package ZIP; measured processing progress and estimated human time saved; improved header controls and a distinct origin story for the FREE app and the broader HartBeat OS Business AI Appliance.
 
 New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple Silicon compatibility note and visible public GitHub link. One Copy Message button copies exactly the displayed text; no automatic send or clipboard change until requested. See the [release notes](docs/releases/v1.8.2.md).
 
@@ -48,10 +48,10 @@ Many AI systems cannot accept video directly, and even video-capable models can 
 
 Apple Silicon Mac required. Intel Mac, Windows and Ubuntu ports are deferred while we focus on quality and reliability on the existing platform. No mobile version is available. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
 
-Quit previous app copies. For RC20 testing, use a fresh checkout of the development branch 1.8.3-RC20. For stable use, select the public v1.8.2 tag instead:
+Quit previous app copies. Use a fresh checkout of the public stable tag v1.8.3:
 
 ```bash
-git clone --branch 1.8.3-RC20 --single-branch \
+git clone --branch v1.8.3 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git
 cd knowledge-harvester
 bash build-mac.sh && bash install-mac.sh --install
@@ -62,9 +62,9 @@ The build runs automated tests and verifies the locally ad-hoc-signed applicatio
 ## Harvest, extract and organize
 
 1. Set the **Destination Parent Folder** (default Downloads).
-2. Pick one of the five single-item actions or enable **Batch Mode**. Start explicitly.
+2. Pick one of the six single-item actions or enable **Batch Mode**. Start explicitly.
 3. Inspect the results inside `HartBeat_OS_Knowledge_Harvester_Library`.
-4. For existing videos, generate an optional **AI Knowledge Package** to feed your preferred AI, with source provenance and reviewed transcripts.
+4. For existing videos, generate an optional **AI Knowledge Feed Package** to feed your preferred AI, with source provenance and reviewed transcripts.
 5. Open **Instructions** for illustrated workflows, or [read the complete guide](USER_GUIDE.md).
 
 Example creator-library output (files depend on source, selected outputs and successful processing):
@@ -114,6 +114,6 @@ This is an invitation to help build the envisioned AI workforce, not a claim tha
 
 ## Documentation and licenses
 
-[Instructions](USER_GUIDE.md) · [Setup & Installation](INSTALL_MAC.md) · [About](ABOUT.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/releases/v1.8.2.md) · [Release readiness](RELEASE-READINESS.md) · [Credits & Licenses](Resources/ThirdPartyNotices.txt)
+[Instructions](USER_GUIDE.md) · [Setup & Installation](INSTALL_MAC.md) · [About](ABOUT.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/releases/v1.8.3.md) · [Release readiness](RELEASE-READINESS.md) · [Credits & Licenses](Resources/ThirdPartyNotices.txt)
 
 Application source: [MIT license](LICENSE). HartBeat OS names, logo and artwork have separate [branding rights](BRANDING.md). Third-party technologies retain their own licenses. All app features remain free; no donation payment endpoints are configured.
