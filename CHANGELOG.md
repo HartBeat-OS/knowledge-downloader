@@ -1,3 +1,8 @@
+# v1.8.3 RC14 — development candidate (build 10867)
+
+- Add independent contextual How It Works help for Screen Capture + Audio + Transcript, Podcast/Radio/System Audio Capture + Transcript and Screen Shot. Describe capture modes, native frameworks, media processing, optional narration/transcript/clipboard, output folders, local processing, access/privacy, timing and accuracy limitations. Update Instructions.
+- No actual capture, transcription, background-removal, clipboard, permissions, storage or workflow changes. Stable v1.8.2 unchanged; native and founder visual acceptance pending.
+
 # v1.8.3 RC13 — development candidate (build 10866)
 
 - Add contextual How It Works link for URL Video + Audio + Transcript and modeless help with supported sources, yt-dlp, FFmpeg/FFprobe, caption-first/local Whisper, library outputs, optional automatic Step 3, timing, authorized use and limitations. Match user guide.

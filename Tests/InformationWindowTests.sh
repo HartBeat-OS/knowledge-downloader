@@ -24,9 +24,18 @@ grep -Fq 'case .dependencies: DependenciesView(onClose: onClose)' main.swift
 grep -Fq 'case .feedback: FeedbackChooserView(onClose: onClose)' main.swift
 grep -Fq 'case .localTranscriptionHowItWorks: LocalTranscriptionHelpView(onClose: onClose)' main.swift
 grep -Fq 'case .urlVideoHowItWorks: URLVideoHelpView(onClose: onClose)' main.swift
+for needle in 'case .video: return .screenCaptureHowItWorks' 'case .audio: return .systemAudioHowItWorks' 'case .screenshot: return .screenshotHowItWorks' 'case .screenCaptureHowItWorks: CaptureActionHelpView(kind: .screenVideo, onClose: onClose)' 'case .systemAudioHowItWorks: CaptureActionHelpView(kind: .systemAudio, onClose: onClose)' 'case .screenshotHowItWorks: CaptureActionHelpView(kind: .screenshot, onClose: onClose)'; do
+    grep -Fq "$needle" main.swift
+done
+grep -A8 -F 'if let page = captureHelpPage {' main.swift | grep -Fq '.disabled(appBusy)'
+grep -A8 -F 'if let page = captureHelpPage {' main.swift | grep -Fq 'openInformation(page)'
+capture_help=$(awk '/enum CaptureHelpKind/{f=1} f' ProcessingProgressView.swift)
+for needle in 'ScrollView {' '.padding(.trailing, 28)' '.keyboardShortcut(.cancelAction)' 'Apple ScreenCaptureKit' 'Stop Capture' 'Core Audio' 'audio-original.caf' 'Generate transcript (speech)' 'Logos, Graphics & Illustrations' 'Photos, People & Objects' 'Automatically copy screen shot to clipboard' 'existing clipboard is left untouched' '24 million pixels' 'No video, audio or transcript is generated'; do
+    grep -Fq "$needle" <<< "$capture_help"
+done
 grep -A8 -F 'if activeAction == .download {' main.swift | grep -Fq 'openInformation(.urlVideoHowItWorks)'
 grep -A8 -F 'if activeAction == .download {' main.swift | grep -Fq '.disabled(appBusy)'
-url_help=$(awk '/struct URLVideoHelpView: View/{f=1} f' ProcessingProgressView.swift)
+url_help=$(awk '/struct URLVideoHelpView: View/{f=1} /enum CaptureHelpKind/{f=0} f' ProcessingProgressView.swift)
 for needle in 'ScrollView {' '.padding(.trailing, 28)' '.keyboardShortcut(.cancelAction)' 'yt-dlp' 'FFprobe' 'English source captions' 'local Whisper' 'video.mp4' 'source-url.txt' 'Automatically Run Step 3 after video is harvested' 'Internet access is required' 'Do not bypass'; do
     grep -Fq "$needle" <<< "$url_help"
 done

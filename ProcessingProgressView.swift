@@ -341,3 +341,117 @@ struct URLVideoHelpView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
+
+
+/// Read-only help for the three native capture actions. The content shares one
+/// modeless window layout while keeping the feature-specific instructions distinct.
+enum CaptureHelpKind {
+    case screenVideo, systemAudio, screenshot
+
+    struct Section {
+        let title: String
+        let icon: String
+        let detail: String
+        var arrowAfter: Bool = false
+    }
+
+    var title: String {
+        switch self {
+        case .screenVideo: return "How Screen Capture + Audio + Transcript Works"
+        case .systemAudio: return "How Podcast/Radio/System Audio Capture + Transcript Works"
+        case .screenshot: return "How Screen Shot Works"
+        }
+    }
+
+    var introduction: String {
+        switch self {
+        case .screenVideo: return "Harvest an authorized presentation, webinar or demonstration by recording visible video and supported system audio, then processing the recording locally. No direct video URL download is needed."
+        case .systemAudio: return "Harvest authorized spoken content from podcasts, radio, webinars, interviews and supported computer playback without recording your screen or microphone."
+        case .screenshot: return "Harvest a single image, logo, diagram, chart or slide from your display. Save original and compressed images, or remove the background locally for a transparent PNG."
+        }
+    }
+
+    var sections: [Section] {
+        switch self {
+        case .screenVideo:
+            return [
+                Section(title: "Name and identify your recording", icon: "text.badge.plus", detail: "Select Screen Capture + Audio + Transcript, enter a recording name and choose or type an optional source. A source URL is optional attribution, not a direct download. If a recognized URL conflicts with a selected platform, confirm the correct source.", arrowAfter: true),
+                Section(title: "Choose what to record", icon: "rectangle.dashed", detail: "Selected Region records a selected adjustable rectangle on one display. Full Screen records a display; Window records a chosen on-screen window. Cursor and microphone are optional and both start off for each recording. Enable microphone only if you want narration and have granted permission.", arrowAfter: true),
+                Section(title: "Native screen and system audio capture", icon: "record.circle", detail: "Apple ScreenCaptureKit records the selected visual area and supported system audio. macOS may request Screen & System Audio Recording permission, and Microphone permission only if you enable narration. Start playback after recording is confirmed. The animated red Stop Capture indicator and elapsed timer show an active recording; with Reduce Motion enabled the dot is steady. Click Stop Capture to finish. Wait until saving is complete.", arrowAfter: true),
+                Section(title: "FFmpeg / FFprobe — validate and extract audio", icon: "film", detail: "After recording stops, the app validates the video, combines separate audio tracks when needed, saves video.mp4, and extracts audio.mp3 when usable audio exists. It retains the recording when processing fails. A video without audio cannot produce an audio transcript.", arrowAfter: true),
+                Section(title: "Local Whisper — speech to knowledge", icon: "text.bubble", detail: "FFmpeg prepares temporary 16 kHz mono WAV audio, and the configured local whisper.cpp model recognizes speech. The resulting transcript.md is saved with the recording. If transcription fails or speech is absent, saved media and status files remain. No cloud AI inference or AI provider tokens are needed."),
+                Section(title: "Where your files go", icon: "folder", detail: "Inside your Knowledge Library / Screen Capture / recording name. Each recording receives a unique folder. When available it contains video.mp4, audio.mp3, transcript.md, source-url.txt, capture-metadata.json, media-status.txt and transcript-status.txt. The original capture file may also remain after mixing or an error."),
+                Section(title: "Optional automatic Step 3", icon: "photo.on.rectangle", detail: "With Automatically Run Step 3 after video is harvested checked, a successfully saved video is analyzed with the remembered extraction settings. Selected frames and an optional knowledge ZIP can provide richer AI context. Review the Step 3 options before recording."),
+                Section(title: "Requirements, timing and privacy", icon: "clock", detail: "Screen Capture requires macOS 15 or later, supported recording permissions, FFmpeg/FFprobe for media processing and a local Whisper model for speech transcription. Recording happens in real time; conversion and transcription follow. Speed depends on length, hardware, model and workload. Other apps' audio, notifications or visible private content may be included. Mute unrelated sources and close sensitive content before recording."),
+                Section(title: "Access and accuracy notice", icon: "exclamationmark.triangle", detail: "Record only content and people you are authorized to record; respect privacy and applicable consent requirements. Protected playback, some windows and some audio routes may not be capturable. Do not use capture to bypass access controls. Check actual playback, sound and transcript against the source; machine transcription is approximate.")
+            ]
+        case .systemAudio:
+            return [
+                Section(title: "Name the recording and choose transcription", icon: "text.badge.plus", detail: "Select Podcast/Radio/System Audio Capture + Transcript. Enter a recording name and optional source. Generate transcript (speech) starts checked; uncheck it for audio-only recording without a transcript.", arrowAfter: true),
+                Section(title: "Core Audio — supported system playback", icon: "waveform", detail: "The native Core Audio tap records supported sound playing on your computer, without screen video or microphone input. Start Recording and wait for the recording indication, then play authorized audio. Click Stop Audio in the menu bar or the main recording control to finish. Other apps and notifications can be included.", arrowAfter: true),
+                Section(title: "Preserve original and export MP3", icon: "music.note", detail: "The original recording uses audio-original.caf. FFprobe validates the audio stream and FFmpeg exports a validated audio.mp3. Both files are retained on normal completion. Unusable or nearly silent audio may not produce a transcript; check playback, the output device and system audio recording permission.", arrowAfter: true),
+                Section(title: "Optional local Whisper transcription", icon: "text.bubble", detail: "If Generate transcript (speech) is checked and audible speech is available, FFmpeg prepares audio for your installed local whisper.cpp model and saves transcript.md. Non-speech or unclear audio may not transcribe reliably. No video frames, microphone recording or screenshot are created."),
+                Section(title: "Where your files go", icon: "folder", detail: "Your Knowledge Library / Audio Captures / recording name. Each recording gets its own folder containing original CAF and MP3 when successfully processed, optional Markdown transcript, source reference and status/metadata files. If transcription fails, successfully saved audio is retained."),
+                Section(title: "Requirements and processing time", icon: "clock", detail: "System Audio Capture requires macOS 14.2 or later, a supported output device and system audio recording permission. FFmpeg/FFprobe prepare and validate the audio; whisper.cpp and its local model are needed only for transcription. Capture runs in real time; processing afterward is local and depends on length, model, processor, memory and workload. No cloud AI tokens are consumed by local transcription."),
+                Section(title: "Privacy and accuracy notice", icon: "exclamationmark.triangle", detail: "Only record sound you have permission to record; respect privacy and applicable consent requirements. Mute unrelated apps and alerts. Some protected playback or output devices may not be capturable. Do not bypass controls. Review audio and machine-generated transcripts for missing or inaccurate speech.")
+            ]
+        case .screenshot:
+            return [
+                Section(title: "Choose capture area", icon: "camera", detail: "Select Screen Shot. Full Screen captures the display containing the pointer when you clicked Screen Shot. Selected Region lets you select and resize an area on a connected display. Exit Capture cancels without saving or copying. The app hides during the still capture and restores its window afterward.", arrowAfter: true),
+                Section(title: "Choose one or more output formats", icon: "photo", detail: "PNG — Original Quality preserves the lossless captured image. JPG — Compressed Image saves a smaller JPEG at 95% encoder quality. Intelligent Background Removal — Transparent PNG saves a separate image with transparency. Select at least one format; PNG is the initial default and your confirmed choices are remembered. The outputs come from the same still capture.", arrowAfter: true),
+                Section(title: "Logos, Graphics & Illustrations", icon: "square.and.pencil", detail: "When background removal is enabled, this default mode finds similar colors connected to the image boundary and refines their edges. It is intended for logos, icons, diagrams, text and flat graphics. Select a tight region with a relatively uniform background to preserve small lettering and artwork."),
+                Section(title: "Photos, People & Objects", icon: "person.crop.rectangle", detail: "Uses on-device Apple Vision foreground segmentation and edge refinement for portraits, products, animals and natural images. Choose the mode manually; it does not automatically switch to the logo mode. Both background-removal modes process locally, without uploading images or consuming AI tokens."),
+                Section(title: "Clipboard — your choice", icon: "doc.on.clipboard", detail: "Automatically copy screen shot to clipboard is optional, initially off and remembered. When checked, a successful save copies the original lossless PNG, not the transparent derivative, so you can paste into your AI, document or messaging app. When unchecked, your existing clipboard is left untouched. Cancellation or total save failure never replaces the clipboard."),
+                Section(title: "Save and optionally open the destination", icon: "folder", detail: "Images go to your Knowledge Library / Screen Shots with a common filename stem; transparent output ends in -BG-Transparent.png. Open destination folder after capture is optional, initially off and remembered. If one format fails, successfully saved images remain. No video, audio or transcript is generated."),
+                Section(title: "Requirements and accuracy notice", icon: "exclamationmark.triangle", detail: "Screen Shot requires macOS 15 or later and screen recording permission. Background removal supports up to 24 million pixels; smaller regions may help with large captures. Ordinary PNG/JPG capture is unaffected by that limit. Removal is approximate: fine details, similar colors, busy backgrounds, hair and enclosed holes may be missed or changed. For important artwork, save an original PNG too and review the transparent result. Capture only content you are authorized to use, and avoid including sensitive information.")
+            ]
+        }
+    }
+}
+
+@MainActor
+struct CaptureActionHelpView: View {
+    let kind: CaptureHelpKind
+    let onClose: () -> Void
+    @Environment(\.colorScheme) private var scheme
+    private var accent: Color { HarvesterBrand.accent(scheme) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(kind.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Close") { onClose() }.keyboardShortcut(.cancelAction).fixedSize()
+            }
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(kind.introduction).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    let sections = kind.sections
+                    ForEach(sections.indices, id: \.self) { index in
+                        let section = sections[index]
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label(section.title, systemImage: section.icon).font(.headline).foregroundStyle(accent)
+                            Text(section.detail).font(.callout).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 9).fill(Color.secondary.opacity(0.07)))
+                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1))
+                        if section.arrowAfter {
+                            Image(systemName: "arrow.down").foregroundStyle(accent)
+                                .frame(maxWidth: .infinity).accessibilityHidden(true)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 4)
+                .padding(.trailing, 28)
+                .padding(.vertical, 4)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}

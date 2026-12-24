@@ -1034,6 +1034,7 @@ struct KnowledgeMultitoolBadge: View {
 enum HelpPage: String, Identifiable, Hashable {
     case about, instructions, installation, credits, dependencies, feedback, shareApp
     case visualHowItWorks, localTranscriptionHowItWorks, urlVideoHowItWorks
+    case screenCaptureHowItWorks, systemAudioHowItWorks, screenshotHowItWorks
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -1047,6 +1048,9 @@ enum HelpPage: String, Identifiable, Hashable {
         case .visualHowItWorks: return "How Intelligent Video Frame Extraction Works"
         case .localTranscriptionHowItWorks: return "How Local Media Transcription Works"
         case .urlVideoHowItWorks: return "How URL Video + Audio + Transcript Works"
+        case .screenCaptureHowItWorks: return CaptureHelpKind.screenVideo.title
+        case .systemAudioHowItWorks: return CaptureHelpKind.systemAudio.title
+        case .screenshotHowItWorks: return CaptureHelpKind.screenshot.title
         }
     }
 }
@@ -1136,7 +1140,8 @@ struct BundledHelpView: View {
         case .instructions: return read("USER_GUIDE", "md")
         case .installation: return read("INSTALL_MAC", "md")
         case .credits: return read("ThirdPartyNotices", "txt") + "\n\n──────── HartBeat OS source license ────────\n\n" + read("LICENSE", "txt")
-        case .about, .dependencies, .feedback, .shareApp, .visualHowItWorks, .localTranscriptionHowItWorks, .urlVideoHowItWorks: return ""
+        case .about, .dependencies, .feedback, .shareApp, .visualHowItWorks, .localTranscriptionHowItWorks, .urlVideoHowItWorks,
+             .screenCaptureHowItWorks, .systemAudioHowItWorks, .screenshotHowItWorks: return ""
         }
     }
 
@@ -1221,6 +1226,9 @@ struct InformationPageView: View {
         case .visualHowItWorks: VisualExtractionHelpView(onClose: onClose)
         case .localTranscriptionHowItWorks: LocalTranscriptionHelpView(onClose: onClose)
         case .urlVideoHowItWorks: URLVideoHelpView(onClose: onClose)
+        case .screenCaptureHowItWorks: CaptureActionHelpView(kind: .screenVideo, onClose: onClose)
+        case .systemAudioHowItWorks: CaptureActionHelpView(kind: .systemAudio, onClose: onClose)
+        case .screenshotHowItWorks: CaptureActionHelpView(kind: .screenshot, onClose: onClose)
         case .instructions, .installation, .credits:
             BundledHelpView(page: page, onClose: onClose)
         }
@@ -1766,6 +1774,15 @@ struct ContentView: View {
         .disabled(appBusy)
     }
 
+    private var captureHelpPage: HelpPage? {
+        switch activeAction {
+        case .video: return .screenCaptureHowItWorks
+        case .audio: return .systemAudioHowItWorks
+        case .screenshot: return .screenshotHowItWorks
+        default: return nil
+        }
+    }
+
     private var actions: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -1805,6 +1822,16 @@ struct ContentView: View {
                         Label("How It Works", systemImage: "info.circle").font(.caption)
                     }.buttonStyle(.link)
                     .help("Learn how local audio and video transcription works")
+                    .disabled(appBusy)
+                }
+            }
+            if let page = captureHelpPage {
+                HStack {
+                    Spacer()
+                    Button { openInformation(page) } label: {
+                        Label("How It Works", systemImage: "info.circle").font(.caption)
+                    }.buttonStyle(.link)
+                    .help(page.title)
                     .disabled(appBusy)
                 }
             }
