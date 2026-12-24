@@ -113,15 +113,15 @@ enum VisualKnowledgeTests {
             precondition(index.snapshots.count == expected, "Unexpected \(mode) snapshot count: \(index.snapshots.count)")
             precondition(index.snapshots.map(\.seconds) == index.snapshots.map(\.seconds).sorted())
             precondition(index.transcriptStatus.contains("No source transcript"))
-            precondition(FileManager.default.fileExists(atPath: output.appendingPathComponent("AI-Knowledge-Package.zip").path))
+            precondition(FileManager.default.fileExists(atPath: output.appendingPathComponent("AI-Knowledge-Feed-Package.zip").path))
             precondition(!FileManager.default.fileExists(atPath: output.appendingPathComponent("video.mp4").path))
             let unpacked = root.appendingPathComponent("unpacked-" + UUID().uuidString)
             try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: false)
-            try VisualKnowledgeEngine.run("/usr/bin/unzip", ["-q", output.appendingPathComponent("AI-Knowledge-Package.zip").path, "-d", unpacked.path])
+            try VisualKnowledgeEngine.run("/usr/bin/unzip", ["-q", output.appendingPathComponent("AI-Knowledge-Feed-Package.zip").path, "-d", unpacked.path])
             precondition(!FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("snapshot-index.json").path))
             precondition(FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("knowledge-package.md").path))
             for frame in index.snapshots { precondition(FileManager.default.fileExists(atPath: unpacked.appendingPathComponent(frame.file).path)) }
-            precondition(!FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("AI-Knowledge-Package.zip").path))
+            precondition(!FileManager.default.fileExists(atPath: unpacked.appendingPathComponent("AI-Knowledge-Feed-Package.zip").path))
             for frame in index.snapshots { precondition(FileManager.default.fileExists(atPath: output.appendingPathComponent(frame.file).path)) }
         }
         // Exercise the complete export contract with legacy/local sidecars and PNG selection.
@@ -142,14 +142,24 @@ enum VisualKnowledgeTests {
         for (name, content) in fixture {
             try Data(content.utf8).write(to: item.appendingPathComponent(name))
         }
+        // A previous package must stay byte-for-byte intact when a new export is produced.
+        let legacyFolder = item.appendingPathComponent("AI Knowledge Package", isDirectory: true)
+        try FileManager.default.createDirectory(at: legacyFolder, withIntermediateDirectories: false)
+        let legacyArchive = legacyFolder.appendingPathComponent("AI-Knowledge-Package.zip")
+        try VisualKnowledgeEngine.run("/usr/bin/zip", ["-j", "-q", legacyArchive.path, item.appendingPathComponent("transcript.md").path])
+        let legacyBytes = try Data(contentsOf: legacyArchive)
         let pngOptions = VisualOptions(mode: .fixed, sensitivity: .balanced, interval: 2, format: .png,
                                        recognizeText: false, timestampTranscript: false, zip: true)
         let output = try await VisualKnowledgeEngine.extract(video: managed, destination: dest.path, options: pngOptions, whisperModel: nil) { _, _ in }
+        precondition(output.standardizedFileURL.path != legacyFolder.standardizedFileURL.path)
+        let retainedLegacyBytes = try Data(contentsOf: legacyArchive)
+        precondition(retainedLegacyBytes == legacyBytes)
+        precondition(!FileManager.default.fileExists(atPath: output.appendingPathComponent("AI-Knowledge-Package.zip").path))
         let manifest = try JSONDecoder().decode(VisualManifest.self, from: Data(contentsOf: output.appendingPathComponent("snapshot-index.json")))
         precondition(manifest.snapshots.count == 3)
         let exported = root.appendingPathComponent("knowledge-only")
         try FileManager.default.createDirectory(at: exported, withIntermediateDirectories: false)
-        try VisualKnowledgeEngine.run("/usr/bin/unzip", ["-q", output.appendingPathComponent("AI-Knowledge-Package.zip").path, "-d", exported.path])
+        try VisualKnowledgeEngine.run("/usr/bin/unzip", ["-q", output.appendingPathComponent("AI-Knowledge-Feed-Package.zip").path, "-d", exported.path])
         let expectedTop = Set(["transcript.md", "transcript-timestamped.md", "description.md", "hashtags.txt", "source-url.txt", "knowledge-package.md", "Snapshots"])
         let top = try FileManager.default.contentsOfDirectory(atPath: exported.path)
         precondition(Set(top) == expectedTop)
@@ -187,6 +197,7 @@ enum VisualKnowledgeTests {
             options: autoOptions, whisperModel: nil, reuseExistingTranscript: true) { _, _ in }
         let autoManifest = try JSONDecoder().decode(VisualManifest.self, from: Data(contentsOf: auto.appendingPathComponent("snapshot-index.json")))
         precondition(autoManifest.transcriptStatus.contains("no repeat transcription"))
+        precondition(FileManager.default.fileExists(atPath: auto.appendingPathComponent("AI-Knowledge-Feed-Package.zip").path))
         let autoBytes = try Data(contentsOf: auto.appendingPathComponent("transcript.md"))
         precondition(autoBytes == Data("Existing plain transcript".utf8))
         precondition(FileManager.default.fileExists(atPath: autoVideo.path))

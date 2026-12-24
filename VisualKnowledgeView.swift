@@ -138,7 +138,7 @@ struct VisualKnowledgeView: View {
                     }.pickerStyle(.segmented)
                     Toggle("Generate timestamped transcript if needed (Whisper)", isOn: $timestampTranscript)
                     Text("Automatic frame harvesting reuses an available transcript instead of transcribing again; timestamps are included when available.").font(.caption).foregroundStyle(.secondary)
-                    Toggle("Create AI Knowledge Package ZIP (Markdown + JPEG)", isOn: $zip)
+                    Toggle("Create AI Knowledge Feed Package ZIP (Markdown + JPEG)", isOn: $zip)
                     Text("Existing library items: a new package beside the video. Other videos: Visual Knowledge in the fixed Knowledge Library. Originals are never altered. ZIP contains only Markdown, hashtags, source URL and JPEGs.").font(.caption).foregroundStyle(.secondary)
                     Toggle("Open destination folder after Step 3", isOn: $openDestination)
                         .help("Open the completed media folder or knowledge package in Finder after harvesting; Batch Mode opens its library only when finished.")

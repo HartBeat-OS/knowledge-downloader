@@ -11,7 +11,7 @@ grep -Fq 'Current stage:' ProcessingProgressView.swift
 grep -Fq 'Est. stage remaining:' ProcessingProgressView.swift
 grep -Fq 'Waiting for measurable progress' ProcessingProgressView.swift
 grep -Fq 'session?.report(completed: Double(i), total: Double(times.count))' VisualKnowledgeEngine.swift
-grep -Fq 'session?.begin("Compressing and verifying AI Knowledge Package")' VisualKnowledgeEngine.swift
+grep -Fq 'session?.begin("Compressing and verifying AI Knowledge Feed Package")' VisualKnowledgeEngine.swift
 grep -Fq 'ProcessingSignals.download(line, into: session)' main.swift
 grep -Fq 'ProcessingCommand.whisper' main.swift VisualKnowledgeEngine.swift
 grep -Fq 'job.process(session: session)' main.swift
@@ -100,3 +100,15 @@ if grep -Fq 'NSWorkspace' VisualKnowledgeEngine.swift; then
     exit 1
 fi
 echo 'Step 3 completion preference and dedicated Finder routing checks passed.'
+
+# New archive filename and matching UI/help; no legacy archive filename is used by the engine.
+grep -Fq 'scratch.appendingPathComponent("AI-Knowledge-Feed-Package.zip")' VisualKnowledgeEngine.swift
+grep -Fq 'Toggle("Create AI Knowledge Feed Package ZIP (Markdown + JPEG)"' VisualKnowledgeView.swift
+grep -Fq 'AI-Knowledge-Feed-Package.zip' ProcessingProgressView.swift
+grep -Fq 'AI-Knowledge-Feed-Package.zip' USER_GUIDE.md
+grep -Fq 'AI-Knowledge-Feed-Package.zip' README.md
+if grep -Fq 'AI-Knowledge-Package.zip' VisualKnowledgeEngine.swift; then
+    echo 'Legacy ZIP name unexpectedly used in current engine.' >&2
+    exit 1
+fi
+echo 'New knowledge feed archive filename checks passed.'

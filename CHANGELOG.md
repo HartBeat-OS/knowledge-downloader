@@ -1,3 +1,8 @@
+# v1.8.3 RC20 — development candidate (build 10873)
+
+- URL Video + Audio + Transcript now instructs users to paste the video URL in Step 2, then click the button below. Keep the shorter numbered instruction for the other actions; allow the longer text to wrap without truncation.
+- Rename newly generated knowledge-only ZIPs to AI-Knowledge-Feed-Package.zip; align the ZIP checkbox, progress text, contextual and illustrated help, and documentation. No migration: existing ZIPs, package directories, inner archive filenames and contents remain unchanged.
+
 # v1.8.3 RC19 — development candidate (build 10872)
 
 - Add remembered, initially checked Open destination folder after Step 3. On completed harvesting, automatically open the acquired media folder (for automatic single jobs), the generated package (single local video), or reveal multiple completed packages. Video-output Batch Mode opens the creator library once at a completed batch, never mid-batch. No launch on cancellation, stop, pause, no saved packages or opt-out. Preserve manual Show Packages/Open Library and existing media/output settings.

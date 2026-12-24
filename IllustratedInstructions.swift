@@ -273,7 +273,7 @@ struct IllustratedGuidePanel: View {
                 file("snapshot-index.json", 1, "doc.badge.gearshape", .secondary)
                 folder("Snapshots", 1)
                 file("0001_00-00-00-000.jpg", 2, "photo", .purple)
-                file("AI-Knowledge-Package.zip", 1, "archivebox", .orange, detail: "If ZIP requested")
+                file("AI-Knowledge-Feed-Package.zip", 1, "archivebox", .orange, detail: "If ZIP requested")
                 caption("For an existing library video.mp4, the AI Knowledge Package folder sits next to that video instead.")
             }
         }
@@ -294,7 +294,7 @@ struct IllustratedGuidePanel: View {
             file("transcript-timestamped.srt / .md · captions.srt", 0, "clock", .purple, detail: "Available timed speech cues; Markdown version is used in ZIP.")
             file("metadata.json / capture-metadata.json / creator-index.json", 0, "doc.badge.gearshape", .secondary, detail: "Capture details, source identity or batch records, depending on the workflow.")
             file("media-status.txt / transcript-status.txt / batch-status.json / batch-failures.json", 0, "exclamationmark.circle", .secondary, detail: "Check these if an output is missing; a file name alone does not prove success.")
-            file("AI-Knowledge-Package.zip", 0, "archivebox", .orange, detail: "Optional knowledge-only export; no original video or audio.")
+            file("AI-Knowledge-Feed-Package.zip", 0, "archivebox", .orange, detail: "Optional knowledge-only export; no original video or audio.")
         }
         .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.055)))
     }

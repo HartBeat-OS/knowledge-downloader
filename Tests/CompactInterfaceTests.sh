@@ -17,7 +17,7 @@ grep -Fq 'setupExpanded = action.showsDirectDownloadSetup' main.swift
 grep -A2 -F 'if activeAction.showsDirectDownloadSetup {' main.swift | grep -Fq 'downloadSetup'
 grep -A2 -F 'if activeAction.showsInlineAutomaticVisualOption {' main.swift | grep -Fq 'automaticVisualToggle'
 grep -Fq 'Text(activeAction.selectedActionCaption).font(.caption.weight(.semibold)).foregroundStyle(.primary)' main.swift
-grep -Fq 'showsDirectDownloadSetup ? "Click/tap on the button below" : "2 > Click/tap on the button below"' CompactActionPolicy.swift
+grep -Fq 'showsDirectDownloadSetup ? "Paste the video URL in Step 2, then click on the button below." : "2 > Click/tap on the button below"' CompactActionPolicy.swift
 grep -Fq 'Text("Video URL")' main.swift
 if grep -Fq 'Video URL (optional for Screen Capture)' main.swift || grep -Fq 'Local video setup' main.swift; then
     echo 'Obsolete shared setup remains.' >&2; exit 1
