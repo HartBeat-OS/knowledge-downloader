@@ -1,3 +1,9 @@
+# v1.8.3 RC10 — development candidate (build 10863)
+
+- Center the actual visible multitool artwork within its hover highlight; preserve the existing 80×95 pt artwork and 15° tilt. Restore compact header width and prevent the Batch Mode label from wrapping.
+- Preserve RC9 feedback/share spacing and parent-folder wording. No capture, extraction, storage, links or permission changes.
+- Stable v1.8.2 unchanged; native build and founder visual acceptance pending.
+
 # v1.8.3 RC9 — development candidate (build 10862)
 
 - Add spacing between the feedback hover highlight and logo, enlarge the multitool hover target without changing artwork size or tilt, and center the existing share glyph in an expanded hover target with clearance below.

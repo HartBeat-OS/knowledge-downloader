@@ -1013,10 +1013,17 @@ struct KnowledgeMultitoolBadge: View {
         Group {
             if let imageURL = Bundle.main.url(forResource: "HartBeatOS-KnowledgeMultitool", withExtension: "png"),
                let image = NSImage(contentsOf: imageURL) {
+                // The visible alpha bounds of the tilted bundled art are about
+                // 12 pt right of its canvas center. Center the artwork, not the canvas.
                 Image(nsImage: image).resizable().scaledToFit()
+                    .frame(width: 80, height: 95)
+                    .rotationEffect(.degrees(15))
+                    .offset(x: -12)
             } else {
                 Image(systemName: "wrench.and.screwdriver.fill")
                     .resizable().scaledToFit().foregroundStyle(.red)
+                    .frame(width: 80, height: 95)
+                    .rotationEffect(.degrees(15))
             }
         }
         .accessibilityLabel("The Swiss Army Knife of Knowledge Harvesting")
@@ -1658,9 +1665,7 @@ struct ContentView: View {
             Spacer(minLength: 4)
             Button { invitationWindow.show() } label: {
                 KnowledgeMultitoolBadge()
-                    .frame(width: 80, height: 95)
-                    .rotationEffect(.degrees(15))
-                    .frame(width: 96, height: 104)
+                    .frame(width: 80, height: 104)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1686,6 +1691,7 @@ struct ContentView: View {
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Toggle("Batch Mode", isOn: $presentation.batchMode).toggleStyle(.checkbox)
+                        .fixedSize(horizontal: true, vertical: false)
                         .help("Switch between single-item tools and Creator Library batch processing.")
                     Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
                 }.disabled(appBusy)

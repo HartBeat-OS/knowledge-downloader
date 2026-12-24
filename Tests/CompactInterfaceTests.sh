@@ -27,7 +27,12 @@ grep -Fq 'Bundle.main.url(forResource: "HartBeatOS-KnowledgeMultitool", withExte
 grep -Fq 'KnowledgeMultitoolBadge()' main.swift
 grep -Fq '.frame(width: 80, height: 95)' main.swift
 grep -Fq '.rotationEffect(.degrees(15))' main.swift
-grep -Fq '.frame(width: 96, height: 104)' main.swift
+# Correct only the bundled art's asymmetric rotated alpha bounds, not the fallback symbol.
+badge_source=$(awk '/struct KnowledgeMultitoolBadge: View/{f=1} /enum HelpPage:/{f=0} f' main.swift)
+grep -B1 -F '.offset(x: -12)' <<< "$badge_source" | grep -Fq '.rotationEffect(.degrees(15))'
+test "$(grep -Fc '.offset(x: -12)' <<< "$badge_source")" = 1
+grep -A1 -F 'Toggle("Batch Mode", isOn: $presentation.batchMode).toggleStyle(.checkbox)' main.swift | grep -Fq '.fixedSize(horizontal: true, vertical: false)' 
+grep -Fq '.frame(width: 80, height: 104)' main.swift
 grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)' main.swift
 # Give the feedback highlight its own space above the independently clickable logo.
 grep -B1 -F 'FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)' main.swift | grep -Fq 'VStack(spacing: 8)'
