@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.3
+// HartBeat OS Knowledge Harvester v1.8.4 RC1
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1684,6 +1684,8 @@ struct ContentView: View {
             VStack(spacing: 8) {
                 FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)
                 HartBeatLogo().frame(width: 220, height: 81)
+                    .buttonStyle(.plain)
+                    .modifier(InvitationHotSurface())
             }
             .frame(width: 220)
             Spacer(minLength: 4)
@@ -1711,7 +1713,20 @@ struct ContentView: View {
                 .accessibilityLabel("Share This FREE App")
                 .disabled(appBusy)
                 .padding(.bottom, 8)
-                Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
+                Link(destination: HarvesterBrand.githubRepository) {
+                    Text("HartBeat OS\nKnowledge Harvester")
+                        .font(.title3.bold())
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.trailing)
+                        .padding(.horizontal, 3)
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .modifier(InvitationHotSurface())
+                .help("Visit the Knowledge Harvester public GitHub repository")
+                .accessibilityLabel("HartBeat OS Knowledge Harvester")
+                .accessibilityHint("Opens the public GitHub repository in your browser.")
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Toggle("Batch Mode", isOn: $presentation.batchMode).toggleStyle(.checkbox)

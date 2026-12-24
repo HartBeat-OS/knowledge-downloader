@@ -1,3 +1,7 @@
+# v1.8.4 RC1 — development candidate (build 10875)
+
+- Reuse the existing gold hover highlight and pointing-hand cursor for the main header logo and clickable application title. Preserve the logo homepage destination; open the official public project repository from the title. The version is separate and not clickable. No harvesting changes.
+
 # v1.8.3 — stable source edition (build 10874)
 
 - Promote founder-approved RC20 to stable. Include RC1–RC20 improvements: contextual help for all six actions, measured processing feedback, Intelligent Video Frame Harvester and optional automated Step 3, remembered Finder opening, new AI-Knowledge-Feed-Package.zip filename, clearer mode-specific controls, and refined HartBeat OS invitation and header.

@@ -99,7 +99,22 @@ grep -Fq '.padding(.trailing, 28)' <<< "$chooser_source"
 ! grep -Eq 'star\.fill|URLSession|NSWorkspace|onAppear|\.sheet\(' <<< "$chooser_source"
 grep -Fq 'case .feedback: FeedbackChooserView(onClose: onClose)' main.swift
 grep -A2 -F 'Button { onOpen(.feedback) }' main.swift | grep -Fq 'Label("Share Feedback"'
-echo 'Neutral feedback chooser routes, optional links, and independent logo checks passed.'
+# Each header URL is distinct, and both use the same existing hover modifier.
+logo_source=$(awk '/struct HartBeatLogo: View/{f=1} /struct KnowledgeMultitoolBadge: View/{f=0} f' main.swift)
+grep -Fq 'Link(destination: URL(string: "https://hartbeatos.com")!)' <<< "$logo_source"
+header_source=$(awk '/private var header: some View/{f=1} /private var automaticVisualToggle: some View/{f=0} f' main.swift)
+grep -A2 -F 'HartBeatLogo().frame(width: 220, height: 81)' <<< "$header_source" | grep -Fq '.modifier(InvitationHotSurface())'
+title_source=$(awk '/Link\(destination: HarvesterBrand.githubRepository\)/{f=1} /Text\(hartBeatVideoVersion\)/{f=0} f' <<< "$header_source")
+grep -Fq 'Text("HartBeat OS\nKnowledge Harvester")' <<< "$title_source"
+grep -Fq '.font(.title3.bold())' <<< "$title_source"
+grep -Fq '.foregroundStyle(.primary)' <<< "$title_source"
+grep -Fq '.multilineTextAlignment(.trailing)' <<< "$title_source"
+grep -Fq '.modifier(InvitationHotSurface())' <<< "$title_source"
+grep -Fq '.buttonStyle(.plain)' <<< "$title_source"
+grep -Fq '.help("Visit the Knowledge Harvester public GitHub repository")' <<< "$title_source"
+grep -A1 -F '.accessibilityHint("Opens the public GitHub repository in your browser.")' <<< "$header_source" | grep -Fq 'Text(hartBeatVideoVersion)'
+test "$(grep -Fc '.modifier(InvitationHotSurface())' <<< "$header_source")" = 4
+echo 'Neutral feedback chooser routes, optional links, independent logo and repository-title hover checks passed.'
 
 grep -Fq '.help("The Swiss Army Knife of Knowledge Harvesting")' main.swift
 grep -Fq '.frame(width: 560, height:' main.swift
