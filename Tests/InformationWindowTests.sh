@@ -29,6 +29,12 @@ for needle in 'case .video: return .screenCaptureHowItWorks' 'case .audio: retur
 done
 grep -A8 -F 'if let page = captureHelpPage {' main.swift | grep -Fq '.disabled(appBusy)'
 grep -A8 -F 'if let page = captureHelpPage {' main.swift | grep -Fq 'openInformation(page)'
+grep -Fq 'case .localVisual: return .visualHowItWorks' main.swift
+grep -Fq 'showHowItWorks: presentation.batchMode || activeAction != .localVisual' main.swift
+grep -A6 -F 'if showHowItWorks {' VisualKnowledgeView.swift | grep -Fq 'Button(action: onHowItWorks)'
+action_source=$(awk '/private var actions: some View/{f=1} /private var donation: some View/{f=0} f' main.swift)
+grep -Fq 'if let page = captureHelpPage {' <<< "$action_source"
+grep -Fq 'Label("How It Works", systemImage: "info.circle")' <<< "$action_source"
 capture_help=$(awk '/enum CaptureHelpKind/{f=1} f' ProcessingProgressView.swift)
 for needle in 'ScrollView {' '.padding(.trailing, 28)' '.keyboardShortcut(.cancelAction)' 'Apple ScreenCaptureKit' 'Stop Capture' 'Core Audio' 'audio-original.caf' 'Generate transcript (speech)' 'Logos, Graphics & Illustrations' 'Photos, People & Objects' 'Automatically copy screen shot to clipboard' 'existing clipboard is left untouched' '24 million pixels' 'No video, audio or transcript is generated'; do
     grep -Fq "$needle" <<< "$capture_help"

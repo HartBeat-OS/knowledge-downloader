@@ -73,6 +73,7 @@ struct VisualKnowledgeView: View {
     let destination: String
     let otherBusy: Bool
     @Binding var expanded: Bool
+    let showHowItWorks: Bool
     let onHowItWorks: () -> Void
     @AppStorage("ivkeMode") private var mode: VisualMode = .smart
     @AppStorage("ivkeSensitivity") private var sensitivity: VisualSensitivity = .balanced
@@ -96,10 +97,12 @@ struct VisualKnowledgeView: View {
                         Spacer()
                         VStack(alignment: .trailing, spacing: 4) {
                             Button("Choose Videos…") { model.choose() }
-                            Button(action: onHowItWorks) {
-                                Label("How It Works", systemImage: "info.circle").font(.caption)
-                            }.buttonStyle(.link)
-                            .help("Learn how local video frame extraction works")
+                            if showHowItWorks {
+                                Button(action: onHowItWorks) {
+                                    Label("How It Works", systemImage: "info.circle").font(.caption)
+                                }.buttonStyle(.link)
+                                .help("Learn how local video frame extraction works")
+                            }
                         }
                     }
                     Picker("Mode", selection: $mode) {

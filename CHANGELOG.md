@@ -1,3 +1,7 @@
+# v1.8.3 RC15 — development candidate (build 10868)
+
+- Place the Local Video How It Works link beneath Change like the other Single Mode actions. Remove the duplicate link beneath Choose Videos for Local Video only; retain the separate Step 3 help in other workflows. No extraction or capture behavior changes.
+
 # v1.8.3 RC14 — development candidate (build 10867)
 
 - Add independent contextual How It Works help for Screen Capture + Audio + Transcript, Podcast/Radio/System Audio Capture + Transcript and Screen Shot. Describe capture modes, native frameworks, media processing, optional narration/transcript/clipboard, output folders, local processing, access/privacy, timing and accuracy limitations. Update Instructions.

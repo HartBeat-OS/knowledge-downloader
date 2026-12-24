@@ -1779,6 +1779,7 @@ struct ContentView: View {
         case .video: return .screenCaptureHowItWorks
         case .audio: return .systemAudioHowItWorks
         case .screenshot: return .screenshotHowItWorks
+        case .localVisual: return .visualHowItWorks
         default: return nil
         }
     }
@@ -1905,7 +1906,7 @@ struct ContentView: View {
                 actions
             }
             if showsVisualExtraction || visualKnowledge.busy {
-                VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded, onHowItWorks: { openInformation(.visualHowItWorks) })
+                VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded, showHowItWorks: presentation.batchMode || activeAction != .localVisual, onHowItWorks: { openInformation(.visualHowItWorks) })
             }
             if !presentation.batchMode { HStack(alignment: .top, spacing: 6) {
                 if model.busy && model.processing == nil { ProgressView().controlSize(.small) }
