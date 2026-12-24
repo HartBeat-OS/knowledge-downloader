@@ -1,3 +1,7 @@
+# v1.8.4 RC3 — development candidate (build 10877)
+
+- Colored expandable section headers (including Creator Library and its preview), the selected action and all six action menu buttons transition their own fill on hover in 0.10 seconds. Strengthen section tints; brighten black-ink action colors and deepen white-ink colors to preserve readability. No additional outline, sizing change or automatic selection. Respect disabled state and Reduce Motion. Keep RC1/RC2 header and utility button behavior.
+
 # v1.8.4 RC2 — development candidate (build 10876)
 
 - Settings, Change/Close, Instructions and About change their own compact button fill from the normal neutral color to gold on hover, with a contrasting label and a 0.10-second transition. No separate highlight box, outline or size change on hover. Disabled buttons remain muted; Reduced Motion removes the transition. Preserve the RC1 header links and all actions.

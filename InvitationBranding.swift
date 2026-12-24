@@ -110,6 +110,25 @@ private struct UtilityHoverButtonFace<Label: View>: View {
     }
 }
 
+// Shared pointer state for the existing colored button faces. The closure
+// changes their own fill only; the full-size native Button still owns taps.
+@MainActor
+struct ColoredButtonHoverSurface<Content: View>: View {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var hover = BrandHover()
+    let content: (Bool) -> Content
+
+    private var hot: Bool { enabled && hover.active }
+
+    var body: some View {
+        content(hot)
+            .onHover { inside in hover.active = inside }
+            .onDisappear { hover.active = false }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.10), value: hot)
+    }
+}
+
 // Feedback invitation, not an aggregate rating. The button opens a local
 // chooser only, and native Links open the user's browser on explicit selection.
 @MainActor

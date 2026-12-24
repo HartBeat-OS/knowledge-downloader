@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.4 RC2
+// HartBeat OS Knowledge Harvester v1.8.4 RC3
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1609,12 +1609,12 @@ struct ContentView: View {
 
     private func style(_ action: KnowledgeAction) -> PersistentActionButtonStyle {
         switch action {
-        case .download: return .init(fill: Color(red: 0.70, green: 0.90, blue: 0.20), ink: .black)
-        case .video: return .init(fill: Color(red: 0.86, green: 0.15, blue: 0.20), ink: .white)
-        case .local: return .init(fill: Color(red: 0.00, green: 0.40, blue: 0.84), ink: .white)
-        case .audio: return .init(fill: Color(red: 1.0, green: 0.68, blue: 0.20), ink: .black)
-        case .screenshot: return .init(fill: Color(red: 1.0, green: 0.40, blue: 0.70), ink: .black)
-        case .localVisual: return .init(fill: Color(red: 0.49, green: 0.22, blue: 0.65), ink: .white)
+        case .download: return .init(red: 0.70, green: 0.90, blue: 0.20, darkInk: true)
+        case .video: return .init(red: 0.86, green: 0.15, blue: 0.20, darkInk: false)
+        case .local: return .init(red: 0.00, green: 0.40, blue: 0.84, darkInk: false)
+        case .audio: return .init(red: 1.0, green: 0.68, blue: 0.20, darkInk: true)
+        case .screenshot: return .init(red: 1.0, green: 0.40, blue: 0.70, darkInk: true)
+        case .localVisual: return .init(red: 0.49, green: 0.22, blue: 0.65, darkInk: false)
         }
     }
 
@@ -2093,36 +2093,52 @@ struct PanelDisclosure<Content: View, Header: View>: View {
     }
 }
 
+@MainActor
 private struct PanelHeaderStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     let tint: Color
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(tint.opacity(isEnabled ? (configuration.isPressed ? 0.36 : 0.21) : 0.08))
-            .opacity(isEnabled ? 1 : 0.68)
+        ColoredButtonHoverSurface { hot in
+            configuration.label
+                .background(tint.opacity(isEnabled ? (configuration.isPressed ? (hot ? 0.46 : 0.36) : (hot ? 0.36 : 0.21)) : 0.08))
+                .opacity(isEnabled ? 1 : 0.68)
+        }
     }
 }
 
 // Custom fills are intentionally independent of key-window status. Preserve
 // normal Button actions, accessibility, and the caller's disabled conditions.
+@MainActor
 private struct PersistentActionButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     let fill: Color
+    let hoverFill: Color
     let ink: Color
 
+    init(red: Double, green: Double, blue: Double, darkInk: Bool) {
+        fill = Color(red: red, green: green, blue: blue)
+        ink = darkInk ? .black : .white
+        // Lighten black-ink buttons and deepen white-ink buttons. This
+        // preserves each base hue and improves label contrast on hover.
+        let adjust: (Double) -> Double = { darkInk ? $0 + (1 - $0) * 0.26 : $0 * 0.80 }
+        hoverFill = Color(red: adjust(red), green: adjust(green), blue: adjust(blue))
+    }
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13))
-            .foregroundStyle(isEnabled ? ink : Color.primary.opacity(0.85))
-            .padding(.vertical, 5)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: 25)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(fill.opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1.0) : 0.38))
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 6))
+        ColoredButtonHoverSurface { hot in
+            configuration.label
+                .font(.system(size: 13))
+                .foregroundStyle(isEnabled ? ink : Color.primary.opacity(0.85))
+                .padding(.vertical, 5)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 25)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill((hot ? hoverFill : fill).opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1.0) : 0.38))
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 6))
+        }
     }
 }
 

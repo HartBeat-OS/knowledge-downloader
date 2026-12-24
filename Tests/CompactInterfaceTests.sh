@@ -134,6 +134,37 @@ grep -Fq '.animation(reduceMotion ? nil : .easeInOut(duration: 0.10), value: hot
 ! grep -Eq '\.overlay|strokeBorder|scaleEffect|offset\(' <<< "$utility_face"
 echo 'Four utility button fill transitions, unchanged native actions, no separate overlay, and reduce-motion checks passed.'
 
+# Full-width colored panels and all six actions now share a fill-only hover
+# surface. Preserve the original palette, action handlers, and selection.
+colored_hover=$(awk '/struct ColoredButtonHoverSurface:|struct ColoredButtonHoverSurface</{f=1} /struct FeedbackInvitationButton: View/{f=0} f' InvitationBranding.swift)
+grep -Fq 'private var hot: Bool { enabled && hover.active }' <<< "$colored_hover"
+grep -Fq '.onHover { inside in hover.active = inside }' <<< "$colored_hover"
+grep -Fq '.onDisappear { hover.active = false }' <<< "$colored_hover"
+grep -Fq '.animation(reduceMotion ? nil : .easeInOut(duration: 0.10), value: hot)' <<< "$colored_hover"
+! grep -Eq '\.overlay|strokeBorder|scaleEffect|offset\(' <<< "$colored_hover"
+panel_style=$(awk '/private struct PanelHeaderStyle: ButtonStyle/{f=1} /private struct PersistentActionButtonStyle: ButtonStyle/{f=0} f' main.swift)
+action_style=$(awk '/private struct PersistentActionButtonStyle: ButtonStyle/{f=1} /private struct ReelToReelIcon: Shape/{f=0} f' main.swift)
+grep -Fq 'ColoredButtonHoverSurface { hot in' <<< "$panel_style"
+grep -Fq '(hot ? 0.36 : 0.21)' <<< "$panel_style"
+grep -Fq 'ColoredButtonHoverSurface { hot in' <<< "$action_style"
+grep -Fq 'darkInk ? $0 + (1 - $0) * 0.26 : $0 * 0.80' <<< "$action_style"
+grep -Fq '.fill((hot ? hoverFill : fill).opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1.0) : 0.38))' <<< "$action_style"
+grep -Fq '.foregroundStyle(isEnabled ? ink : Color.primary.opacity(0.85))' <<< "$action_style"
+! grep -Eq '\.overlay|strokeBorder|scaleEffect|offset\(' <<< "$panel_style$action_style"
+grep -Fq 'case .download: return .init(red: 0.70, green: 0.90, blue: 0.20, darkInk: true)' main.swift
+grep -Fq 'case .video: return .init(red: 0.86, green: 0.15, blue: 0.20, darkInk: false)' main.swift
+grep -Fq 'case .local: return .init(red: 0.00, green: 0.40, blue: 0.84, darkInk: false)' main.swift
+grep -Fq 'case .audio: return .init(red: 1.0, green: 0.68, blue: 0.20, darkInk: true)' main.swift
+grep -Fq 'case .screenshot: return .init(red: 1.0, green: 0.40, blue: 0.70, darkInk: true)' main.swift
+grep -Fq 'case .localVisual: return .init(red: 0.49, green: 0.22, blue: 0.65, darkInk: false)' main.swift
+grep -Fq '.buttonStyle(PanelHeaderStyle(tint: tint))' main.swift
+grep -Fq '.buttonStyle(style(activeAction)).disabled(activeDisabled)' main.swift
+grep -Fq '.buttonStyle(style(action))' main.swift
+grep -Fq 'Button { executeSelected() } label:' main.swift
+grep -Fq 'presentation.choose(action)' main.swift
+grep -Fq '.accessibilityValue(presentation.selected == action ? "Selected" : "Not selected")' main.swift
+echo 'Colored section and action hover states, preserved palette/action routes, and disabled/reduced motion checks passed.'
+
 grep -Fq '.help("The Swiss Army Knife of Knowledge Harvesting")' main.swift
 grep -Fq '.frame(width: 560, height:' main.swift
 test -s Resources/HartBeatOS-KnowledgeMultitool.png
