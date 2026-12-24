@@ -68,6 +68,84 @@ struct InvitationHotSurface: ViewModifier {
     }
 }
 
+// Compact utility buttons change their own fill, never add a hover box or
+// resize. Keep the native Button action, pressed state and accessibility.
+@MainActor
+struct UtilityHoverButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        UtilityHoverButtonFace(label: configuration.label, pressed: configuration.isPressed)
+    }
+}
+
+@MainActor
+private struct UtilityHoverButtonFace<Label: View>: View {
+    let label: Label
+    let pressed: Bool
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var hover = BrandHover()
+
+    private var hot: Bool { enabled && hover.active }
+
+    private var fill: Color {
+        if hot {
+            return HarvesterBrand.gold.opacity(pressed ? 0.84 : 1)
+        }
+        return Color.primary.opacity(enabled ? (pressed ? 0.20 : (scheme == .dark ? 0.12 : 0.08)) : 0.045)
+    }
+
+    var body: some View {
+        label
+            .foregroundStyle(hot ? Color.black : Color.primary.opacity(enabled ? 1 : 0.42))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .frame(minHeight: 25)
+            .fixedSize(horizontal: true, vertical: false)
+            .background(RoundedRectangle(cornerRadius: 6).fill(fill))
+            .contentShape(RoundedRectangle(cornerRadius: 6))
+            .onHover { inside in hover.active = inside }
+            .onDisappear { hover.active = false }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.10), value: hot)
+    }
+}
+
+// The platform menu uses the same neutral/gold face as Settings. A native
+// Menu contains the existing selection-bound Picker; hover never opens it.
+@MainActor
+struct UtilityHoverMenuLabel: View {
+    let title: String
+
+    var body: some View {
+        UtilityHoverButtonFace(label: HStack(spacing: 6) {
+            Text(title).lineLimit(1)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .accessibilityHidden(true)
+        }.frame(width: 126), pressed: false)
+    }
+}
+
+// Shared pointer state for the existing colored button faces. The closure
+// changes their own fill only; the full-size native Button still owns taps.
+@MainActor
+struct ColoredButtonHoverSurface<Content: View>: View {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var hover = BrandHover()
+    let content: (Bool) -> Content
+
+    private var hot: Bool { enabled && hover.active }
+
+    var body: some View {
+        content(hot)
+            .onHover { inside in hover.active = inside }
+            .onDisappear { hover.active = false }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.10), value: hot)
+    }
+}
+
 // Feedback invitation, not an aggregate rating. The button opens a local
 // chooser only, and native Links open the user's browser on explicit selection.
 @MainActor
