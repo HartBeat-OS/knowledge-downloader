@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.2
+// HartBeat OS Knowledge Harvester v1.8.3
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -21,6 +21,8 @@ private extension FileManager {
     }
 }
 
+typealias VideoReadyHandler = @MainActor @Sendable (URL, String, ProcessingSession) -> Void
+
 @MainActor
 final class VideoModel: ObservableObject {
     @Published var platform = "Screen Capture"
@@ -39,9 +41,11 @@ final class VideoModel: ObservableObject {
     }
     @Published private(set) var masterFolder: String
     var folder: String { LibraryDestination.library(in: masterFolder).path }
-    @Published var busy = false
+    @Published var busy = false { didSet { if !busy { processing = nil } } }
+    @Published private(set) var processing: ProcessingSession?
     @Published var status = "Ready to download"
     @Published var showCaptureFallback = false
+    private var pendingCaptureFallbackURL: String?
     @Published var showWhisperSettings = false
     var initialModelCheck = false
     @Published var isCapturing = false
@@ -105,13 +109,16 @@ final class VideoModel: ObservableObject {
         guard let destination = preparedLibrary() else { return }
         busy = true
         status = "Transcribing existing media locally (no video download)..."
+        let session = ProcessingSession("Preparing local media transcription")
+        processing = session
         Task.detached {
             do {
                 let fm = FileManager.default
                 guard let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"].first(where: { fm.isExecutableFile(atPath: $0) }) else {
                     throw NSError(domain: "HartBeatDownloader", code: 2, userInfo: [NSLocalizedDescriptionKey: "FFmpeg missing."])
                 }
-                let transcript = try Self.localTranscription(audioPath: media.path, outputFolder: destination, ffmpeg: ffmpeg)
+                let transcript = try Self.localTranscription(audioPath: media.path, outputFolder: destination, ffmpeg: ffmpeg, session: session)
+                session.begin("Saving transcript")
                 let root = try LibraryDestination.prepare(path: destination)
                 let actualMedia = media.standardizedFileURL.resolvingSymlinksInPath()
                 let parent = actualMedia.deletingLastPathComponent()
@@ -202,7 +209,18 @@ final class VideoModel: ObservableObject {
         CaptureSource.detectedPlatform(for: host)
     }
 
-    func beginScreenCapture() {
+    // Only an explicitly accepted failed-download fallback supplies a prefilled URL.
+    private func offerScreenCaptureFallback(for failedURL: String) {
+        pendingCaptureFallbackURL = failedURL
+        showCaptureFallback = true
+    }
+
+    func takeCaptureFallbackURL() -> String {
+        defer { pendingCaptureFallbackURL = nil }
+        return pendingCaptureFallbackURL ?? ""
+    }
+
+    func beginScreenCapture(sourceURL: String = "", onVideoReady: VideoReadyHandler? = nil) {
         guard !busy else { return }
         guard #available(macOS 15.0, *) else {
             status = "Screen Capture requires macOS 15 or later. Direct downloads remain available."
@@ -210,7 +228,7 @@ final class VideoModel: ObservableObject {
         }
         // Screen pixels do not identify a website. Confirm provenance before
         // recording and never infer a platform from the former default radio.
-        let suppliedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        let suppliedURL = sourceURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let alert = NSAlert()
         alert.messageText = "Screen Capture"
         alert.informativeText = "Name the recording to create its folder. Choose or type any source, or leave it blank to identify the source from the optional URL. Only record material you are authorized to record. Other apps' system audio and visible content may be included. Mute unrelated sound and notifications. Microphone is off unless enabled."
@@ -272,9 +290,7 @@ final class VideoModel: ObservableObject {
         }
         guard let destination = preparedLibrary() else { return }
         let recordingTitle = typedTitle
-        // Keep the main form synchronized with the confirmed recording source.
-        url = cleanURL
-        platform = source.platform
+        // Keep recording provenance separate from the direct-download form.
         busy = true
         status = "Choose Selected Region, Full Screen or Window; cursor and microphone are optional."
         let coordinator = CaptureCoordinator(destination: destination, source: source,
@@ -297,14 +313,18 @@ final class VideoModel: ObservableObject {
                     if let partial { NSWorkspace.shared.open(partial.folder) }
                 case .success(.some(let job)):
                     self.status = "Validating video, extracting audio and transcribing locally…"
+                    let session = ProcessingSession("Preparing screen recording")
+                    self.processing = session
                     Task.detached {
                         do {
-                            let transcribed = try job.process()
+                            let transcribed = try job.process(session: session)
                             await MainActor.run {
                                 self.busy = false
                                 self.status = transcribed ? "Screen recording, audio and transcript saved." :
                                     "Screen recording saved; transcript not created. See status files or use Local Media — Generate Transcript Only."
-                                NSWorkspace.shared.open(job.folder)
+                                if let onVideoReady {
+                                    onVideoReady(job.folder.appendingPathComponent("video.mp4"), destination, session)
+                                } else { NSWorkspace.shared.open(job.folder) }
                             }
                         } catch {
                             try? job.writeStatus("PROCESSING_FAILED\n" + error.localizedDescription + "\nRecording retained.", file: "media-status.txt")
@@ -329,7 +349,7 @@ final class VideoModel: ObservableObject {
         }
         let alert = NSAlert()
         alert.messageText = "System Audio Capture"
-        alert.informativeText = "Record sound playing on your Mac, from any supported app or source. No screen video or microphone is recorded. Other apps and notifications may be included. Only record audio you are authorized to record."
+        alert.informativeText = "Record sound playing on your computer, from any supported app or source. No screen video or microphone is recorded. Other apps and notifications may be included. Only record audio you are authorized to record."
         let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 132))
         let titleLabel = NSTextField(labelWithString: "Recording name (folder name)")
         titleLabel.frame = NSRect(x: 0, y: 110, width: 400, height: 18)
@@ -392,9 +412,11 @@ final class VideoModel: ObservableObject {
                     NSWorkspace.shared.open(capture.folder)
                 case .success(let finished):
                     self.status = "Validating audio and processing locally…"
+                    let session = ProcessingSession("Preparing system audio recording")
+                    self.processing = session
                     Task.detached {
                         do {
-                            let message = try finished.process()
+                            let message = try finished.process(session: session)
                             await MainActor.run {
                                 self.busy = false
                                 self.status = message
@@ -466,8 +488,9 @@ final class VideoModel: ObservableObject {
         }
     }
 
-    func download() {
+    func download(onVideoReady: VideoReadyHandler? = nil) {
         guard !busy else { return }
+        pendingCaptureFallbackURL = nil
         refreshWhisper()
         let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let parsed = URL(string: link),
@@ -479,7 +502,7 @@ final class VideoModel: ObservableObject {
 
         guard let source = Self.detectedPlatform(for: host) else {
             status = "Unsupported URL source. You may use Screen Capture for authorized playback."
-            showCaptureFallback = true
+            offerScreenCaptureFallback(for: link)
             return
         }
 
@@ -506,6 +529,8 @@ final class VideoModel: ObservableObject {
         let authProfile = UserDefaults.standard.string(forKey: "browserAuthenticationProfile") ?? "Default"
         busy = true
         status = "Downloading video and checking captions..."
+        let session = ProcessingSession("Preparing authorized video download")
+        processing = session
 
         Task.detached {
             do {
@@ -513,7 +538,7 @@ final class VideoModel: ObservableObject {
                     link: link,
                     platform: source,
                     destination: destination,
-                    browserAuthentication: authEnabled ? (authBrowser, authProfile) : nil
+                    browserAuthentication: authEnabled ? (authBrowser, authProfile) : nil, session: session
                 )
 
                 await MainActor.run {
@@ -526,16 +551,17 @@ final class VideoModel: ObservableObject {
                         self.status = "Media saved; transcript not created. See transcript-status.txt or use Local Media — Generate Transcript Only."
                     }
                     self.busy = false
-                    NSWorkspace.shared.open(
-                        URL(fileURLWithPath: savedFolder)
-                    )
+                    let saved = URL(fileURLWithPath: savedFolder, isDirectory: true)
+                    if let onVideoReady {
+                        onVideoReady(saved.appendingPathComponent("video.mp4"), destination, session)
+                    } else { NSWorkspace.shared.open(saved) }
                 }
             } catch {
                 await MainActor.run {
                     let detail = error.localizedDescription
                     if let failure = error as? URLExtractionFailure, failure.permitsCaptureSuggestion {
                         self.status = "Direct download failed: " + String(detail.suffix(500))
-                        self.showCaptureFallback = true
+                        self.offerScreenCaptureFallback(for: link)
                     } else if let failure = error as? URLExtractionFailure, !failure.permitsCaptureSuggestion {
                         self.status = "Direct download unavailable. Check authorized access or the reported local error: " + String(detail.suffix(500))
                     } else {
@@ -549,33 +575,10 @@ final class VideoModel: ObservableObject {
 
     nonisolated static func run(
         _ executable: String,
-        _ arguments: [String]
+        _ arguments: [String],
+        onLine: ((String) -> Void)? = nil
     ) throws -> String {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-
-        try process.run()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-
-        let output = String(decoding: data, as: UTF8.self)
-
-        guard process.terminationStatus == 0 else {
-            throw NSError(
-                domain: "HartBeatDownloader",
-                code: Int(process.terminationStatus),
-                userInfo: [
-                    NSLocalizedDescriptionKey:
-                        String(output.suffix(900))
-                ]
-            )
-        }
-        return output
+        try ProcessingCommand.checked(executable, arguments, onLine: onLine)
     }
 
     // Conservative rolling-caption cleanup: removes repeated cue text and
@@ -648,7 +651,7 @@ final class VideoModel: ObservableObject {
 
     nonisolated static func localWhisperModel() -> String? {
         // Keep explicit selection and environment override, then choose the
-        // strongest installed model appropriate to the Mac's memory.
+        // strongest installed model appropriate to the computer's memory.
         if let selected = UserDefaults.standard.string(forKey: "whisperModelPath"), !selected.isEmpty {
             return validModel(selected) ? selected : nil
         }
@@ -667,7 +670,7 @@ final class VideoModel: ObservableObject {
     }
 
     nonisolated static func localTranscription(
-        audioPath: String, outputFolder: String, ffmpeg: String
+        audioPath: String, outputFolder: String, ffmpeg: String, session: ProcessingSession? = nil
     ) throws -> String {
         let fm = FileManager.default
         let bins = ["/opt/homebrew/bin/whisper-cli", "/usr/local/bin/whisper-cli"]
@@ -687,10 +690,12 @@ final class VideoModel: ObservableObject {
         defer { try? fm.removeItem(at: scratch) }
         let wav = scratch.appendingPathComponent("audio.wav").path
         let prefix = scratch.appendingPathComponent("transcript").path
-        _ = try run(ffmpeg, ["-nostdin", "-y", "-i", audioPath,
-                             "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav])
+        try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-y", "-i", audioPath,
+                             "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav],
+                             stage: "Preparing audio for Whisper", session: session)
         let language = URL(fileURLWithPath: model).lastPathComponent.contains(".en") ? "en" : "auto"
-        _ = try run(binary, ["-m", model, "-f", wav, "-l", language, "-otxt", "-of", prefix])
+        try ProcessingCommand.whisper(binary, ["-m", model, "-f", wav, "-l", language, "-otxt", "-of", prefix],
+                                      wav: wav, ffmpeg: ffmpeg, session: session)
         let text = try String(contentsOfFile: prefix + ".txt", encoding: .utf8)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
@@ -720,16 +725,16 @@ final class VideoModel: ObservableObject {
     }
 
     // Decode the entire media to catch damaged or invalid streams (not just headers).
-    nonisolated static func validatePlayable(_ path: String, ffmpeg: String) throws {
-        _ = try run(ffmpeg, ["-nostdin", "-v", "error", "-xerror",
-                             "-i", path, "-f", "null", "-"])
+    nonisolated static func validatePlayable(_ path: String, ffmpeg: String, session: ProcessingSession? = nil) throws {
+        try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-v", "error", "-xerror",
+                             "-i", path, "-f", "null", "-"], stage: "Validating playable media", session: session)
     }
 
     nonisolated static func performDownload(
         link: String,
         platform: String,
         destination: String,
-        browserAuthentication: (browser: String, profile: String)? = nil
+        browserAuthentication: (browser: String, profile: String)? = nil, session: ProcessingSession? = nil
     ) throws -> String {
         let fm = FileManager.default
         let tools = ["/opt/homebrew/bin", "/usr/local/bin"]
@@ -785,17 +790,20 @@ final class VideoModel: ObservableObject {
         let template = "%(title).140B [%(id)s].%(ext)s"
         let output: String
         do {
-            output = try run(videoTool, youtubeOptions + authenticationOptions + [
-            "--no-playlist", "--no-progress", "--ffmpeg-location", ffmpegDir,
+            session?.begin("Downloading media · current stream")
+            let progressArguments = session == nil ? ["--no-progress"] : ProcessingSignals.downloadArguments
+            output = try run(videoTool, youtubeOptions + authenticationOptions + progressArguments + [
+            "--no-playlist", "--ffmpeg-location", ffmpegDir,
             "--no-write-subs", "--no-write-auto-subs", "--write-info-json",
             // Prefer media already containing sound, then merge video+audio.
             "-f", "b[ext=mp4][acodec!=none]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/best/bestaudio",
             "--merge-output-format", "mp4",
             "--print", "after_move:filepath", "-P", staging, "-o", template, link
-            ])
+            ], onLine: { line in if let session { ProcessingSignals.download(line, into: session) } })
         } catch {
             throw URLExtractionFailure(detail: error.localizedDescription)
         }
+        session?.begin("Checking downloaded media")
         let candidates = output.components(separatedBy: .newlines)
             .filter { $0.hasPrefix(staging + "/") && fm.fileExists(atPath: $0) }
         guard candidates.count <= 1 else {
@@ -846,9 +854,9 @@ final class VideoModel: ObservableObject {
             if hasAudio { args += ["-c:a", "aac", "-b:a", "192k", "-ar", "44100"] }
             else { args += ["-an"] }
             args += ["-movflags", "+faststart", normalized]
-            _ = try run(ffmpeg, args)
+            try ProcessingCommand.ffmpeg(ffmpeg, args, stage: "Normalizing video", session: session)
             try requireStream(file: normalized, type: "video", ffprobe: ffprobe)
-            try validatePlayable(normalized, ffmpeg: ffmpeg)
+            try validatePlayable(normalized, ffmpeg: ffmpeg, session: session)
             // Only replace the destination once the new media has passed validation.
             _ = try fm.replaceOrMoveValidated(normalized, to: videoFile)
             if !hasAudio { mediaNote = "Silent video: no audio stream; no audio file generated." }
@@ -858,11 +866,11 @@ final class VideoModel: ObservableObject {
         }
         if hasAudio {
             let preparedAudio = staging + "/.validated-audio.mp3"
-            _ = try run(ffmpeg, ["-nostdin", "-y", "-v", "error", "-xerror", "-i", videoPath,
+            try ProcessingCommand.ffmpeg(ffmpeg, ["-nostdin", "-y", "-v", "error", "-xerror", "-i", videoPath,
                                  "-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", "192k",
-                                 "-ar", "44100", preparedAudio])
+                                 "-ar", "44100", preparedAudio], stage: "Extracting audio", session: session)
             try requireStream(file: preparedAudio, type: "audio", ffprobe: ffprobe)
-            try validatePlayable(preparedAudio, ffmpeg: ffmpeg)
+            try validatePlayable(preparedAudio, ffmpeg: ffmpeg, session: session)
             _ = try fm.replaceOrMoveValidated(preparedAudio, to: audioFile)
         } else { try? fm.removeItem(atPath: audioFile) }
         try (link + "\n").write(
@@ -881,6 +889,7 @@ final class VideoModel: ObservableObject {
 
         // Attempt source captions before local speech recognition.
         var captionError = ""
+        session?.begin("Checking source captions")
         do {
             _ = try run(videoTool, youtubeOptions + [
                 "--no-playlist", "--skip-download", "--no-progress",
@@ -934,7 +943,7 @@ final class VideoModel: ObservableObject {
                     ])
                 }
                 let transcript = try localTranscription(
-                    audioPath: audioFile, outputFolder: videoFolder, ffmpeg: ffmpeg
+                    audioPath: audioFile, outputFolder: videoFolder, ffmpeg: ffmpeg, session: session
                 )
                 let displayTitle = cleanTitle.replacingOccurrences(of: "\n", with: " ")
                 let markdown = "# " + displayTitle + "\n\n" +
@@ -952,6 +961,7 @@ final class VideoModel: ObservableObject {
                 status = "TRANSCRIPT_NOT_CREATED\n" + error.localizedDescription
             }
         }
+        session?.begin("Saving media and transcript status")
         if !captionError.isEmpty {
             status += "\nCaption retrieval note: " + String(captionError.suffix(500))
         }
@@ -1014,10 +1024,17 @@ struct KnowledgeMultitoolBadge: View {
         Group {
             if let imageURL = Bundle.main.url(forResource: "HartBeatOS-KnowledgeMultitool", withExtension: "png"),
                let image = NSImage(contentsOf: imageURL) {
+                // The visible alpha bounds of the tilted bundled art are about
+                // 12 pt right of its canvas center. Center the artwork, not the canvas.
                 Image(nsImage: image).resizable().scaledToFit()
+                    .frame(width: 80, height: 95)
+                    .rotationEffect(.degrees(15))
+                    .offset(x: -12)
             } else {
                 Image(systemName: "wrench.and.screwdriver.fill")
                     .resizable().scaledToFit().foregroundStyle(.red)
+                    .frame(width: 80, height: 95)
+                    .rotationEffect(.degrees(15))
             }
         }
         .accessibilityLabel("The Swiss Army Knife of Knowledge Harvesting")
@@ -1027,6 +1044,8 @@ struct KnowledgeMultitoolBadge: View {
 
 enum HelpPage: String, Identifiable, Hashable {
     case about, instructions, installation, credits, dependencies, feedback, shareApp
+    case visualHowItWorks, localTranscriptionHowItWorks, urlVideoHowItWorks
+    case screenCaptureHowItWorks, systemAudioHowItWorks, screenshotHowItWorks
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -1037,6 +1056,12 @@ enum HelpPage: String, Identifiable, Hashable {
         case .dependencies: return "Software & Dependencies"
         case .feedback: return "Share Feedback"
         case .shareApp: return "Share This FREE App"
+        case .visualHowItWorks: return "How Intelligent Video Frame Harvester Works"
+        case .localTranscriptionHowItWorks: return "How Local Media Transcription Works"
+        case .urlVideoHowItWorks: return "How URL Video + Audio + Transcript Works"
+        case .screenCaptureHowItWorks: return CaptureHelpKind.screenVideo.title
+        case .systemAudioHowItWorks: return CaptureHelpKind.systemAudio.title
+        case .screenshotHowItWorks: return CaptureHelpKind.screenshot.title
         }
     }
 }
@@ -1126,7 +1151,8 @@ struct BundledHelpView: View {
         case .instructions: return read("USER_GUIDE", "md")
         case .installation: return read("INSTALL_MAC", "md")
         case .credits: return read("ThirdPartyNotices", "txt") + "\n\n──────── HartBeat OS source license ────────\n\n" + read("LICENSE", "txt")
-        case .about, .dependencies, .feedback, .shareApp: return ""
+        case .about, .dependencies, .feedback, .shareApp, .visualHowItWorks, .localTranscriptionHowItWorks, .urlVideoHowItWorks,
+             .screenCaptureHowItWorks, .systemAudioHowItWorks, .screenshotHowItWorks: return ""
         }
     }
 
@@ -1208,6 +1234,12 @@ struct InformationPageView: View {
         case .dependencies: DependenciesView(onClose: onClose)
         case .feedback: FeedbackChooserView(onClose: onClose)
         case .shareApp: ShareInvitationView(onClose: onClose)
+        case .visualHowItWorks: VisualExtractionHelpView(onClose: onClose)
+        case .localTranscriptionHowItWorks: LocalTranscriptionHelpView(onClose: onClose)
+        case .urlVideoHowItWorks: URLVideoHelpView(onClose: onClose)
+        case .screenCaptureHowItWorks: CaptureActionHelpView(kind: .screenVideo, onClose: onClose)
+        case .systemAudioHowItWorks: CaptureActionHelpView(kind: .systemAudio, onClose: onClose)
+        case .screenshotHowItWorks: CaptureActionHelpView(kind: .screenshot, onClose: onClose)
         case .instructions, .installation, .credits:
             BundledHelpView(page: page, onClose: onClose)
         }
@@ -1227,8 +1259,10 @@ struct AboutDownloaderView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("FREE knowledge capture and local speech transcription for macOS.")
+                    Text("FREE knowledge capture and local speech transcription.")
                         .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    Text("Current release: Apple Silicon macOS.")
+                        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                     HarvesterBrandStatement(compact: true)
                     Text(HarvesterBrand.description).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
@@ -1494,14 +1528,16 @@ final class CompactPresentation: ObservableObject {
     init() {
         let choice = KnowledgeAction.restored()
         selected = choice
-        setupExpanded = choice == .download
+        setupExpanded = choice.showsDirectDownloadSetup
+        visualExpanded = choice == .localVisual
     }
 
     // Selection is deliberately separate from execution.
     func choose(_ action: KnowledgeAction) {
         selected = action
         action.remember()
-        setupExpanded = action == .download
+        setupExpanded = action.showsDirectDownloadSetup
+        visualExpanded = action == .localVisual
         menuExpanded = false
     }
 }
@@ -1521,7 +1557,25 @@ struct ContentView: View {
     @StateObject private var whisperManager = WhisperManagerState()
     @StateObject private var creatorLibrary = CreatorLibraryModel()
     @StateObject private var visualKnowledge = VisualKnowledgeModel()
+    @AppStorage(KnowledgeAction.automaticVisualKey) private var autoVisual = false
+    private var showsVisualExtraction: Bool {
+        presentation.batchMode ? creatorLibrary.format == .video && creatorLibrary.platform.supported : activeAction.showsVisualExtraction
+    }
+    private func automaticHandler() -> VideoReadyHandler? {
+        guard autoVisual else { return nil }
+        let options = VisualOptions.saved()
+        let openDestination = VisualCompletionPolicy.openDestinationEnabled()
+        let visual = visualKnowledge
+        let display = presentation
+        return { video, destination, session in
+            display.visualExpanded = true
+            visual.startAutomatic(video: video, destination: destination, options: options, openDestination: openDestination, session: session)
+        }
+    }
     private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused || visualKnowledge.busy }
+    private var processingSession: ProcessingSession? {
+        model.processing ?? creatorLibrary.processing ?? visualKnowledge.processing
+    }
     private let platforms = ["Screen Capture", "YouTube", "Facebook", "Instagram", "X", "TikTok", "LinkedIn", "Reddit", "Substack"]
 
     private var activeAction: KnowledgeAction {
@@ -1549,6 +1603,7 @@ struct ContentView: View {
         case .local: return "Local Media — Generate Transcript Only"
         case .audio: return recording ? "Stop System Audio Capture" : "Podcast/Radio/System Audio Capture + Transcript"
         case .screenshot: return "Screen Shot"
+        case .localVisual: return "Local Video — Intelligent Frame Harvester"
         }
     }
 
@@ -1559,6 +1614,7 @@ struct ContentView: View {
         case .local: return .init(fill: Color(red: 0.00, green: 0.40, blue: 0.84), ink: .white)
         case .audio: return .init(fill: Color(red: 1.0, green: 0.68, blue: 0.20), ink: .black)
         case .screenshot: return .init(fill: Color(red: 1.0, green: 0.40, blue: 0.70), ink: .black)
+        case .localVisual: return .init(fill: Color(red: 0.49, green: 0.22, blue: 0.65), ink: .white)
         }
     }
 
@@ -1572,6 +1628,7 @@ struct ContentView: View {
             case .local: Image(systemName: "doc.text")
             case .audio: ReelToReelIcon().stroke(lineWidth: 1.15).frame(width: 21, height: 15)
             case .screenshot: Image(systemName: "camera")
+            case .localVisual: Image(systemName: "photo.on.rectangle.angled")
             }
         }
     }
@@ -1604,11 +1661,12 @@ struct ContentView: View {
         closeAuxiliaryWindows()
         presentation.menuExpanded = false
         switch presentation.selected {
-        case .download: if validDownloadURL { model.download() }
-        case .video: model.beginScreenCapture()
+        case .download: if validDownloadURL { model.download(onVideoReady: automaticHandler()) }
+        case .video: model.beginScreenCapture(onVideoReady: automaticHandler())
         case .local: model.transcriptOnly()
         case .audio: model.beginSystemAudioCapture()
         case .screenshot: model.captureStillImage()
+        case .localVisual: presentation.visualExpanded = true; visualKnowledge.choose()
         }
     }
 
@@ -1623,7 +1681,7 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 4) {
-            VStack(spacing: 0) {
+            VStack(spacing: 8) {
                 FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)
                 HartBeatLogo().frame(width: 220, height: 81)
             }
@@ -1631,9 +1689,7 @@ struct ContentView: View {
             Spacer(minLength: 4)
             Button { invitationWindow.show() } label: {
                 KnowledgeMultitoolBadge()
-                    .frame(width: 80, height: 95)
-                    .rotationEffect(.degrees(15))
-                    .frame(width: 80, height: 81)
+                    .frame(width: 80, height: 104)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1645,8 +1701,8 @@ struct ContentView: View {
             VStack(alignment: .trailing, spacing: 4) {
                 Button { openInformation(.shareApp) } label: {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 17, weight: .medium))
-                        .frame(width: 28, height: 24)
+                        .font(.system(size: 24, weight: .medium))
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1654,15 +1710,24 @@ struct ContentView: View {
                 .help("Share This FREE App")
                 .accessibilityLabel("Share This FREE App")
                 .disabled(appBusy)
+                .padding(.bottom, 8)
                 Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Toggle("Batch Mode", isOn: $presentation.batchMode).toggleStyle(.checkbox)
+                        .fixedSize(horizontal: true, vertical: false)
                         .help("Switch between single-item tools and Creator Library batch processing.")
                     Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
                 }.disabled(appBusy)
             }.layoutPriority(1)
         }
+    }
+
+    private var automaticVisualToggle: some View {
+        Toggle("Automatically Run Step 3 after video is harvested", isOn: $autoVisual)
+            .help("Harvest frames using saved Step 3 settings after a successful download or recording.")
+            .padding(.top, 5)
+            .disabled(appBusy)
     }
 
     private var downloadSetup: some View {
@@ -1675,13 +1740,14 @@ struct ContentView: View {
                     }.labelsHidden().frame(width: 146)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Video URL (optional for Screen Capture)").font(.caption).foregroundStyle(.secondary)
+                    Text("Video URL").font(.caption).foregroundStyle(.secondary)
                     HStack {
                         TextField("https://...", text: $model.url).textFieldStyle(.roundedBorder)
                         Button(model.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Paste" : "Clear") { model.pasteOrClearURL() }
                     }
                 }
             }.padding(.top, 6)
+            automaticVisualToggle
         } label: {
             HStack {
                 Label("Direct download setup", systemImage: "arrow.down.circle").font(.headline)
@@ -1706,7 +1772,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Knowledge Library (fixed name)").font(.caption.bold())
                 Text(LibraryDestination.name).font(.caption).textSelection(.enabled)
-                Text("All new output is saved inside this library. The master folder is remembered.").font(.caption).foregroundStyle(.secondary)
+                Text("All new output is saved inside this library. Parent folder is remembered.").font(.caption).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             HStack {
@@ -1718,12 +1784,24 @@ struct ContentView: View {
         .disabled(appBusy)
     }
 
+    private var captureHelpPage: HelpPage? {
+        switch activeAction {
+        case .video: return .screenCaptureHowItWorks
+        case .audio: return .systemAudioHowItWorks
+        case .screenshot: return .screenshotHowItWorks
+        case .localVisual: return .visualHowItWorks
+        default: return nil
+        }
+    }
+
     private var actions: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Selected action").font(.caption).foregroundStyle(.secondary)
-                Spacer()
+            HStack(alignment: .firstTextBaseline) {
+                Text(activeAction.selectedActionCaption).font(.caption.weight(.semibold)).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
                 Text("Last choice remembered").font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             HStack(spacing: 6) {
                 Button { executeSelected() } label: {
@@ -1739,6 +1817,39 @@ struct ContentView: View {
                     Label(presentation.menuExpanded ? "Close" : "Change", systemImage: presentation.menuExpanded ? "chevron.up" : "chevron.down")
                 }.disabled(appBusy)
                     .help("Choose a different action; choosing does not start it.")
+            }
+            if activeAction == .download {
+                HStack {
+                    Spacer()
+                    Button { openInformation(.urlVideoHowItWorks) } label: {
+                        Label("How It Works", systemImage: "info.circle").font(.caption)
+                    }.buttonStyle(.link)
+                    .help("Learn how URL video, audio and transcript harvesting works")
+                    .disabled(appBusy)
+                }
+            }
+            if activeAction == .local {
+                HStack {
+                    Spacer()
+                    Button { openInformation(.localTranscriptionHowItWorks) } label: {
+                        Label("How It Works", systemImage: "info.circle").font(.caption)
+                    }.buttonStyle(.link)
+                    .help("Learn how local audio and video transcription works")
+                    .disabled(appBusy)
+                }
+            }
+            if let page = captureHelpPage {
+                HStack {
+                    Spacer()
+                    Button { openInformation(page) } label: {
+                        Label("How It Works", systemImage: "info.circle").font(.caption)
+                    }.buttonStyle(.link)
+                    .help(page.title)
+                    .disabled(appBusy)
+                }
+            }
+            if activeAction.showsInlineAutomaticVisualOption {
+                automaticVisualToggle
             }
             if presentation.menuExpanded && !appBusy {
                 VStack(spacing: 5) {
@@ -1765,7 +1876,7 @@ struct ContentView: View {
     }
 
     private var donation: some View {
-        PanelDisclosure(number: 4, tint: .orange, isExpanded: $presentation.donationExpanded) {
+        PanelDisclosure(tint: .orange, isExpanded: $presentation.donationExpanded) {
             VStack(spacing: 6) {
                 Text("If our HartBeat OS Knowledge Harvester makes your life better, help us make the world a little better.")
                     .font(.caption).multilineTextAlignment(.center)
@@ -1783,8 +1894,15 @@ struct ContentView: View {
             }.padding(.top, 8)
         } label: {
             HStack {
-                Image(systemName: "heart.fill")
-                Text("Love our FREE App?").font(.headline)
+                Group {
+                    if let url = Bundle.main.url(forResource: "HartBeatOS-KnowledgeHarvester", withExtension: "icns"),
+                       let image = NSImage(contentsOf: url) {
+                        Image(nsImage: image).resizable().scaledToFit()
+                    } else {
+                        Image(systemName: "heart.fill").resizable().scaledToFit().foregroundStyle(.red)
+                    }
+                }.frame(width: 24, height: 24).accessibilityHidden(true)
+                Text("Love this FREE App?").font(.headline)
                 Text("Pay it forward.").font(.caption)
                 Spacer(minLength: 0)
             }
@@ -1796,15 +1914,19 @@ struct ContentView: View {
             header
             destination
             if presentation.batchMode {
-                CreatorLibraryView(batch: creatorLibrary, destination: model.folder)
+                CreatorLibraryView(batch: creatorLibrary, destination: model.folder, autoVisual: $autoVisual)
                     .disabled(visualKnowledge.busy || model.busy)
             } else {
-                downloadSetup
+                if activeAction.showsDirectDownloadSetup {
+                    downloadSetup
+                }
                 actions
             }
-            VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded)
+            if showsVisualExtraction || visualKnowledge.busy {
+                VisualKnowledgeView(model: visualKnowledge, destination: model.folder, otherBusy: model.busy || creatorLibrary.busy || creatorLibrary.paused, expanded: $presentation.visualExpanded, showHowItWorks: presentation.batchMode || activeAction != .localVisual, onHowItWorks: { openInformation(.visualHowItWorks) })
+            }
             if !presentation.batchMode { HStack(alignment: .top, spacing: 6) {
-                if model.busy { ProgressView().controlSize(.small) }
+                if model.busy && model.processing == nil { ProgressView().controlSize(.small) }
                 Text(model.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             } }
             donation
@@ -1823,7 +1945,14 @@ struct ContentView: View {
                 Color.clear.preference(key: CompactHeightKey.self, value: proxy.size.height)
             })
         }
-        .frame(width: 560, height: min(max(240, presentation.measuredHeight), max(240, min(650, (NSScreen.main?.visibleFrame.height ?? 740) - 90))))
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let session = processingSession {
+                ProcessingProgressView(session: session)
+                    .padding(.horizontal, 15).padding(.vertical, 6)
+                    .background(.regularMaterial)
+            }
+        }
+        .frame(width: 560, height: min(max(240, presentation.measuredHeight + (processingSession == nil ? 0 : 128)), max(240, min(650, (NSScreen.main?.visibleFrame.height ?? 740) - 90))))
         .onPreferenceChange(CompactHeightKey.self) { height in
             Task { @MainActor in
                 if abs(presentation.measuredHeight - height) > 1 { presentation.measuredHeight = height }
@@ -1846,10 +1975,11 @@ struct ContentView: View {
         .alert("Unable to download video directly", isPresented: $model.showCaptureFallback) {
             Button("Switch to Screen Capture") {
                 closeAuxiliaryWindows()
+                let failedURL = model.takeCaptureFallbackURL()
                 presentation.choose(.video)
-                DispatchQueue.main.async { model.beginScreenCapture() }
+                DispatchQueue.main.async { model.beginScreenCapture(sourceURL: failedURL, onVideoReady: automaticHandler()) }
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { _ = model.takeCaptureFallbackURL() }
         } message: {
             Text("The download engine could not process this URL. If you are authorized to record the video, continue using Screen Capture.")
         }

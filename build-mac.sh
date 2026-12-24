@@ -107,14 +107,19 @@ echo "=== Test source description and hashtags ==="
   -o "$STAGE/source-metadata-tests"
 "$STAGE/source-metadata-tests"
 mv "$STAGE/source-metadata-tests" "$ROOT/build/source-metadata-tests"
-echo "=== Test Intelligent Visual Knowledge Extraction ==="
+echo "=== Test Intelligent Video Frame Harvester ==="
 /usr/bin/xcrun swiftc -warnings-as-errors -parse-as-library -target arm64-apple-macos13.0 \
-  "$ROOT/VisualKnowledgePolicy.swift" "$ROOT/VisualKnowledgeEngine.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/Tests/VisualKnowledgeTests.swift" \
+  "$ROOT/ProcessingProgress.swift" "$ROOT/VisualKnowledgePolicy.swift" "$ROOT/VisualKnowledgeEngine.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/Tests/VisualKnowledgeTests.swift" \
   -o "$STAGE/visual-knowledge-tests"
 "$STAGE/visual-knowledge-tests"
 mv "$STAGE/visual-knowledge-tests" "$ROOT/build/visual-knowledge-tests"
 echo "=== Check SwiftUI source compatibility ==="
 /bin/bash "$ROOT/Tests/SwiftUICompatibilityTests.sh"
+/bin/bash "$ROOT/Tests/ProcessingProgressTests.sh"
+/usr/bin/xcrun swiftc -warnings-as-errors -parse-as-library -target arm64-apple-macos13.0 \
+  "$ROOT/ProcessingProgress.swift" "$ROOT/Tests/ProcessingProgressTests.swift" -o "$STAGE/processing-progress-tests"
+"$STAGE/processing-progress-tests"
+mv "$STAGE/processing-progress-tests" "$ROOT/build/processing-progress-tests"
 echo "=== Check compact interface source policy ==="
 /bin/bash "$ROOT/Tests/CompactInterfaceTests.sh"
 echo "=== Check illustrated Instructions ==="
@@ -137,20 +142,20 @@ echo "=== Test sharing invitation text ==="
 mv "$STAGE/share-invitation-tests" "$ROOT/build/share-invitation-tests"
 echo "=== Compile application (warnings are errors) ==="
 /usr/bin/xcrun swiftc -warnings-as-errors -O -parse-as-library -target arm64-apple-macos13.0 \
-  "$ROOT/main.swift" "$ROOT/ShareInvitationPolicy.swift" "$ROOT/ShareInvitationView.swift" "$ROOT/InvitationBranding.swift" "$ROOT/IllustratedInstructions.swift" "$ROOT/LibraryDestination.swift" "$ROOT/VisualKnowledgePolicy.swift" "$ROOT/VisualKnowledgeEngine.swift" "$ROOT/VisualKnowledgeView.swift" "$ROOT/SourceMetadata.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/CreatorLibraryEngine.swift" "$ROOT/CreatorLibraryView.swift" "$ROOT/CompactActionPolicy.swift" "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/ReleaseUpdateView.swift" "$ROOT/SystemAudioCapture.swift" "$ROOT/RecordingIndicatorPolicy.swift" "$ROOT/Capture.swift" "$ROOT/StillCapture.swift" "$ROOT/ScreenshotOutput.swift" "$ROOT/ScreenshotImageCodec.swift" "$ROOT/BackgroundRemoval.swift" "$ROOT/CaptureOptions.swift" "$ROOT/CaptureSource.swift" "$ROOT/RegionEditor.swift" "$ROOT/WhisperModelManager.swift" \
+  "$ROOT/main.swift" "$ROOT/ProcessingProgress.swift" "$ROOT/ProcessingProgressView.swift" "$ROOT/ShareInvitationPolicy.swift" "$ROOT/ShareInvitationView.swift" "$ROOT/InvitationBranding.swift" "$ROOT/IllustratedInstructions.swift" "$ROOT/LibraryDestination.swift" "$ROOT/VisualKnowledgePolicy.swift" "$ROOT/VisualKnowledgeEngine.swift" "$ROOT/VisualKnowledgeView.swift" "$ROOT/SourceMetadata.swift" "$ROOT/CreatorLibraryPolicy.swift" "$ROOT/CreatorLibraryStorage.swift" "$ROOT/CreatorLibraryEngine.swift" "$ROOT/CreatorLibraryView.swift" "$ROOT/CompactActionPolicy.swift" "$ROOT/ReleaseUpdatePolicy.swift" "$ROOT/ReleaseUpdateView.swift" "$ROOT/SystemAudioCapture.swift" "$ROOT/RecordingIndicatorPolicy.swift" "$ROOT/Capture.swift" "$ROOT/StillCapture.swift" "$ROOT/ScreenshotOutput.swift" "$ROOT/ScreenshotImageCodec.swift" "$ROOT/BackgroundRemoval.swift" "$ROOT/CaptureOptions.swift" "$ROOT/CaptureSource.swift" "$ROOT/RegionEditor.swift" "$ROOT/WhisperModelManager.swift" \
   -o "$BUNDLE/Contents/MacOS/HartBeatVideo"
 /usr/bin/plutil -lint "$ROOT/CaptureEntitlements.plist"
 /usr/bin/codesign --force --sign - --entitlements "$ROOT/CaptureEntitlements.plist" "$BUNDLE"
 /usr/bin/codesign --verify --strict --verbose=2 "$BUNDLE"
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE/Contents/Info.plist")
-[[ "$VERSION" == 1.8.2 ]]
+[[ "$VERSION" == 1.8.3 ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 if /usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist" >/dev/null 2>&1; then
     echo "Stable build must not contain a release-candidate marker." >&2; exit 1
 fi
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10853 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10874 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

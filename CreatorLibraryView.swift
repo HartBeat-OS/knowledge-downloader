@@ -11,7 +11,8 @@ final class CreatorLibraryModel: ObservableObject {
     @Published var scope: CreatorScope = .ten
     @Published var output: CreatorOutput = .video
     @Published var authorized = false
-    @Published private(set) var busy = false
+    @Published private(set) var busy = false { didSet { if !busy { processing = nil } } }
+    @Published private(set) var processing: ProcessingSession?
     @Published private(set) var scanning = false
     @Published private(set) var scan: CreatorScan?
     @Published var selected = Set<String>()
@@ -25,6 +26,10 @@ final class CreatorLibraryModel: ObservableObject {
     @Published private(set) var paused = false
     @Published var status = "Enter a creator URL to get started."
     private var finished = Set<String>()
+    private var automaticOptions: VisualOptions?
+    private var automaticDestination: String?
+    private var automaticOpenDestination = false
+    private var automaticPackagesSaved = 0
 
     var local: Bool { platform == .local }
     var canScan: Bool {
@@ -64,6 +69,7 @@ final class CreatorLibraryModel: ObservableObject {
         let path = source, isLocal = local, mode = format, selectedPlatform = platform
         busy = true; scanning = true; scan = nil; rows = []; pending = []; selected = []; finished = []
         completed = 0; skipped = 0; failures = [:]; status = "Scanning metadata; no media downloads."
+        processing = ProcessingSession("Scanning creator metadata")
         Task {
             do {
                 let result = try await Task.detached(priority: .userInitiated) {
@@ -102,8 +108,12 @@ final class CreatorLibraryModel: ObservableObject {
         try CreatorLibraryEngine.writeJSON(CreatorBatchState(state: state, pending: pending.map(\.id), completed: completed, failed: failures.count, skipped: skipped, updatedAt: Date()), to: scan.root.appendingPathComponent("batch-status.json"))
         try CreatorLibraryEngine.writeJSON(failures, to: scan.root.appendingPathComponent("batch-failures.json"))
     }
-    func begin() {
+    func begin(autoVisual: Bool, options: VisualOptions, destination: String) {
         guard eligible else { return }
+        automaticOptions = autoVisual && format == .video ? options : nil
+        automaticDestination = destination
+        automaticOpenDestination = automaticOptions != nil && VisualCompletionPolicy.openDestinationEnabled()
+        automaticPackagesSaved = 0
         pending = rows.filter { selected.contains($0.id) && !finished.contains($0.id) }
         guard !pending.isEmpty else { return }
         run()
@@ -112,23 +122,45 @@ final class CreatorLibraryModel: ObservableObject {
     private func run() {
         guard let scan, !busy, authorized else { return }
         let mode = format
+        let visualOptions = automaticOptions
+        let visualDestination = automaticDestination
         guard VideoModel.localWhisperModel() != nil, (try? CreatorLibraryEngine.tool("whisper-cli")) != nil else {
             status = "Select and test a Whisper model in Settings > Whisper Transcription Model Manager first."; return
         }
         busy = true; paused = false; pauseRequested = false; stopRequested = false
+        let session = ProcessingSession("Preparing batch processing")
+        processing = session
+        let total = pending.count
         Task {
+            var folderToOpen: URL?
             do {
                 try persist(scan, state: "running")
                 while let item = pending.first, !pauseRequested, !stopRequested {
                     status = "Processing: " + item.title
+                    session.setItem("Item " + String(total - pending.count + 1) + " of " + String(total) + " in this run")
+                    session.begin("Preparing batch item")
                     if CreatorLibraryEngine.receipt(item, scan: scan, output: mode) != nil {
                         skipped += 1
                     } else {
                         do {
-                            try await Task.detached(priority: .userInitiated) {
-                                try CreatorLibraryEngine.runItem(item, root: scan.root, output: mode)
+                            let committed = try await Task.detached(priority: .userInitiated) {
+                                try CreatorLibraryEngine.runItem(item, root: scan.root, output: mode, session: session)
                             }.value
                             completed += 1
+                            if mode == .video, let visualOptions, let visualDestination {
+                                status = "Harvesting video frames: " + item.title
+                                do {
+                                    _ = try await Task.detached(priority: .userInitiated) {
+                                        try await VisualKnowledgeEngine.extract(video: committed.appendingPathComponent("video.mp4"),
+                                            destination: visualDestination,
+                                            options: visualOptions, whisperModel: VideoModel.localWhisperModel(),
+                                            session: session, reuseExistingTranscript: true) { _, _ in }
+                                    }.value
+                                    automaticPackagesSaved += 1
+                                } catch {
+                                    failures[item.id] = "Video retained; Step 3 failed: " + CreatorPolicy.safeText(error.localizedDescription)
+                                }
+                            }
                         } catch {
                             failures[item.id] = CreatorPolicy.safeText(error.localizedDescription)
                             // Stop remote queue on any extraction/processing error rather than hammer a service.
@@ -137,21 +169,27 @@ final class CreatorLibraryModel: ObservableObject {
                     }
                     finished.insert(item.id)
                     pending.removeFirst()
+                    session.begin("Updating completed-item index")
                     try await Task.detached { try CreatorLibraryEngine.updateIndex(scan) }.value
                     try persist(scan, state: "running")
                 }
                 paused = pauseRequested && !stopRequested && !pending.isEmpty
                 let state = stopRequested ? "stopped" : paused ? "paused" : "finished"
                 try persist(scan, state: state)
-                status = "\(state.capitalized) · \(completed) completed · \(skipped) skipped · \(failures.count) failed."
+                folderToOpen = VisualCompletionPolicy.batchFolder(root: scan.root, finished: state == "finished",
+                    packagesSaved: automaticPackagesSaved, enabled: automaticOpenDestination)
+                status = "\(state.capitalized) · \(completed) media items completed · \(skipped) skipped · \(failures.count) errors (including Step 3)."
                 if !pending.isEmpty && !paused { status += " Rescan to continue remaining items." }
-                if !failures.isEmpty { status += " See batch-failures.json; incomplete work is retained in hidden staging folders." }
+                if !failures.isEmpty { status += " See batch-failures.json. Completed media is retained; retry failed Step 3 with Local Video — Intelligent Frame Harvester. Other incomplete work stays in hidden staging folders." }
             } catch {
                 paused = false
                 status = "Batch interrupted: " + error.localizedDescription + ". Committed items are preserved; rescan before retrying."
             }
             busy = false
             pauseRequested = false; stopRequested = false
+            if let folderToOpen, !NSWorkspace.shared.open(folderToOpen) {
+                status += " Packages saved; Finder could not open the library. Use Open Library."
+            }
         }
     }
     func openLibrary() { if let scan { NSWorkspace.shared.open(scan.root) } }
@@ -161,6 +199,7 @@ final class CreatorLibraryModel: ObservableObject {
 struct CreatorLibraryView: View {
     @ObservedObject var batch: CreatorLibraryModel
     let destination: String
+    @Binding var autoVisual: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             PanelDisclosure(number: 2, tint: .green, isExpanded: $batch.expanded) {
@@ -205,6 +244,9 @@ struct CreatorLibraryView: View {
                         Picker("Save as", selection: Binding(get: { batch.output }, set: { value in batch.output = value; batch.invalidate() })) {
                             ForEach(CreatorOutput.allCases) { Text($0.rawValue).tag($0) }
                         }
+                    }
+                    if batch.format == .video {
+                        Toggle("Automatically Run Step 3 after each video is harvested", isOn: $autoVisual)
                     }
                     Text(batch.local ? "Existing files stay unchanged; transcripts go to Destination folder." : "Up to 100 source entries inspected; unknown dates last.").font(.caption).foregroundStyle(.secondary)
                     Toggle("I am authorized to access and process this media", isOn: $batch.authorized)
@@ -252,7 +294,7 @@ struct CreatorLibraryView: View {
                 }
                 if !batch.busy && !batch.paused {
                     HStack {
-                        Button("Start Selected Batch") { batch.begin() }.disabled(!batch.eligible).buttonStyle(.borderedProminent)
+                        Button("Start Selected Batch") { batch.begin(autoVisual: autoVisual, options: VisualOptions.saved(), destination: destination) }.disabled(!batch.eligible).buttonStyle(.borderedProminent)
                         Spacer()
                         Button("Open Library") { batch.openLibrary() }
                     }
@@ -260,7 +302,6 @@ struct CreatorLibraryView: View {
             }
             if batch.busy || batch.paused {
                 HStack {
-                    if batch.busy { ProgressView().controlSize(.small) }
                     if batch.paused { Button("Resume") { batch.resume() } }
                     if !batch.scanning {
                         if !batch.paused { Button("Pause After Item") { batch.requestPause() }.disabled(batch.pauseRequested || batch.stopRequested) }

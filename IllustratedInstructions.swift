@@ -150,7 +150,7 @@ struct IllustratedGuidePanel: View {
                       detail: "Capture authorized media, transcribe speech, extract useful visuals and retain source context when available.", tint: .green)
             GuideArrow()
             GuideTile(icon: "folder", title: "Your local knowledge library",
-                      detail: "Organized files on your Mac. Optionally extract visuals from saved video and create an AI Knowledge Package.", tint: .purple)
+                      detail: "Organized files on your local computer. Optionally extract visuals from saved video and create an AI Knowledge Package.", tint: .purple)
             GuideArrow()
             GuideTile(icon: "archivebox", title: "AI Knowledge Package",
                       detail: "Timestamped snapshots, available transcript and source context; optional compact ZIP for an AI tool.", tint: .orange)
@@ -177,7 +177,7 @@ struct IllustratedGuidePanel: View {
             }
             GuideArrow()
             GuideTile(icon: "folder", title: "One destination library",
-                      detail: "Outputs are filed by source or capture type. Visual extraction is a separate, optional step on existing videos.", tint: .blue)
+                      detail: "Outputs are filed by source or capture type. Video frame harvesting is a separate, optional step on existing videos.", tint: .blue)
         }
     }
 
@@ -216,7 +216,7 @@ struct IllustratedGuidePanel: View {
                         file("hashtags.txt", 3, "number", .green)
                         file("source-url.txt", 3, "link", .teal)
                         file("metadata.json", 3, "doc.badge.gearshape", .secondary)
-                        folder("AI Knowledge Package", 3, detail: "If visual extraction is run")
+                        folder("AI Knowledge Package", 3, detail: "If Step 3 is run")
                     }
                 }
                 folder("Video Title - source ID", 1, detail: "Single URL download, directly inside platform")
@@ -267,13 +267,13 @@ struct IllustratedGuidePanel: View {
                 file("transcript.md", 2)
                 file("metadata.json", 2, "doc.badge.gearshape", .secondary)
             }
-            GuideFolder("Visual Knowledge", detail: "Visual extraction from an external local video") {
+            GuideFolder("Visual Knowledge", detail: "Harvested frames from an external local video") {
                 folder("Video filename", 0)
                 file("knowledge-package.md", 1)
                 file("snapshot-index.json", 1, "doc.badge.gearshape", .secondary)
                 folder("Snapshots", 1)
                 file("0001_00-00-00-000.jpg", 2, "photo", .purple)
-                file("AI-Knowledge-Package.zip", 1, "archivebox", .orange, detail: "If ZIP requested")
+                file("AI-Knowledge-Feed-Package.zip", 1, "archivebox", .orange, detail: "If ZIP requested")
                 caption("For an existing library video.mp4, the AI Knowledge Package folder sits next to that video instead.")
             }
         }
@@ -294,14 +294,14 @@ struct IllustratedGuidePanel: View {
             file("transcript-timestamped.srt / .md · captions.srt", 0, "clock", .purple, detail: "Available timed speech cues; Markdown version is used in ZIP.")
             file("metadata.json / capture-metadata.json / creator-index.json", 0, "doc.badge.gearshape", .secondary, detail: "Capture details, source identity or batch records, depending on the workflow.")
             file("media-status.txt / transcript-status.txt / batch-status.json / batch-failures.json", 0, "exclamationmark.circle", .secondary, detail: "Check these if an output is missing; a file name alone does not prove success.")
-            file("AI-Knowledge-Package.zip", 0, "archivebox", .orange, detail: "Optional knowledge-only export; no original video or audio.")
+            file("AI-Knowledge-Feed-Package.zip", 0, "archivebox", .orange, detail: "Optional knowledge-only export; no original video or audio.")
         }
         .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.055)))
     }
 
     private var package: some View {
         VStack(spacing: 8) {
-            GuideTile(icon: "film", title: "Choose a saved video", detail: "Intelligent visual extraction is a separate step. Up to 20 input videos, 4 hours and 2,000 snapshots per video.", tint: .purple)
+            GuideTile(icon: "film", title: "Choose a saved video", detail: "Choose Local Video — Intelligent Frame Harvester, or enable automatic Step 3 in Direct download setup, beneath Screen Capture, or in video-output Batch Mode. Manual runs accept up to 20 input videos; 4 hours and 2,000 snapshots per video.", tint: .purple)
             GuideArrow()
             LazyVGrid(columns: tiles, spacing: 8) {
                 GuideTile(icon: "photo.on.rectangle", title: "Intelligent / Fixed / Hybrid", detail: "Collect stable visual changes, interval frames, or both. Number and timestamp the snapshots.", tint: .purple)
@@ -314,7 +314,7 @@ struct IllustratedGuidePanel: View {
             }
             caption("No MP3, MP4, raw JSON or SRT in the ZIP. Contents are verified before saving; available text differs by source.")
             GuideArrow()
-            GuideTile(icon: "checkmark.shield", title: "Review, then use with your AI", detail: "Unzip if needed. Give supported files to your chosen AI tool, ask it to cite source and timestamps, and verify findings against the original. Nothing is uploaded automatically.", tint: .green)
+            GuideTile(icon: "checkmark.shield", title: "Review, then use with your AI", detail: "Open the completed folder automatically using the remembered Step 3 checkbox, or use Show Packages. Unzip if needed. Give supported files to your chosen AI tool, ask it to cite source and timestamps, and verify findings against the original. Nothing is uploaded automatically.", tint: .green)
         }
     }
 

@@ -26,6 +26,38 @@ struct VisualOptions: Codable, Sendable {
     let recognizeText: Bool
     let timestampTranscript: Bool
     let zip: Bool
+
+    static func saved(in defaults: UserDefaults = .standard) -> Self {
+        func enabled(_ key: String) -> Bool { defaults.object(forKey: key) == nil || defaults.bool(forKey: key) }
+        let interval = defaults.object(forKey: "ivkeInterval") == nil ? 10 : defaults.integer(forKey: "ivkeInterval")
+        return Self(mode: VisualMode(rawValue: defaults.string(forKey: "ivkeMode") ?? "") ?? .smart,
+                    sensitivity: VisualSensitivity(rawValue: defaults.string(forKey: "ivkeSensitivity") ?? "") ?? .balanced,
+                    interval: min(600, max(1, interval)),
+                    format: VisualImageFormat(rawValue: defaults.string(forKey: "ivkeFormat") ?? "") ?? .jpeg,
+                    recognizeText: enabled("ivkeOCR"), timestampTranscript: enabled("ivkeTimestampTranscript"),
+                    zip: enabled("ivkeZip"))
+    }
+}
+// Finder behavior is a UI preference, deliberately excluded from the exported VisualOptions manifest.
+enum VisualCompletionAction: Equatable {
+    case open(URL)
+    case reveal([URL])
+}
+enum VisualCompletionPolicy {
+    static let openDestinationKey = "ivkeOpenDestinationAfterHarvest"
+    static func openDestinationEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: openDestinationKey) == nil || defaults.bool(forKey: openDestinationKey)
+    }
+    static func singleAction(outputs: [URL], automatic: Bool, cancelled: Bool, enabled: Bool) -> VisualCompletionAction? {
+        guard enabled, !cancelled, let first = outputs.first else { return nil }
+        if outputs.count > 1 { return .reveal(outputs) }
+        // A newly acquired video lives beside its package. For a standalone run, open the package itself.
+        return .open(automatic ? first.deletingLastPathComponent() : first)
+    }
+    static func batchFolder(root: URL, finished: Bool, packagesSaved: Int, enabled: Bool) -> URL? {
+        guard finished, packagesSaved > 0, enabled else { return nil }
+        return root
+    }
 }
 struct VisualFingerprint: Sendable {
     let pixels: [UInt8]

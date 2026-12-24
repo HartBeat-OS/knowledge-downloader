@@ -1,3 +1,117 @@
+# v1.8.3 — stable source edition (build 10874)
+
+- Promote founder-approved RC20 to stable. Include RC1–RC20 improvements: contextual help for all six actions, measured processing feedback, Intelligent Video Frame Harvester and optional automated Step 3, remembered Finder opening, new AI-Knowledge-Feed-Package.zip filename, clearer mode-specific controls, and refined HartBeat OS invitation and header.
+- Stable build identity and update recognition, backup-preserving installer compatibility, and synchronized documentation. No new harvesting engine changes in stable promotion. See [release notes](docs/releases/v1.8.3.md).
+
+# v1.8.3 RC20 — development candidate (build 10873)
+
+- URL Video + Audio + Transcript now instructs users to paste the video URL in Step 2, then click the button below. Keep the shorter numbered instruction for the other actions; allow the longer text to wrap without truncation.
+- Rename newly generated knowledge-only ZIPs to AI-Knowledge-Feed-Package.zip; align the ZIP checkbox, progress text, contextual and illustrated help, and documentation. No migration: existing ZIPs, package directories, inner archive filenames and contents remain unchanged.
+
+# v1.8.3 RC19 — development candidate (build 10872)
+
+- Add remembered, initially checked Open destination folder after Step 3. On completed harvesting, automatically open the acquired media folder (for automatic single jobs), the generated package (single local video), or reveal multiple completed packages. Video-output Batch Mode opens the creator library once at a completed batch, never mid-batch. No launch on cancellation, stop, pause, no saved packages or opt-out. Preserve manual Show Packages/Open Library and existing media/output settings.
+- Keep this UI preference outside the package manifest. Propagate explicit cancellation status and test completion policies; no changes to capture, transcription, frame selection, ZIP format, or permissions.
+
+# v1.8.3 RC18 — development candidate (build 10871)
+
+- Replace the selected-action caption with 2 > Click/tap on the button below for non-URL single actions, and omit the numeral for URL Video (its download panel is already Step 2). Improve caption contrast and weight in light/dark appearance. Preserve the existing actions, layout logic, processing and preferences.
+
+# v1.8.3 RC17 — development candidate (build 10870)
+
+- Show Direct download setup and Video URL only for URL Video + Audio + Transcript. Other single actions retain a numbered Step 2 action area with no unrelated download controls. Screen Capture retains the shared remembered automatic Step 3 option beneath its action and help. Preserve contextual Step 3, Batch Mode and all six How It Works guides.
+- Isolate recording source attribution from download state. Manual recording starts with a blank optional source URL; explicit failed-download fallback prefills only that failed URL. Recording source edits never overwrite the download form.
+- Update guides and build/install identity; preserve stable v1.8.2 and existing media processing, permission policy and storage.
+
+# v1.8.3 RC16 — development candidate (build 10869)
+
+- Standardize the feature name as Intelligent Video Frame Harvester, selected action as Local Video — Intelligent Frame Harvester, and start command as Harvest Video Frames. Align help, progress copy, illustrated instructions, About and current README/user guide. Retain technical extraction terminology, original branding tagline and all existing extraction behavior.
+
+# v1.8.3 RC15 — development candidate (build 10868)
+
+- Place the Local Video How It Works link beneath Change like the other Single Mode actions. Remove the duplicate link beneath Choose Videos for Local Video only; retain the separate Step 3 help in other workflows. No extraction or capture behavior changes.
+
+# v1.8.3 RC14 — development candidate (build 10867)
+
+- Add independent contextual How It Works help for Screen Capture + Audio + Transcript, Podcast/Radio/System Audio Capture + Transcript and Screen Shot. Describe capture modes, native frameworks, media processing, optional narration/transcript/clipboard, output folders, local processing, access/privacy, timing and accuracy limitations. Update Instructions.
+- No actual capture, transcription, background-removal, clipboard, permissions, storage or workflow changes. Stable v1.8.2 unchanged; native and founder visual acceptance pending.
+
+# v1.8.3 RC13 — development candidate (build 10866)
+
+- Add contextual How It Works link for URL Video + Audio + Transcript and modeless help with supported sources, yt-dlp, FFmpeg/FFprobe, caption-first/local Whisper, library outputs, optional automatic Step 3, timing, authorized use and limitations. Match user guide.
+- No acquisition, transcription, extraction, storage or permissions changes. Stable v1.8.2 unchanged; native and founder visual acceptance pending.
+
+# v1.8.3 RC12 — development candidate (build 10865)
+
+- Add contextual How It Works link under Local Media — Generate Transcript Only and an independent scrollable, resizable help window with format examples, local FFmpeg/Whisper pipeline, Markdown output, privacy, timing and accuracy guidance. Update the user guide.
+- No transcription, media compatibility, capture, storage, or workflow changes. Stable v1.8.2 unchanged; native and founder visual acceptance pending.
+
+# v1.8.3 RC11 — development candidate (build 10864)
+
+- Change automatic Step 3 checkbox wording to “Automatically Run Step 3 after video is harvested”; Batch Mode reads “Automatically Run Step 3 after each video is harvested.” Align user guide.
+- Copy only; existing conditional visibility, remembered default-off preference, successful-save trigger, and extraction behavior unchanged.
+- Stable v1.8.2 unchanged; native build and founder acceptance pending.
+
+# v1.8.3 RC10 — development candidate (build 10863)
+
+- Center the actual visible multitool artwork within its hover highlight; preserve the existing 80×95 pt artwork and 15° tilt. Restore compact header width and prevent the Batch Mode label from wrapping.
+- Preserve RC9 feedback/share spacing and parent-folder wording. No capture, extraction, storage, links or permission changes.
+- Stable v1.8.2 unchanged; native build and founder visual acceptance pending.
+
+# v1.8.3 RC9 — development candidate (build 10862)
+
+- Add spacing between the feedback hover highlight and logo, enlarge the multitool hover target without changing artwork size or tilt, and center the existing share glyph in an expanded hover target with clearance below.
+- Destination Parent Folder now says “Parent folder is remembered.” Existing routing, permissions, settings, links, and capture/extraction behavior are unchanged.
+- Stable v1.8.2 unchanged; native and founder visual acceptance pending.
+
+# v1.8.3 RC8 — development candidate (build 10861)
+
+- Contextual Step 3 for the two video-acquisition actions, video-output batch, and new Local Video — Intelligent Frame Extraction action. No Step 3 for audio, transcript-only or still-image actions. Unnumbered donation panel with bundled branded red-heart icon and Love this FREE App? Pay it forward.
+- Opt-in default-off remembered automatic handoff after successful video acquisition; snapshot saved Step 3 settings at start, reuse transcript/cues, maintain shared progress, keep original media on extraction failure. Batch processes newly committed videos serially; pause/stop after current item. No provider inference or new dependencies.
+- Stable v1.8.2 unchanged; native and founder acceptance pending.
+
+# v1.8.3 RC7 — development candidate (build 10860)
+
+- Rename section 3 to Intelligent Video Frame Extraction, the start action to Extract Video Frames, and the help window to How Intelligent Video Frame Extraction Works. Align README, About and instructions. Visual knowledge remains the purpose and output of the feature.
+- No extraction engine, timer, capture, platform support or dependency changes. Stable v1.8.2 remains unchanged.
+
+# v1.8.3 RC6 — development candidate (build 10859)
+
+- Use platform-neutral wording (“your computer,” “your local computer,” “supported computer”) in visual knowledge help, processing timer, model memory guidance, audio-capture descriptions, permission prompt, illustrated instructions and general product documentation.
+- Preserve explicit current Apple Silicon/macOS compatibility, platform-specific setup/permission explanations and native technical dependencies. No cross-platform development or changes to processing behavior. Stable v1.8.2 remains unchanged.
+
+# v1.8.3 RC5 — development candidate (build 10858)
+
+- Add the “Go Beyond Prompting / Feed Your AI with Visual Knowledge” opening to How It Works and document the prompt + transcript + selected images workflow, including silent/slide-only media. Explain that supported local extraction uses no AI provider tokens while later use with an external AI may incur charges. Avoid universal video capability or guaranteed quality/savings claims.
+- Retain existing RC4 accuracy, hardware guidance, timer and all processing behavior. No changes to dependencies. Stable v1.8.2 remains unchanged.
+
+# v1.8.3 RC4 — development candidate (build 10857)
+
+- Expand How It Works with a clear distinction between sampled frames and saved images, the one-hour/40-slide example, extraction modes, sensitivity guidance, snapshot safeguards and an illustrative hands-on time comparison (not a tested speed benchmark).
+- Add estimated human time saved to the shared timer during measured visual analysis or Whisper transcription: covered media time at 1× minus elapsed current-stage time, clamped at zero, hidden for unknown/stale progress and unrelated stages. Do not combine stages or claim measured labor.
+- Explain hardware-dependent local processing time in the timer and How It Works, with practical guidance to wait, reduce competing workloads or consider faster hardware for frequent large jobs.
+- Show a prominent accuracy notice for all visual extraction modes in the panel and How It Works: some meaningful material may be missed; verify against original media.
+- Preserve RC3's extraction, ETA and capture behavior. No dependency changes. Stable v1.8.2 remains unchanged.
+
+# v1.8.3 RC3 — development candidate (build 10856)
+
+- Add a conspicuous How It Works link below Choose Videos, opening a native resizable and scrollable offline explanation of frame extraction, OCR, selection modes and image/ZIP outputs.
+- Add a pinned shared processing panel with monotonic elapsed time, current stage, available media duration, measured progress and conservative stage-only ETA. Insufficient/stale progress shows an honest waiting state; no simulated total percentages or countdowns.
+- Instrument yt-dlp current-stream downloads, FFmpeg processing, local Whisper progress, batch item/index stages, visual samples and image export. Archive compression and unknown external-tool progress retain live elapsed time. Model Manager also uses the shared panel.
+- Preserve recording timer/stop controls, pause/stop/cancel boundaries, original media, previous invitation and links, local processing and existing dependencies. Native build and founder GUI/runtime acceptance required; stable v1.8.2 remains unchanged.
+
+# v1.8.3 RC2 — development candidate (build 10855)
+
+- Distinguish the FREE standalone Knowledge Harvester from the broader HartBeat OS Business AI Appliance vision in the multitool invitation, with the approved origin story, separate sections and a gold divider.
+- Place the original CrowdBuild artwork with the broader vision; retain all five full-size artwork viewers and the mission example.
+- Correct the invitation's architect attribution to https://hartbeatos.com/about/ (matching About); preserve all other destinations.
+- Retain enlarged Share icon from RC1, native resizable windows and all previous capture behavior. Version-match the source build and backup-preserving installation. Stable v1.8.2 remains unchanged.
+
+# v1.8.3 RC1 — development candidate (build 10854)
+
+- Enlarge the main-header Share This FREE App icon from 17 to 24 points, expand its clickable area from 28 × 24 to 38 × 32 points, and add six points of clearance below the control before the application name.
+- Preserve native Share invitation behavior, copy semantics, feedback, capture workflows, permissions and dependencies. Public stable v1.8.2 remains unchanged; no new platform work.
+
 # v1.8.2 — stable source edition (build 10853)
 
 - Promote RC3 to stable release without a candidate marker. Preserve the tested single editable Share Message workflow, greeting, compatibility note and visible public repository URL; retain existing capture and local processing features.

@@ -6,7 +6,7 @@ Thank you for helping make this free knowledge-harvesting app better. Developers
 
 ## Start here
 
-- Read [Instructions](USER_GUIDE.md), [Setup & Installation](INSTALL_MAC.md) and the [release notes](docs/releases/v1.8.2.md).
+- Read [Instructions](USER_GUIDE.md), [Setup & Installation](INSTALL_MAC.md) and the [release notes](docs/releases/v1.8.3.md).
 - Look for similar [issues](https://github.com/HartBeat-OS/knowledge-harvester/issues) before filing a new one.
 - For bugs, describe expected/actual behavior, reproducible steps, exact app version/build, macOS version, Mac chip and relevant tool versions. Include only minimal, sanitized logs and authorized sample media. Never post private URLs, credentials, cookies, client data or personal recordings. GitHub Issues and pull requests are public.
 - For features, explain the problem and the proposed user workflow; identify limitations, permissions, offline behavior and likely test cases.
@@ -16,7 +16,7 @@ Thank you for helping make this free knowledge-harvesting app better. Developers
 1. Fork the repository or use a maintainer-authorized development branch. Keep unrelated changes separate.
 2. Use an Apple Silicon Mac with the appropriate macOS SDK; follow the version-matched setup guide.
 3. Run `bash build-mac.sh` on a fresh source checkout. Compilation uses warnings as errors; automated Swift and shell tests run before producing the locally signed app. This build does not install into /Applications.
-4. Exercise the affected workflows on macOS; record the exact commit, test cases, results and limitations. Include regression tests for policy changes. The [RC3 checklist](V1.8.2-RC3-TEST-PLAN.md) covers the Share Message UI; earlier RC plans record other targeted checks.
+4. Exercise the affected workflows on macOS; record the exact commit, test cases, results and limitations. Include regression tests for policy changes. The [RC20 checklist](V1.8.3-RC20-TEST-PLAN.md) covers URL-mode instructions and ZIP naming; earlier RC plans record other targeted checks.
 5. Open a focused pull request against the current development target. Explain changes, evidence, privacy/security impact, dependencies or licensing impact, and any untested paths. Maintainers review changes before inclusion; no merge or release is implied by a submitted PR.
 
 ### Design principles

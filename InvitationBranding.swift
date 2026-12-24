@@ -24,7 +24,13 @@ enum HarvesterBrand {
     static let architect = "Architect 0000 · HartBeat OS, Inc."
     static let collaboration = "Envisioned by One. Built by Many. Used by All."
     static let developerInvitation = "Developers worldwide are invited to explore our CrowdBuild initiative and help shape the future of AI."
-    static let freeAppMessage = "We created this FREE app to help developers, researchers, and content creators worldwide save time, turn knowledge into valuable AI Feed, and create better anything in the Age of AI."
+    static let harvesterOrigin = "We originally created HartBeat OS Knowledge Harvester for ourselves while developing the HartBeat OS Business AI Appliance."
+    static let harvesterNeed = "We needed a powerful tool to feed our development AI with the latest knowledge from videos, transcripts, images, audio and research materials."
+    static let harvesterRealization = "When we realized how indispensable this app had become in helping us build a Business AI Operating System, we asked ourselves:"
+    static let harvesterQuestion = "If it empowered us to build HartBeat OS, imagine what it could empower you to create."
+    static let harvesterAudience = "Whether you're a content creator, researcher, writer, website designer, software developer, entrepreneur or business professional, better knowledge can empower you and your AI to create better anything."
+    static let harvesterGift = "That's why we decided to make this app available to everyone — absolutely FREE — as our contribution toward building a better world in the Age of AI."
+    static let broaderVision = "If you love our Knowledge Harvester, we believe you'll love discovering the greater innovation that inspired its creation."
 
     static func accent(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? Color(red: 0.94, green: 0.78, blue: 0.48) : Color(red: 0.43, green: 0.28, blue: 0.08)
@@ -405,7 +411,7 @@ struct HartBeatMissionExample: View {
             if compact {
                 Text("The HartBeat OS vision").font(.headline).foregroundStyle(accent)
             } else {
-                Text("Here is a glimpse of the AI workforce we are building for your business.").foregroundStyle(.secondary)
+                Text("Here is a glimpse of the AI-powered workforce we are building for your business.").foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 5) {
                 if !compact { Text("IMAGINE SAYING").font(.caption.bold()).foregroundStyle(accent) }
@@ -455,7 +461,7 @@ struct HartBeatArchitectAttribution: View {
     let compact: Bool
 
     private var attributionLink: some View {
-        Link(destination: compact ? HarvesterBrand.about : HarvesterBrand.homepage) {
+        Link(destination: HarvesterBrand.about) {
             VStack(alignment: compact ? .center : .leading, spacing: 4) {
                 HStack(spacing: 5) {
                     Text(HarvesterBrand.attribution).font(.headline)
@@ -470,7 +476,7 @@ struct HartBeatArchitectAttribution: View {
         }
         .buttonStyle(.plain)
         .modifier(InvitationHotSurface())
-        .help(compact ? "About Richard Hart and HartBeat OS" : "Visit HartBeatOS.com")
+        .help("About Richard Hart and HartBeat OS")
         .accessibilityLabel(HarvesterBrand.attribution + ", " + HarvesterBrand.architect)
     }
 
@@ -653,6 +659,57 @@ struct KnowledgeInvitationView: View {
     let onOpenArtwork: (InvitationArtwork) -> Void
     @Environment(\.colorScheme) private var scheme
 
+    // The free standalone app and the separate Business AI Appliance vision
+    // are intentionally presented as two distinct sections.
+    private var knowledgeHarvesterSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("HartBeat OS Knowledge Harvester").font(.title2.bold())
+            Text("Our FREE contribution to the world")
+                .font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
+            HarvesterBrandStatement(compact: false)
+            Text(HarvesterBrand.harvesterOrigin)
+            Text(HarvesterBrand.harvesterNeed)
+            Text(HarvesterBrand.harvesterRealization)
+            Text(HarvesterBrand.harvesterQuestion)
+                .font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
+            Text(HarvesterBrand.harvesterAudience)
+            Text(HarvesterBrand.harvesterGift)
+            Divider()
+            Text(HarvesterBrand.philosophy).font(.callout.bold())
+                .foregroundStyle(HarvesterBrand.accent(scheme))
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.secondary.opacity(0.06)))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HarvesterBrand.gold.opacity(0.45), lineWidth: 1))
+    }
+
+    private func widerVisionSection(stacked: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("From Our FREE App to Our Bigger Vision").font(.title3.bold())
+                .foregroundStyle(HarvesterBrand.accent(scheme))
+                .fixedSize(horizontal: false, vertical: true)
+            Text(HarvesterBrand.broaderVision).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Discover HartBeat OS").font(.system(size: 26, weight: .bold))
+                Text("The Swiss Army Knife for Business AI.").font(.title2.bold())
+                    .foregroundStyle(HarvesterBrand.accent(scheme))
+                Text("HartBeat OS Business AI Appliance").font(.callout).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            InvitationArtworkButton(artwork: .crowdBuild, onOpen: onOpenArtwork)
+            HartBeatMissionExample(compact: false, stacked: stacked, onOpenArtwork: onOpenArtwork)
+            Text("Let’s build a better future together.").font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
+                .fixedSize(horizontal: false, vertical: true)
+            Divider()
+            HartBeatArchitectAttribution(compact: false)
+            HartBeatWebsitePaths(compact: false, stacked: stacked)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HarvesterBrandHeader(onClose: onClose)
@@ -665,17 +722,10 @@ struct KnowledgeInvitationView: View {
                             Text(HarvesterBrand.invitationTitle).font(.system(size: 26, weight: .bold))
                                 .fixedSize(horizontal: false, vertical: true)
                                 .id("invitation-top")
-                            InvitationArtworkButton(artwork: .crowdBuild, onOpen: onOpenArtwork)
-                            HarvesterBrandStatement(compact: false)
-                            Text("Discover HartBeat OS — the Swiss Army Knife for Business AI.").font(.headline)
-                            HartBeatMissionExample(compact: false, stacked: stacked, onOpenArtwork: onOpenArtwork)
-                            Text(HarvesterBrand.freeAppMessage).fixedSize(horizontal: false, vertical: true)
-                            Text("Let’s build a better future together.").font(.headline).foregroundStyle(HarvesterBrand.accent(scheme))
-                            Divider()
-                            HartBeatArchitectAttribution(compact: false)
-                            HartBeatWebsitePaths(compact: false, stacked: stacked)
-                            Text(HarvesterBrand.philosophy).font(.caption.bold()).foregroundStyle(HarvesterBrand.accent(scheme))
-                                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                            knowledgeHarvesterSection
+                            Rectangle().fill(HarvesterBrand.gold.opacity(0.7)).frame(height: 2)
+                                .padding(.vertical, 8).accessibilityHidden(true)
+                            widerVisionSection(stacked: stacked)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         // Reserve an internal gutter even for overlay scrollers.

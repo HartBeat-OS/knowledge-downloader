@@ -10,10 +10,46 @@ grep -Fq '@Published var batchMode = false' main.swift
 grep -Fq 'isOn: $presentation.batchMode' main.swift
 grep -Fq 'PanelDisclosure(number: 1, tint: .blue, isExpanded: $presentation.destinationExpanded)' main.swift
 grep -Fq 'PanelDisclosure(number: 2, tint: .green, isExpanded: $presentation.setupExpanded)' main.swift
+grep -Fq 'var showsDirectDownloadSetup: Bool { self == .download }' CompactActionPolicy.swift
+grep -Fq 'var showsInlineAutomaticVisualOption: Bool { self == .video }' CompactActionPolicy.swift
+grep -Fq 'setupExpanded = choice.showsDirectDownloadSetup' main.swift
+grep -Fq 'setupExpanded = action.showsDirectDownloadSetup' main.swift
+grep -A2 -F 'if activeAction.showsDirectDownloadSetup {' main.swift | grep -Fq 'downloadSetup'
+grep -A2 -F 'if activeAction.showsInlineAutomaticVisualOption {' main.swift | grep -Fq 'automaticVisualToggle'
+grep -Fq 'Text(activeAction.selectedActionCaption).font(.caption.weight(.semibold)).foregroundStyle(.primary)' main.swift
+grep -Fq 'showsDirectDownloadSetup ? "Paste the video URL in Step 2, then click on the button below." : "2 > Click/tap on the button below"' CompactActionPolicy.swift
+grep -Fq 'Text("Video URL")' main.swift
+if grep -Fq 'Video URL (optional for Screen Capture)' main.swift || grep -Fq 'Local video setup' main.swift; then
+    echo 'Obsolete shared setup remains.' >&2; exit 1
+fi
+test "$(grep -Fc 'Toggle("Automatically Run Step 3 after video is harvested", isOn: $autoVisual)' main.swift)" = 1
+grep -A4 -F 'private var automaticVisualToggle: some View {' main.swift | grep -Fq '.disabled(appBusy)'
+grep -Fq 'case .video: model.beginScreenCapture(onVideoReady: automaticHandler())' main.swift
+grep -Fq 'func beginScreenCapture(sourceURL: String = "", onVideoReady: VideoReadyHandler? = nil)' main.swift
+grep -Fq 'let suppliedURL = sourceURL.trimmingCharacters(in: .whitespacesAndNewlines)' main.swift
+grep -Fq 'let linkField = NSTextField(string: suppliedURL)' main.swift
+grep -Fq 'let linkLabel = NSTextField(labelWithString: "Source URL (optional)")' main.swift
+grep -Fq 'sourceURL: cleanURL, title: recordingTitle' main.swift
+if sed -n '/func beginScreenCapture(/,/func beginSystemAudioCapture(/p' main.swift | grep -Eq 'url = cleanURL|platform = source.platform|let suppliedURL = url\.'; then
+    echo 'Recording attribution still uses direct-download form.' >&2; exit 1
+fi
+test "$(grep -Fc 'offerScreenCaptureFallback(for: link)' main.swift)" = 2
+grep -Fq 'let failedURL = model.takeCaptureFallbackURL()' main.swift
+grep -Fq 'model.beginScreenCapture(sourceURL: failedURL, onVideoReady: automaticHandler())' main.swift
+grep -Fq 'Button("Cancel", role: .cancel) { _ = model.takeCaptureFallbackURL() }' main.swift
+grep -Fq 'defer { pendingCaptureFallbackURL = nil }' main.swift
+grep -Fq 'pendingCaptureFallbackURL = failedURL' main.swift
+grep -A3 -F 'func download(onVideoReady:' main.swift | grep -Fq 'pendingCaptureFallbackURL = nil' 
 grep -Fq 'PanelDisclosure(number: 2, tint: .green, isExpanded: $batch.expanded)' CreatorLibraryView.swift
 grep -Fq 'PanelDisclosure(tint: .green, isExpanded: $batch.previewExpanded)' CreatorLibraryView.swift
 grep -Fq 'PanelDisclosure(number: 3, tint: .purple, isExpanded: $expanded)' VisualKnowledgeView.swift
-grep -Fq 'PanelDisclosure(number: 4, tint: .orange, isExpanded: $presentation.donationExpanded)' main.swift
+grep -Fq 'PanelDisclosure(tint: .orange, isExpanded: $presentation.donationExpanded)' main.swift
+! grep -Fq 'PanelDisclosure(number: 4' main.swift
+grep -Fq 'if showsVisualExtraction || visualKnowledge.busy' main.swift
+grep -Fq 'Text("Love this FREE App?")' main.swift
+grep -Fq 'Bundle.main.url(forResource: "HartBeatOS-KnowledgeHarvester", withExtension: "icns")' main.swift
+grep -Fq 'Local Video — Intelligent Frame Harvester' main.swift
+grep -Fq 'case .localVisual: presentation.visualExpanded = true; visualKnowledge.choose()' main.swift
 grep -Fq 'isExpanded.toggle()' main.swift
 grep -Fq '.contentShape(Rectangle())' main.swift
 grep -Fq 'model.refreshWhisperOnLaunch()' main.swift
@@ -21,8 +57,17 @@ grep -Fq 'Bundle.main.url(forResource: "HartBeatOS-KnowledgeMultitool", withExte
 grep -Fq 'KnowledgeMultitoolBadge()' main.swift
 grep -Fq '.frame(width: 80, height: 95)' main.swift
 grep -Fq '.rotationEffect(.degrees(15))' main.swift
-grep -Fq '.frame(width: 80, height: 81)' main.swift
+# Correct only the bundled art's asymmetric rotated alpha bounds, not the fallback symbol.
+badge_source=$(awk '/struct KnowledgeMultitoolBadge: View/{f=1} /enum HelpPage:/{f=0} f' main.swift)
+grep -B1 -F '.offset(x: -12)' <<< "$badge_source" | grep -Fq '.rotationEffect(.degrees(15))'
+test "$(grep -Fc '.offset(x: -12)' <<< "$badge_source")" = 1
+grep -A1 -F 'Toggle("Batch Mode", isOn: $presentation.batchMode).toggleStyle(.checkbox)' main.swift | grep -Fq '.fixedSize(horizontal: true, vertical: false)' 
+grep -Fq '.frame(width: 80, height: 104)' main.swift
 grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)' main.swift
+# Give the feedback highlight its own space above the independently clickable logo.
+grep -B1 -F 'FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)' main.swift | grep -Fq 'VStack(spacing: 8)'
+grep -Fq 'All new output is saved inside this library. Parent folder is remembered.' main.swift
+! grep -Fq 'The master folder is remembered.' main.swift
 # The neutral entry point above the independent logo opens a local chooser,
 # not a website or rating widget. About uses the same modeless window.
 grep -B1 -A2 -F 'FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)' main.swift | grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)'

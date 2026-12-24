@@ -130,16 +130,18 @@ struct ModelManagerError: LocalizedError {
 // the normal model search path.
 private final class WhisperModelDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
     let spec: WhisperModelSpec
-    let progress: (Double, String) -> Void
+    let progress: (String) -> Void
+    let monitor: ProcessingSession
     let completion: (Result<String, Error>) -> Void
     private let lock = NSLock()
     private var cancelled = false
     private var completed = false
     private var committed = false
 
-    init(spec: WhisperModelSpec, progress: @escaping (Double, String) -> Void,
+    init(spec: WhisperModelSpec, monitor: ProcessingSession, progress: @escaping (String) -> Void,
          completion: @escaping (Result<String, Error>) -> Void) {
         self.spec = spec
+        self.monitor = monitor
         self.progress = progress
         self.completion = completion
     }
@@ -172,9 +174,9 @@ private final class WhisperModelDownload: NSObject, URLSessionDownloadDelegate, 
                     didWriteData bytesWritten: Int64, totalBytesWritten: Int64,
                     totalBytesExpectedToWrite: Int64) {
         let total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : spec.size
-        let fraction = min(0.99, max(0, Double(totalBytesWritten) / Double(total)))
+        monitor.report(completed: Double(totalBytesWritten), total: Double(total))
         let received = ByteCountFormatter.string(fromByteCount: totalBytesWritten, countStyle: .file)
-        progress(fraction, "Downloading \(spec.name)… \(received)")
+        progress("Downloading \(spec.name)… \(received)")
         // Bound unexpected payloads without allocating large data in memory.
         if totalBytesWritten > spec.size + spec.size / 10 { downloadTask.cancel() }
     }
@@ -197,7 +199,8 @@ private final class WhisperModelDownload: NSObject, URLSessionDownloadDelegate, 
                 try? fm.removeItem(at: stage)
             }
             try fm.copyItem(at: location, to: file)
-            progress(0.99, "Verifying SHA-256 checksum…")
+            monitor.begin("Verifying model SHA-256 checksum")
+            progress("Verifying SHA-256 checksum…")
             try WhisperModelStore.verify(file, spec: spec, isCancelled: { self.isCancelled() })
             let target = WhisperModelStore.directory.appendingPathComponent(spec.fileName)
             lock.lock()
@@ -224,8 +227,8 @@ private final class WhisperModelDownload: NSObject, URLSessionDownloadDelegate, 
 @MainActor
 final class WhisperManagerState: ObservableObject {
     @Published var selected = WhisperModelStore.recommended().id
-    @Published var running = false
-    @Published var fraction = 0.0
+    @Published var running = false { didSet { if !running { processing = nil } } }
+    @Published private(set) var processing: ProcessingSession?
     @Published var message = ""
     @Published var activePath: String?
     @Published var detected: [String: String] = [:]
@@ -272,7 +275,8 @@ final class WhisperManagerState: ObservableObject {
         guard !running, !model.busy else { return }
         let spec = selectedSpec
         if let path = detected[spec.id] {
-            running = true; fraction = 0.99; message = "Verifying existing model…"
+            running = true; message = "Verifying existing model…"
+            processing = ProcessingSession("Verifying existing model SHA-256")
             Task {
                 let result = await Task.detached { () -> Result<String, Error> in
                     do {
@@ -301,17 +305,19 @@ final class WhisperManagerState: ObservableObject {
         let alert = NSAlert()
         alert.messageText = "Install Whisper \(spec.name)?"
         alert.informativeText = "Download approximately \(spec.sizeLabel) from the pinned whisper.cpp model repository on Hugging Face, verify SHA-256, and select it for local transcription. Existing models and recordings will not be changed." +
-            (WhisperModelStore.ramGiB < spec.minimumGiB ? "\n\nThis model exceeds our conservative RAM recommendation for your Mac and may run slowly." : "")
+            (WhisperModelStore.ramGiB < spec.minimumGiB ? "\n\nThis model exceeds our conservative RAM recommendation for your computer and may run slowly." : "")
         alert.addButton(withTitle: "Download & Install")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        running = true; fraction = 0; message = "Connecting to model repository…"
+        running = true; message = "Connecting to model repository…"
+        let monitor = ProcessingSession("Downloading selected Whisper model")
+        processing = monitor
         let generation = UUID()
         self.generation = generation
-        let delegate = WhisperModelDownload(spec: spec, progress: { [weak self] value, text in
+        let delegate = WhisperModelDownload(spec: spec, monitor: monitor, progress: { [weak self] text in
             Task { @MainActor in
                 guard let self, self.running, self.generation == generation else { return }
-                self.fraction = value; self.message = text
+                self.message = text
             }
         }, completion: { [weak self, weak model] result in
             Task { @MainActor in
@@ -407,7 +413,7 @@ struct WhisperModelManagerView: View {
             }
             Divider()
             if manager.running {
-                ProgressView(value: manager.fraction).progressViewStyle(.linear)
+                if let monitor = manager.processing { ProcessingProgressView(session: monitor) }
                 if manager.canCancel {
                     Button("Cancel Download") { manager.cancelDownload() }
                 }

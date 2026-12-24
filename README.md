@@ -8,9 +8,11 @@
 
 Harvest. Extract. Organize Knowledge. Empower Your AI.
 
-A free, native macOS knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
+A free knowledge-capture tool for developers, researchers, content creators and AI builders. Turn authorized videos, audio, screenshots and visual material into organized, reusable knowledge for your AI workflows. An indispensable tool to harvest, extract and organize knowledge — empowering you and your AI to create better anything.
 
-**Stable release: v1.8.2 · build 10853 · Apple Silicon · source edition**
+**Public stable release: v1.8.3 · build 10874 · Apple Silicon · source edition**
+
+[What's new in v1.8.3](docs/releases/v1.8.3.md): a clearer, action-specific workflow with six contextual How It Works guides; the Intelligent Video Frame Harvester with optional automatic Step 3, local video harvesting and remembered Finder opening; the knowledge-only AI Knowledge Feed Package ZIP; measured processing progress and estimated human time saved; improved header controls and a distinct origin story for the FREE app and the broader HartBeat OS Business AI Appliance.
 
 New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple Silicon compatibility note and visible public GitHub link. One Copy Message button copies exactly the displayed text; no automatic send or clipboard change until requested. See the [release notes](docs/releases/v1.8.2.md).
 
@@ -28,24 +30,28 @@ New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple S
 | Podcast/Radio/System Audio Capture + Transcript | Record supported system playback without video or microphone; optionally transcribe it. |
 | Screen Shot | Save PNG, JPG or transparent PNG; independently opt in to clipboard copying or opening the saved folder. |
 | Creator Library (Batch Mode) | Preview and process selected creator videos or local media; retain source metadata, indexes and progress. |
-| Intelligent Visual Knowledge Extraction | Generate numbered visual snapshots and an optional structured AI Knowledge Package ZIP. |
+| Local Video — Intelligent Frame Harvester | Select existing videos; generate numbered snapshots and an optional AI Knowledge Feed Package ZIP. Step 3 is also available with video-producing actions and can run automatically if enabled. |
 
 ### What makes Knowledge Harvester useful
 
 - **Local intelligent background removal:** Logos, Graphics & Illustrations (default) and Photos, People & Objects. No paid service, image upload or additional model download. Results are heuristic: enclosed gaps, complex edges or similar colors can require manual cleanup. Preserve an original PNG/JPG when needed.
 - **Creator Library:** Experimental authorized YouTube channel/playlist and TikTok creator-profile discovery (up to 100 inspected entries); local folder transcription; preview, select, pause and resume via verified completed outputs. Other platforms are not supported for batch. Source descriptions/hashtags are retained where available.
-- **Intelligent Visual Knowledge Extraction:** Choose Intelligent, Fixed Interval or Hybrid for up to 20 existing local videos, optional Apple Vision OCR and local timestamped Whisper transcription. The knowledge-only ZIP contains available Markdown, hashtags/source URL text and numbered JPEGs, not raw MP4/MP3, JSON or SRT. Heuristic detection can miss short/subtle changes; up to 4 hours and 2,000 snapshots per video.
+- **Intelligent Video Frame Harvester:** Choose Intelligent, Fixed Interval or Hybrid for up to 20 existing local videos, optional Apple Vision OCR and local timestamped Whisper transcription. The knowledge-only ZIP contains available Markdown, hashtags/source URL text and numbered JPEGs, not raw MP4/MP3, JSON or SRT. Heuristic detection can miss short/subtle changes; up to 4 hours and 2,000 snapshots per video.
 - **Organized output:** One fixed child library inside your chosen Destination Parent Folder. New captures and downloads use readable, source-aware folders. Existing media and older library folders are not migrated, renamed or deleted.
-- **Native controls:** Compact full-width sections, optional screenshot clipboard copy, local Whisper Transcription Model Manager in Settings, illustrated instructions, independent resizable help windows, full-size invitation artwork and voluntary feedback.
+- **Native controls:** Compact full-width sections, optional screenshot clipboard copy, local Whisper Transcription Model Manager in Settings, illustrated instructions, independent resizable help windows, full-size invitation artwork and voluntary feedback. The offline How It Works window explains visual frame extraction, and a pinned processing panel shows live elapsed time and estimates only from measured stage progress.
+
+### Go Beyond Prompting: Feed Your AI with Visual Knowledge
+
+Many AI systems cannot accept video directly, and even video-capable models can have duration, context, file-size and token limits. Use your local computer to prepare a reusable visual knowledge package locally without using provider tokens for frame extraction, OCR or local Whisper transcription. Supply your prompt, the relevant timestamped transcript when speech is available, and the selected images to a compatible multimodal AI. Silent reels and slide-only videos can be useful even without a transcript. The optional AI Knowledge Feed Package ZIP (AI-Knowledge-Feed-Package.zip) bundles every saved frame as a timestamped JPEG, available transcripts and source information, and a Markdown index in one archive per video. Upload it if your AI accepts ZIP files, or unzip it and choose the inputs your AI supports. External AI analysis can still consume provider tokens or incur fees. Improved output and token savings are not guaranteed; verify the extracted material against the original.
 
 ## Build and install
 
 Apple Silicon Mac required. Intel Mac, Windows and Ubuntu ports are deferred while we focus on quality and reliability on the existing platform. No mobile version is available. macOS 15+ is recommended for all features; some non-capture workflows support macOS 13+, system audio capture requires macOS 14.2+. Install Xcode Command Line Tools and the optional media/transcription tools that you need, following [Setup & Installation](INSTALL_MAC.md). Local Whisper requires a compatible CLI and model; screenshots do not require those tools.
 
-Quit previous app copies. Use a fresh checkout of the stable v1.8.2 tag:
+Quit previous app copies. Use a fresh checkout of the public stable tag v1.8.3:
 
 ```bash
-git clone --branch v1.8.2 --single-branch \
+git clone --branch v1.8.3 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git
 cd knowledge-harvester
 bash build-mac.sh && bash install-mac.sh --install
@@ -56,9 +62,9 @@ The build runs automated tests and verifies the locally ad-hoc-signed applicatio
 ## Harvest, extract and organize
 
 1. Set the **Destination Parent Folder** (default Downloads).
-2. Pick one of the five single-item actions or enable **Batch Mode**. Start explicitly.
+2. Pick one of the six single-item actions or enable **Batch Mode**. Start explicitly.
 3. Inspect the results inside `HartBeat_OS_Knowledge_Harvester_Library`.
-4. For existing videos, generate an optional **AI Knowledge Package** to feed your preferred AI, with source provenance and reviewed transcripts.
+4. For existing videos, generate an optional **AI Knowledge Feed Package** to feed your preferred AI, with source provenance and reviewed transcripts.
 5. Open **Instructions** for illustrated workflows, or [read the complete guide](USER_GUIDE.md).
 
 Example creator-library output (files depend on source, selected outputs and successful processing):
@@ -75,6 +81,7 @@ HartBeat_OS_Knowledge_Harvester_Library/
 │           ├── hashtags.txt
 │           ├── source-url.txt
 │           └── AI Knowledge Package/
+│               └── AI-Knowledge-Feed-Package.zip
 ├── Screen Capture/
 ├── Audio Captures/
 ├── Screen Shots/
@@ -107,6 +114,6 @@ This is an invitation to help build the envisioned AI workforce, not a claim tha
 
 ## Documentation and licenses
 
-[Instructions](USER_GUIDE.md) · [Setup & Installation](INSTALL_MAC.md) · [About](ABOUT.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/releases/v1.8.2.md) · [Release readiness](RELEASE-READINESS.md) · [Credits & Licenses](Resources/ThirdPartyNotices.txt)
+[Instructions](USER_GUIDE.md) · [Setup & Installation](INSTALL_MAC.md) · [About](ABOUT.md) · [Changelog](CHANGELOG.md) · [Release notes](docs/releases/v1.8.3.md) · [Release readiness](RELEASE-READINESS.md) · [Credits & Licenses](Resources/ThirdPartyNotices.txt)
 
 Application source: [MIT license](LICENSE). HartBeat OS names, logo and artwork have separate [branding rights](BRANDING.md). Third-party technologies retain their own licenses. All app features remain free; no donation payment endpoints are configured.

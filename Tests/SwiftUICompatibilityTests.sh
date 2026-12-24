@@ -9,5 +9,5 @@ if grep -nE '@(SwiftUI\.)?State([^[:alnum:]_]|$)' ./*.swift; then
 fi
 grep -Fq '@Published var visualExpanded = false' main.swift
 grep -Fq 'presentation.visualExpanded = false' main.swift
-grep -Fq 'expanded: $presentation.visualExpanded)' main.swift
+grep -Fq 'expanded: $presentation.visualExpanded, showHowItWorks: presentation.batchMode || activeAction != .localVisual, onHowItWorks:' main.swift
 echo 'SwiftUI source compatibility check passed (observed visual panel state, binding and collapse).'
