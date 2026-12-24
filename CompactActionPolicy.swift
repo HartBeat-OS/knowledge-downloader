@@ -2,6 +2,9 @@ import Foundation
 
 enum KnowledgeAction: String, CaseIterable, Identifiable {
     case download, video, local, audio, screenshot, localVisual
+    var showsDirectDownloadSetup: Bool { self == .download }
+    var showsInlineAutomaticVisualOption: Bool { self == .video }
+    var selectedActionCaption: String { showsDirectDownloadSetup ? "Selected action" : "2  Selected action" }
     var showsVisualExtraction: Bool { self == .download || self == .video || self == .localVisual }
     var supportsAutomaticVisualExtraction: Bool { self == .download || self == .video }
     static let automaticVisualKey = "ivkeAutomaticAfterVideo"

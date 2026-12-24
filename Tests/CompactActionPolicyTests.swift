@@ -12,6 +12,10 @@ struct CompactActionPolicyTests {
         defaults.set(true, forKey: KnowledgeAction.automaticVisualKey)
         precondition(KnowledgeAction.automaticVisualEnabled(in: defaults))
         for action in KnowledgeAction.allCases {
+            precondition(action.showsDirectDownloadSetup == (action == .download))
+            precondition(action.showsInlineAutomaticVisualOption == (action == .video))
+            precondition(action.selectedActionCaption == (action == .download ? "Selected action" : "2  Selected action"))
+            precondition((action.showsDirectDownloadSetup || action.showsInlineAutomaticVisualOption) == action.supportsAutomaticVisualExtraction)
             precondition(action.showsVisualExtraction == [.download, .video, .localVisual].contains(action))
             precondition(action.supportsAutomaticVisualExtraction == [.download, .video].contains(action))
             action.remember(in: defaults)

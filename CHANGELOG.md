@@ -1,3 +1,9 @@
+# v1.8.3 RC17 — development candidate (build 10870)
+
+- Show Direct download setup and Video URL only for URL Video + Audio + Transcript. Other single actions retain a numbered Step 2 action area with no unrelated download controls. Screen Capture retains the shared remembered automatic Step 3 option beneath its action and help. Preserve contextual Step 3, Batch Mode and all six How It Works guides.
+- Isolate recording source attribution from download state. Manual recording starts with a blank optional source URL; explicit failed-download fallback prefills only that failed URL. Recording source edits never overwrite the download form.
+- Update guides and build/install identity; preserve stable v1.8.2 and existing media processing, permission policy and storage.
+
 # v1.8.3 RC16 — development candidate (build 10869)
 
 - Standardize the feature name as Intelligent Video Frame Harvester, selected action as Local Video — Intelligent Frame Harvester, and start command as Harvest Video Frames. Align help, progress copy, illustrated instructions, About and current README/user guide. Retain technical extraction terminology, original branding tagline and all existing extraction behavior.

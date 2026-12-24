@@ -301,7 +301,7 @@ struct IllustratedGuidePanel: View {
 
     private var package: some View {
         VStack(spacing: 8) {
-            GuideTile(icon: "film", title: "Choose a saved video", detail: "Choose Local Video — Intelligent Frame Harvester, or enable automatic Step 3 for video download, recording or video-output batches. Manual runs accept up to 20 input videos; 4 hours and 2,000 snapshots per video.", tint: .purple)
+            GuideTile(icon: "film", title: "Choose a saved video", detail: "Choose Local Video — Intelligent Frame Harvester, or enable automatic Step 3 in Direct download setup, beneath Screen Capture, or in video-output Batch Mode. Manual runs accept up to 20 input videos; 4 hours and 2,000 snapshots per video.", tint: .purple)
             GuideArrow()
             LazyVGrid(columns: tiles, spacing: 8) {
                 GuideTile(icon: "photo.on.rectangle", title: "Intelligent / Fixed / Hybrid", detail: "Collect stable visual changes, interval frames, or both. Number and timestamp the snapshots.", tint: .purple)

@@ -10,6 +10,35 @@ grep -Fq '@Published var batchMode = false' main.swift
 grep -Fq 'isOn: $presentation.batchMode' main.swift
 grep -Fq 'PanelDisclosure(number: 1, tint: .blue, isExpanded: $presentation.destinationExpanded)' main.swift
 grep -Fq 'PanelDisclosure(number: 2, tint: .green, isExpanded: $presentation.setupExpanded)' main.swift
+grep -Fq 'var showsDirectDownloadSetup: Bool { self == .download }' CompactActionPolicy.swift
+grep -Fq 'var showsInlineAutomaticVisualOption: Bool { self == .video }' CompactActionPolicy.swift
+grep -Fq 'setupExpanded = choice.showsDirectDownloadSetup' main.swift
+grep -Fq 'setupExpanded = action.showsDirectDownloadSetup' main.swift
+grep -A2 -F 'if activeAction.showsDirectDownloadSetup {' main.swift | grep -Fq 'downloadSetup'
+grep -A2 -F 'if activeAction.showsInlineAutomaticVisualOption {' main.swift | grep -Fq 'automaticVisualToggle'
+grep -Fq 'Text(activeAction.selectedActionCaption)' main.swift
+grep -Fq 'Text("Video URL")' main.swift
+if grep -Fq 'Video URL (optional for Screen Capture)' main.swift || grep -Fq 'Local video setup' main.swift; then
+    echo 'Obsolete shared setup remains.' >&2; exit 1
+fi
+test "$(grep -Fc 'Toggle("Automatically Run Step 3 after video is harvested", isOn: $autoVisual)' main.swift)" = 1
+grep -A4 -F 'private var automaticVisualToggle: some View {' main.swift | grep -Fq '.disabled(appBusy)'
+grep -Fq 'case .video: model.beginScreenCapture(onVideoReady: automaticHandler())' main.swift
+grep -Fq 'func beginScreenCapture(sourceURL: String = "", onVideoReady: VideoReadyHandler? = nil)' main.swift
+grep -Fq 'let suppliedURL = sourceURL.trimmingCharacters(in: .whitespacesAndNewlines)' main.swift
+grep -Fq 'let linkField = NSTextField(string: suppliedURL)' main.swift
+grep -Fq 'let linkLabel = NSTextField(labelWithString: "Source URL (optional)")' main.swift
+grep -Fq 'sourceURL: cleanURL, title: recordingTitle' main.swift
+if sed -n '/func beginScreenCapture(/,/func beginSystemAudioCapture(/p' main.swift | grep -Eq 'url = cleanURL|platform = source.platform|let suppliedURL = url\.'; then
+    echo 'Recording attribution still uses direct-download form.' >&2; exit 1
+fi
+test "$(grep -Fc 'offerScreenCaptureFallback(for: link)' main.swift)" = 2
+grep -Fq 'let failedURL = model.takeCaptureFallbackURL()' main.swift
+grep -Fq 'model.beginScreenCapture(sourceURL: failedURL, onVideoReady: automaticHandler())' main.swift
+grep -Fq 'Button("Cancel", role: .cancel) { _ = model.takeCaptureFallbackURL() }' main.swift
+grep -Fq 'defer { pendingCaptureFallbackURL = nil }' main.swift
+grep -Fq 'pendingCaptureFallbackURL = failedURL' main.swift
+grep -A3 -F 'func download(onVideoReady:' main.swift | grep -Fq 'pendingCaptureFallbackURL = nil' 
 grep -Fq 'PanelDisclosure(number: 2, tint: .green, isExpanded: $batch.expanded)' CreatorLibraryView.swift
 grep -Fq 'PanelDisclosure(tint: .green, isExpanded: $batch.previewExpanded)' CreatorLibraryView.swift
 grep -Fq 'PanelDisclosure(number: 3, tint: .purple, isExpanded: $expanded)' VisualKnowledgeView.swift

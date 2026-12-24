@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.3 RC7
+// HartBeat OS Knowledge Harvester v1.8.3 RC17
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -45,6 +45,7 @@ final class VideoModel: ObservableObject {
     @Published private(set) var processing: ProcessingSession?
     @Published var status = "Ready to download"
     @Published var showCaptureFallback = false
+    private var pendingCaptureFallbackURL: String?
     @Published var showWhisperSettings = false
     var initialModelCheck = false
     @Published var isCapturing = false
@@ -208,7 +209,18 @@ final class VideoModel: ObservableObject {
         CaptureSource.detectedPlatform(for: host)
     }
 
-    func beginScreenCapture(onVideoReady: VideoReadyHandler? = nil) {
+    // Only an explicitly accepted failed-download fallback supplies a prefilled URL.
+    private func offerScreenCaptureFallback(for failedURL: String) {
+        pendingCaptureFallbackURL = failedURL
+        showCaptureFallback = true
+    }
+
+    func takeCaptureFallbackURL() -> String {
+        defer { pendingCaptureFallbackURL = nil }
+        return pendingCaptureFallbackURL ?? ""
+    }
+
+    func beginScreenCapture(sourceURL: String = "", onVideoReady: VideoReadyHandler? = nil) {
         guard !busy else { return }
         guard #available(macOS 15.0, *) else {
             status = "Screen Capture requires macOS 15 or later. Direct downloads remain available."
@@ -216,7 +228,7 @@ final class VideoModel: ObservableObject {
         }
         // Screen pixels do not identify a website. Confirm provenance before
         // recording and never infer a platform from the former default radio.
-        let suppliedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        let suppliedURL = sourceURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let alert = NSAlert()
         alert.messageText = "Screen Capture"
         alert.informativeText = "Name the recording to create its folder. Choose or type any source, or leave it blank to identify the source from the optional URL. Only record material you are authorized to record. Other apps' system audio and visible content may be included. Mute unrelated sound and notifications. Microphone is off unless enabled."
@@ -278,9 +290,7 @@ final class VideoModel: ObservableObject {
         }
         guard let destination = preparedLibrary() else { return }
         let recordingTitle = typedTitle
-        // Keep the main form synchronized with the confirmed recording source.
-        url = cleanURL
-        platform = source.platform
+        // Keep recording provenance separate from the direct-download form.
         busy = true
         status = "Choose Selected Region, Full Screen or Window; cursor and microphone are optional."
         let coordinator = CaptureCoordinator(destination: destination, source: source,
@@ -480,6 +490,7 @@ final class VideoModel: ObservableObject {
 
     func download(onVideoReady: VideoReadyHandler? = nil) {
         guard !busy else { return }
+        pendingCaptureFallbackURL = nil
         refreshWhisper()
         let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let parsed = URL(string: link),
@@ -491,7 +502,7 @@ final class VideoModel: ObservableObject {
 
         guard let source = Self.detectedPlatform(for: host) else {
             status = "Unsupported URL source. You may use Screen Capture for authorized playback."
-            showCaptureFallback = true
+            offerScreenCaptureFallback(for: link)
             return
         }
 
@@ -550,7 +561,7 @@ final class VideoModel: ObservableObject {
                     let detail = error.localizedDescription
                     if let failure = error as? URLExtractionFailure, failure.permitsCaptureSuggestion {
                         self.status = "Direct download failed: " + String(detail.suffix(500))
-                        self.showCaptureFallback = true
+                        self.offerScreenCaptureFallback(for: link)
                     } else if let failure = error as? URLExtractionFailure, !failure.permitsCaptureSuggestion {
                         self.status = "Direct download unavailable. Check authorized access or the reported local error: " + String(detail.suffix(500))
                     } else {
@@ -1517,7 +1528,7 @@ final class CompactPresentation: ObservableObject {
     init() {
         let choice = KnowledgeAction.restored()
         selected = choice
-        setupExpanded = choice.supportsAutomaticVisualExtraction
+        setupExpanded = choice.showsDirectDownloadSetup
         visualExpanded = choice == .localVisual
     }
 
@@ -1525,7 +1536,7 @@ final class CompactPresentation: ObservableObject {
     func choose(_ action: KnowledgeAction) {
         selected = action
         action.remember()
-        setupExpanded = action.supportsAutomaticVisualExtraction
+        setupExpanded = action.showsDirectDownloadSetup
         visualExpanded = action == .localVisual
         menuExpanded = false
     }
@@ -1711,12 +1722,15 @@ struct ContentView: View {
         }
     }
 
+    private var automaticVisualToggle: some View {
+        Toggle("Automatically Run Step 3 after video is harvested", isOn: $autoVisual)
+            .help("Harvest frames using saved Step 3 settings after a successful download or recording.")
+            .padding(.top, 5)
+            .disabled(appBusy)
+    }
+
     private var downloadSetup: some View {
         PanelDisclosure(number: 2, tint: .green, isExpanded: $presentation.setupExpanded) {
-            if activeAction == .localVisual {
-                Text("Choose an existing video with the selected action or in Step 3. No download or recording is needed.")
-                    .font(.caption).foregroundStyle(.secondary).padding(.top, 6)
-            } else {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Source").font(.caption).foregroundStyle(.secondary)
@@ -1725,24 +1739,19 @@ struct ContentView: View {
                     }.labelsHidden().frame(width: 146)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Video URL (optional for Screen Capture)").font(.caption).foregroundStyle(.secondary)
+                    Text("Video URL").font(.caption).foregroundStyle(.secondary)
                     HStack {
                         TextField("https://...", text: $model.url).textFieldStyle(.roundedBorder)
                         Button(model.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Paste" : "Clear") { model.pasteOrClearURL() }
                     }
                 }
             }.padding(.top, 6)
-            }
-            if activeAction.supportsAutomaticVisualExtraction {
-                Toggle("Automatically Run Step 3 after video is harvested", isOn: $autoVisual)
-                    .help("Harvest frames using saved Step 3 settings after a successful download or recording.")
-                    .padding(.top, 5)
-            }
+            automaticVisualToggle
         } label: {
             HStack {
-                Label(activeAction == .localVisual ? "Local video setup" : "Direct download setup", systemImage: activeAction == .localVisual ? "film" : "arrow.down.circle").font(.headline)
+                Label("Direct download setup", systemImage: "arrow.down.circle").font(.headline)
                 Spacer()
-                Text(activeAction == .localVisual ? "Existing video" : platformName(model.platform) + (validDownloadURL ? " · URL ready" : " · URL")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(platformName(model.platform) + (validDownloadURL ? " · URL ready" : " · URL")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }
         .disabled(appBusy)
@@ -1787,7 +1796,7 @@ struct ContentView: View {
     private var actions: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Selected action").font(.caption).foregroundStyle(.secondary)
+                Text(activeAction.selectedActionCaption).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Text("Last choice remembered").font(.caption).foregroundStyle(.secondary)
             }
@@ -1835,6 +1844,9 @@ struct ContentView: View {
                     .help(page.title)
                     .disabled(appBusy)
                 }
+            }
+            if activeAction.showsInlineAutomaticVisualOption {
+                automaticVisualToggle
             }
             if presentation.menuExpanded && !appBusy {
                 VStack(spacing: 5) {
@@ -1902,7 +1914,9 @@ struct ContentView: View {
                 CreatorLibraryView(batch: creatorLibrary, destination: model.folder, autoVisual: $autoVisual)
                     .disabled(visualKnowledge.busy || model.busy)
             } else {
-                downloadSetup
+                if activeAction.showsDirectDownloadSetup {
+                    downloadSetup
+                }
                 actions
             }
             if showsVisualExtraction || visualKnowledge.busy {
@@ -1958,10 +1972,11 @@ struct ContentView: View {
         .alert("Unable to download video directly", isPresented: $model.showCaptureFallback) {
             Button("Switch to Screen Capture") {
                 closeAuxiliaryWindows()
+                let failedURL = model.takeCaptureFallbackURL()
                 presentation.choose(.video)
-                DispatchQueue.main.async { model.beginScreenCapture(onVideoReady: automaticHandler()) }
+                DispatchQueue.main.async { model.beginScreenCapture(sourceURL: failedURL, onVideoReady: automaticHandler()) }
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Cancel", role: .cancel) { _ = model.takeCaptureFallbackURL() }
         } message: {
             Text("The download engine could not process this URL. If you are authorized to record the video, continue using Screen Capture.")
         }
