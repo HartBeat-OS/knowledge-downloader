@@ -1,3 +1,15 @@
+# v1.8.4 RC3 — development candidate (build 10877)
+
+- Colored expandable section headers (including Creator Library and its preview), the selected action and all six action menu buttons transition their own fill on hover in 0.10 seconds. Strengthen section tints; brighten black-ink action colors and deepen white-ink colors to preserve readability. No additional outline, sizing change or automatic selection. Respect disabled state and Reduce Motion. Keep RC1/RC2 header and utility button behavior.
+
+# v1.8.4 RC2 — development candidate (build 10876)
+
+- Settings, Change/Close, Instructions and About change their own compact button fill from the normal neutral color to gold on hover, with a contrasting label and a 0.10-second transition. No separate highlight box, outline or size change on hover. Disabled buttons remain muted; Reduced Motion removes the transition. Preserve the RC1 header links and all actions.
+
+# v1.8.4 RC1 — development candidate (build 10875)
+
+- Reuse the existing gold hover highlight and pointing-hand cursor for the main header logo and clickable application title. Preserve the logo homepage destination; open the official public project repository from the title. The version is separate and not clickable. No harvesting changes.
+
 # v1.8.3 — stable source edition (build 10874)
 
 - Promote founder-approved RC20 to stable. Include RC1–RC20 improvements: contextual help for all six actions, measured processing feedback, Intelligent Video Frame Harvester and optional automated Step 3, remembered Finder opening, new AI-Knowledge-Feed-Package.zip filename, clearer mode-specific controls, and refined HartBeat OS invitation and header.
