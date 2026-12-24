@@ -1650,7 +1650,7 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 4) {
-            VStack(spacing: 0) {
+            VStack(spacing: 8) {
                 FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)
                 HartBeatLogo().frame(width: 220, height: 81)
             }
@@ -1660,7 +1660,7 @@ struct ContentView: View {
                 KnowledgeMultitoolBadge()
                     .frame(width: 80, height: 95)
                     .rotationEffect(.degrees(15))
-                    .frame(width: 80, height: 81)
+                    .frame(width: 96, height: 104)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1673,7 +1673,7 @@ struct ContentView: View {
                 Button { openInformation(.shareApp) } label: {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 24, weight: .medium))
-                        .frame(width: 38, height: 32)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1681,7 +1681,7 @@ struct ContentView: View {
                 .help("Share This FREE App")
                 .accessibilityLabel("Share This FREE App")
                 .disabled(appBusy)
-                .padding(.bottom, 6)
+                .padding(.bottom, 8)
                 Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
@@ -1744,7 +1744,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Knowledge Library (fixed name)").font(.caption.bold())
                 Text(LibraryDestination.name).font(.caption).textSelection(.enabled)
-                Text("All new output is saved inside this library. The master folder is remembered.").font(.caption).foregroundStyle(.secondary)
+                Text("All new output is saved inside this library. Parent folder is remembered.").font(.caption).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             HStack {

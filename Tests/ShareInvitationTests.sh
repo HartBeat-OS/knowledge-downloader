@@ -5,9 +5,9 @@ grep -A12 -F 'Button { openInformation(.shareApp) } label:' main.swift | grep -F
 grep -A12 -F 'Button { openInformation(.shareApp) } label:' main.swift | grep -Fq 'Image(systemName: "square.and.arrow.up")'
 header_share=$(grep -A14 -F 'Button { openInformation(.shareApp) } label:' main.swift)
 grep -Fq '.font(.system(size: 24, weight: .medium))' <<< "$header_share"
-grep -Fq '.frame(width: 38, height: 32)' <<< "$header_share"
-grep -Fq '.padding(.bottom, 6)' <<< "$header_share"
-grep -A1 -F '.padding(.bottom, 6)' <<< "$header_share" | grep -Fq 'Text("HartBeat OS\nKnowledge Harvester")'
+grep -Fq '.frame(width: 44, height: 44)' <<< "$header_share"
+grep -Fq '.padding(.bottom, 8)' <<< "$header_share"
+grep -A1 -F '.padding(.bottom, 8)' <<< "$header_share" | grep -Fq 'Text("HartBeat OS\nKnowledge Harvester")'
 grep -Fq 'case .shareApp: ShareInvitationView(onClose: onClose)' main.swift
 grep -Fq 'Button { onOpen(.shareApp) } label:' main.swift
 grep -Fq 'TextEditor(text: Binding(get: { state.message }' ShareInvitationView.swift

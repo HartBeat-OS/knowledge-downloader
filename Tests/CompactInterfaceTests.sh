@@ -27,8 +27,12 @@ grep -Fq 'Bundle.main.url(forResource: "HartBeatOS-KnowledgeMultitool", withExte
 grep -Fq 'KnowledgeMultitoolBadge()' main.swift
 grep -Fq '.frame(width: 80, height: 95)' main.swift
 grep -Fq '.rotationEffect(.degrees(15))' main.swift
-grep -Fq '.frame(width: 80, height: 81)' main.swift
+grep -Fq '.frame(width: 96, height: 104)' main.swift
 grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)' main.swift
+# Give the feedback highlight its own space above the independently clickable logo.
+grep -B1 -F 'FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)' main.swift | grep -Fq 'VStack(spacing: 8)'
+grep -Fq 'All new output is saved inside this library. Parent folder is remembered.' main.swift
+! grep -Fq 'The master folder is remembered.' main.swift
 # The neutral entry point above the independent logo opens a local chooser,
 # not a website or rating widget. About uses the same modeless window.
 grep -B1 -A2 -F 'FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)' main.swift | grep -Fq 'HartBeatLogo().frame(width: 220, height: 81)'

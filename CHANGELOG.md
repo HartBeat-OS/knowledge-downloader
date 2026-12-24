@@ -1,3 +1,9 @@
+# v1.8.3 RC9 — development candidate (build 10862)
+
+- Add spacing between the feedback hover highlight and logo, enlarge the multitool hover target without changing artwork size or tilt, and center the existing share glyph in an expanded hover target with clearance below.
+- Destination Parent Folder now says “Parent folder is remembered.” Existing routing, permissions, settings, links, and capture/extraction behavior are unchanged.
+- Stable v1.8.2 unchanged; native and founder visual acceptance pending.
+
 # v1.8.3 RC8 — development candidate (build 10861)
 
 - Contextual Step 3 for the two video-acquisition actions, video-output batch, and new Local Video — Intelligent Frame Extraction action. No Step 3 for audio, transcript-only or still-image actions. Unnumbered donation panel with bundled branded red-heart icon and Love this FREE App? Pay it forward.
