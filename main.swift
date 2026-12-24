@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.3
+// HartBeat OS Knowledge Harvester v1.8.4 RC2
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
@@ -1684,6 +1684,8 @@ struct ContentView: View {
             VStack(spacing: 8) {
                 FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)
                 HartBeatLogo().frame(width: 220, height: 81)
+                    .buttonStyle(.plain)
+                    .modifier(InvitationHotSurface())
             }
             .frame(width: 220)
             Spacer(minLength: 4)
@@ -1711,13 +1713,27 @@ struct ContentView: View {
                 .accessibilityLabel("Share This FREE App")
                 .disabled(appBusy)
                 .padding(.bottom, 8)
-                Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
+                Link(destination: HarvesterBrand.githubRepository) {
+                    Text("HartBeat OS\nKnowledge Harvester")
+                        .font(.title3.bold())
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.trailing)
+                        .padding(.horizontal, 3)
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .modifier(InvitationHotSurface())
+                .help("Visit the Knowledge Harvester public GitHub repository")
+                .accessibilityLabel("HartBeat OS Knowledge Harvester")
+                .accessibilityHint("Opens the public GitHub repository in your browser.")
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Toggle("Batch Mode", isOn: $presentation.batchMode).toggleStyle(.checkbox)
                         .fixedSize(horizontal: true, vertical: false)
                         .help("Switch between single-item tools and Creator Library batch processing.")
                     Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
+                        .buttonStyle(UtilityHoverButtonStyle())
                 }.disabled(appBusy)
             }.layoutPriority(1)
         }
@@ -1815,7 +1831,8 @@ struct ContentView: View {
                     presentation.menuExpanded.toggle()
                 } label: {
                     Label(presentation.menuExpanded ? "Close" : "Change", systemImage: presentation.menuExpanded ? "chevron.up" : "chevron.down")
-                }.disabled(appBusy)
+                }.buttonStyle(UtilityHoverButtonStyle())
+                    .disabled(appBusy)
                     .help("Choose a different action; choosing does not start it.")
             }
             if activeAction == .download {
@@ -1934,7 +1951,9 @@ struct ContentView: View {
             HStack {
                 Spacer()
                 Button("Instructions") { openInformation(.instructions) }
+                    .buttonStyle(UtilityHoverButtonStyle())
                 Button("About") { openInformation(.about) }
+                    .buttonStyle(UtilityHoverButtonStyle())
             }.font(.caption).disabled(appBusy)
         }.padding(15)
     }
