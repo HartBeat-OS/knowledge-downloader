@@ -6,21 +6,6 @@ import AppKit
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
 
-private extension FileManager {
-    func replaceOrMoveValidated(_ source: String, to destination: String) throws {
-        let old = destination + ".previous-" + UUID().uuidString
-        let existed = fileExists(atPath: destination)
-        if existed { try moveItem(atPath: destination, toPath: old) }
-        do {
-            try moveItem(atPath: source, toPath: destination)
-            if existed { try? removeItem(atPath: old) }
-        } catch {
-            if existed { try? moveItem(atPath: old, toPath: destination) }
-            throw error
-        }
-    }
-}
-
 typealias VideoReadyHandler = @MainActor @Sendable (URL, String, ProcessingSession) -> Void
 
 @MainActor
@@ -129,8 +114,7 @@ final class VideoModel: ObservableObject {
                     let local = root.appendingPathComponent("Local Media", isDirectory: true)
                     try CreatorLibraryStorage.directory(local)
                     let name = CreatorLibraryStorage.safeName(media.deletingPathExtension().lastPathComponent, fallback: "Local media")
-                    outputFolder = try CreatorLibraryStorage.unusedName(root: local, base: name)
-                    try fm.createDirectory(at: outputFolder, withIntermediateDirectories: false)
+                    outputFolder = try LibraryDestination.createNumberedDirectory(in: local, base: name)
                 }
                 let output = try LibraryDestination.nextTranscript(in: outputFolder)
                 let title = media.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "\n", with: " ")
@@ -820,15 +804,10 @@ final class VideoModel: ObservableObject {
         let cleanTitle = originalName.replacingOccurrences(
             of: titlePattern, with: "", options: .regularExpression
         ).trimmingCharacters(in: .whitespacesAndNewlines)
-        let folderTitle = String((cleanTitle.isEmpty ? "Untitled Video" : cleanTitle).prefix(85))
-        let videoID = originalName.components(separatedBy: " [").last?
-            .replacingOccurrences(of: "]", with: "") ?? "unknown"
-        // ID in folder prevents two same-title videos from mixing. Filenames stay short.
-        let safeID = String(videoID.replacingOccurrences(
-            of: "[^A-Za-z0-9_-]", with: "", options: .regularExpression
-        ).prefix(50))
-        let videoFolder = target + "/" + folderTitle + " - " + (safeID.isEmpty ? "unknown" : safeID)
-        try CreatorLibraryStorage.directory(URL(fileURLWithPath: videoFolder, isDirectory: true))
+        let folderTitle = CreatorLibraryStorage.safeName(String(cleanTitle.prefix(85)), fallback: "Untitled Video")
+        // Preserve the actual extractor ID as provenance, not a visible folder suffix.
+        let sourceID = originalName.range(of: titlePattern, options: .regularExpression)
+            .map { String(originalName[$0].dropFirst(2).dropLast()) }
         // Distinguish video+audio, silent video, and audio-only sources.
         func hasStream(_ file: String, _ kind: String) -> Bool {
             (try? requireStream(file: file, type: kind, ffprobe: ffprobe)) != nil
@@ -839,6 +818,13 @@ final class VideoModel: ObservableObject {
             throw NSError(domain: "HartBeatDownloader", code: 22, userInfo: [
                 NSLocalizedDescriptionKey: "No usable media streams were found."
             ])
+        }
+        let outputDirectory = try LibraryDestination.createNumberedDirectory(
+            in: URL(fileURLWithPath: target, isDirectory: true), base: folderTitle)
+        let videoFolder = outputDirectory.path
+        if let sourceID, !sourceID.isEmpty {
+            try Data((sourceID + "\n").utf8).write(to: outputDirectory.appendingPathComponent("source-id.txt"),
+                                                       options: .withoutOverwriting)
         }
         let videoFile = videoFolder + "/video.mp4"
         let audioFile = videoFolder + "/audio.mp3"
@@ -857,12 +843,11 @@ final class VideoModel: ObservableObject {
             try ProcessingCommand.ffmpeg(ffmpeg, args, stage: "Normalizing video", session: session)
             try requireStream(file: normalized, type: "video", ffprobe: ffprobe)
             try validatePlayable(normalized, ffmpeg: ffmpeg, session: session)
-            // Only replace the destination once the new media has passed validation.
-            _ = try fm.replaceOrMoveValidated(normalized, to: videoFile)
+            // The exclusive new folder never replaces any prior harvest.
+            try fm.moveItem(atPath: normalized, toPath: videoFile)
             if !hasAudio { mediaNote = "Silent video: no audio stream; no audio file generated." }
         } else {
             mediaNote = "Audio-only source: no MP4 generated."
-            try? fm.removeItem(atPath: videoFile)
         }
         if hasAudio {
             let preparedAudio = staging + "/.validated-audio.mp3"
@@ -871,8 +856,8 @@ final class VideoModel: ObservableObject {
                                  "-ar", "44100", preparedAudio], stage: "Extracting audio", session: session)
             try requireStream(file: preparedAudio, type: "audio", ffprobe: ffprobe)
             try validatePlayable(preparedAudio, ffmpeg: ffmpeg, session: session)
-            _ = try fm.replaceOrMoveValidated(preparedAudio, to: audioFile)
-        } else { try? fm.removeItem(atPath: audioFile) }
+            try fm.moveItem(atPath: preparedAudio, toPath: audioFile)
+        }
         try (link + "\n").write(
             toFile: videoFolder + "/source-url.txt", atomically: true, encoding: .utf8
         )
@@ -917,7 +902,7 @@ final class VideoModel: ObservableObject {
         var created = false
         for (index, caption) in captions.enumerated() {
             let staged = staging + "/" + caption
-            let saved = videoFolder + "/captions" + (index == 0 ? "" : "-" + String(index + 1)) + ".srt"
+            let saved = videoFolder + "/captions" + (index == 0 ? "" : " (" + String(index + 1) + ")") + ".srt"
             // Preserve source SRT; do not rewrite or overwrite it.
             if !fm.fileExists(atPath: saved) { try fm.copyItem(atPath: staged, toPath: saved) }
             guard !created else { continue }
@@ -1193,6 +1178,13 @@ struct BundledHelpView: View {
                                         let line = lines[i]
                                         if page == .instructions, let illustration = GuideIllustration.allCases.first(where: { $0.marker == line }) {
                                             IllustratedGuidePanel(illustration: illustration).id(illustration.anchor)
+                                        } else if page == .installation && line == "<!-- test-media -->" {
+                                            Button("Show Test Media in Finder") {
+                                                if let folder = Bundle.main.resourceURL?.appendingPathComponent("Test Media", isDirectory: true) {
+                                                    NSWorkspace.shared.activateFileViewerSelecting([folder.appendingPathComponent("Test.mp3")])
+                                                }
+                                            }
+                                            .buttonStyle(.borderedProminent)
                                         } else if line.hasPrefix("### ") {
                                             Text(String(line.dropFirst(4))).font(.subheadline.bold()).padding(.top, 6)
                                         } else if line.hasPrefix("## ") {

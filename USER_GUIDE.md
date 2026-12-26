@@ -1,4 +1,4 @@
-# Instructions — HartBeat OS Knowledge Harvester v1.8.4 RC6
+# Instructions — HartBeat OS Knowledge Harvester v1.8.4 RC7
 
 ## From media to reusable knowledge
 
@@ -65,7 +65,7 @@ Open **Settings → Whisper Transcription Model Manager**. Select one listed mod
 
 Every new output belongs inside the fixed **HartBeat_OS_Knowledge_Harvester_Library** under your chosen Destination Parent Folder (Downloads by default). Examples are not a live listing. Folder and file names depend on the source, selected output and processing success.
 
-- **Platform** (e.g. YouTube, TikTok): single downloads use Video Title - source ID directly inside the platform; creator batch uses Creator Name → Video Title. Batch indexes are in the creator folder.
+- **Platform** (e.g. YouTube, TikTok): single downloads use Video Title directly inside the platform, with Video Title (2), Video Title (3), etc. for collisions; source-id.txt preserves the extractor ID when available; creator batch uses Creator Name → Video Title. Batch indexes are in the creator folder.
 - **Screen Capture**: recording folders contain video, audio, transcript and capture/status records when created.
 - **Audio Captures**: recording folders contain original CAF, MP3, optional transcript and status records.
 - **Screen Shots**: selected PNG, JPG and/or transparent PNG, with matching unique stems.
@@ -119,3 +119,7 @@ During measured visual analysis or Whisper transcription, the processing panel s
 Local processing speed depends on processor performance, available memory, other running apps, media length/resolution, OCR and Whisper settings. Allow active processing to finish. Closing unnecessary memory-intensive apps may help; for frequent large jobs, consider a faster supported computer with sufficient memory. Investigate reported errors or an unusually prolonged lack of progress rather than assuming the hardware is the cause.
 
 During a long processing job, a pinned panel shows elapsed time, the active stage and item count where applicable. It displays a current-stage percentage only when measured work units are available (downloaded bytes, decoded media time, Whisper's progress callback, samples or exported images). Estimated remaining time applies to the current stage, not the entire job. The estimate waits for several measured advances; it disappears if data becomes stale. Unknown durations, unsupported progress output and final compression/verification show elapsed time without invented progress. Batch pause/resume starts a fresh active-run timer. Live capture retains its independent recording indicator. Existing cancellation and pause-after-item behavior is unchanged. Nothing is sent to an AI network service.
+
+## Test your installation and readable names
+
+Open Settings → Setup & Installation → Test Your Installation for the bundled original Test.mp3 and Test.aiff and the step-by-step local transcription check. New user-facing folders and filenames use descriptive names with numeric suffixes for duplicates. Screenshots use the capture date and time; their PNG, JPG and transparent variants share the same numbered stem. Local transcripts saved beside existing library media use transcript.md, transcript (2).md, and so on. Existing files and folders are not renamed or migrated. Internal IDs and temporary staging names are retained for provenance and safety.

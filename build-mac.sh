@@ -19,6 +19,11 @@ cp "$ROOT/USER_GUIDE.md" "$ROOT/INSTALL_MAC.md" "$BUNDLE/Contents/Resources/"
 for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png HartBeatOS-CrowdBuild-Invitation.jpg HartBeatOS-Genie.webp HartBeatOS-Maestro.webp HartBeatOS-Beats-Army.webp HartBeatOS-In-Action.webp; do
   [[ -s "$BUNDLE/Contents/Resources/$document" ]] || { echo "Missing bundled resource: $document"; exit 1; }
 done
+for sample in "Test.mp3" "Test.aiff" "Expected Transcript.txt" "README.md"; do
+  cmp "$ROOT/Resources/Test Media/$sample" "$BUNDLE/Contents/Resources/Test Media/$sample"
+done
+printf '%s  %s\n' 'b0bb564df41eaf60c50d987823653d4e621613264aac249fc2369cd964afd998' "$BUNDLE/Contents/Resources/Test Media/Test.mp3" | /usr/bin/shasum -a 256 -c -
+printf '%s  %s\n' '9665a9e546022641cb6518179d5aa8662e8bd8e1239ddd1454ad0346486a2c80' "$BUNDLE/Contents/Resources/Test Media/Test.aiff" | /usr/bin/shasum -a 256 -c -
 cmp "$ROOT/LICENSE" "$BUNDLE/Contents/Resources/LICENSE.txt"
 cmp "$ROOT/USER_GUIDE.md" "$BUNDLE/Contents/Resources/USER_GUIDE.md"
 cmp "$ROOT/INSTALL_MAC.md" "$BUNDLE/Contents/Resources/INSTALL_MAC.md"
@@ -61,7 +66,7 @@ echo "=== Test branded library destination ==="
 mv "$STAGE/library-destination-tests" "$ROOT/build/library-destination-tests"
 echo "=== Test screenshot save and clipboard ==="
 /usr/bin/xcrun swiftc -warnings-as-errors -parse-as-library -target arm64-apple-macos13.0 \
-  "$ROOT/ScreenshotOutput.swift" "$ROOT/ScreenshotImageCodec.swift" "$ROOT/BackgroundRemoval.swift" "$ROOT/Tests/ScreenshotOutputTests.swift" \
+  "$ROOT/LibraryDestination.swift" "$ROOT/ScreenshotOutput.swift" "$ROOT/ScreenshotImageCodec.swift" "$ROOT/BackgroundRemoval.swift" "$ROOT/Tests/ScreenshotOutputTests.swift" \
   -o "$STAGE/screenshot-output-tests"
 "$STAGE/screenshot-output-tests"
 mv "$STAGE/screenshot-output-tests" "$ROOT/build/screenshot-output-tests"
@@ -125,6 +130,7 @@ echo "=== Check compact interface source policy ==="
 /bin/bash "$ROOT/Tests/WhisperModelManagerTests.sh"
 echo "=== Check illustrated Instructions ==="
 /bin/bash "$ROOT/Tests/IllustratedInstructionsTests.sh"
+/bin/bash "$ROOT/Tests/ReadableNamingTests.sh"
 echo "=== Check invitation branding ==="
 /bin/bash "$ROOT/Tests/InvitationBrandingTests.sh"
 echo "=== Check independent information windows ==="
@@ -153,8 +159,8 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC6 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10880 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC7 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10881 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

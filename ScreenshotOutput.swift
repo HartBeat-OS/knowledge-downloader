@@ -77,6 +77,10 @@ enum ScreenshotOutput {
         var urls: [URL] = []
         var savedFormats: [Format] = []
         var failures: [String] = []
+        var encoded: [(Format, Data)] = []
+        // Finish potentially asynchronous encoding before choosing the stem.
+        // Allocation and writes then run without suspension on the MainActor,
+        // so simultaneous captures in this process cannot share a stem.
         for format in Format.allCases where formats.contains(format) {
             do {
                 let data: Data
@@ -86,7 +90,17 @@ enum ScreenshotOutput {
                 case .transparent: data = try await encodeTransparent()
                 }
                 guard !data.isEmpty else { throw ScreenshotImageError.cannotEncode(format.label) }
-                let target = folder.appendingPathComponent(stem + format.suffix, isDirectory: false)
+                encoded.append((format, data))
+            } catch {
+                failures.append("\(format.label): \(error.localizedDescription)")
+            }
+        }
+        guard !encoded.isEmpty else { throw ScreenshotImageError.allOutputsFailed(failures) }
+        let safeStem = try LibraryDestination.nextImageStem(in: folder, base: stem,
+                                                           suffixes: Format.allCases.map(\.suffix))
+        for (format, data) in encoded {
+            do {
+                let target = folder.appendingPathComponent(safeStem + format.suffix, isDirectory: false)
                 try data.write(to: target, options: .withoutOverwriting)
                 urls.append(target)
                 savedFormats.append(format)

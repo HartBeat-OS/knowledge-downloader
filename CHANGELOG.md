@@ -1,3 +1,10 @@
+# v1.8.4 RC7 — development candidate (build 10881)
+
+- Use readable titles for new direct-download and local-media folders, with (2), (3), etc. for collisions; never reuse prior direct-download folders. Preserve the extractor source ID in a sidecar when available.
+- Use capture date/time and numbered stems for new screenshots; keep all selected derivatives together. Use transcript (2).md and numbered captions for duplicate outputs. Existing artifacts remain intact.
+- Bundle original MP3 and AIFF speech samples, reference wording and a first-time installation test linked in the in-app setup guide.
+- Retain RC6 model-manager and hover improvements. Candidate only; public stable remains v1.8.3.
+
 # v1.8.4 RC6 — development candidate (build 10880)
 
 - Whisper Model Manager: automatically dismiss after successful verification and activation of an already installed listed model; errors remain visible. Rename Done to Close. Move automatic discovery and existing file selection into collapsed Advanced Options with descriptive labels. Preserve download approval, existing model selection, verification, and file handling. Update version-matched setup and in-app instructions.

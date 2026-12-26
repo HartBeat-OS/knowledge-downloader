@@ -219,16 +219,17 @@ struct IllustratedGuidePanel: View {
                         folder("AI Knowledge Package", 3, detail: "If Step 3 is run")
                     }
                 }
-                folder("Video Title - source ID", 1, detail: "Single URL download, directly inside platform")
+                folder("Video Title", 1, detail: "Single URL download; duplicate titles use (2), (3), …")
                 file("video.mp4", 2, "video", .red)
                 file("audio.mp3", 2, "waveform", .orange)
                 file("transcript.md", 2)
                 file("source-url.txt", 2, "link", .teal)
+                file("source-id.txt", 2, "doc.text", .secondary, detail: "Extractor ID, when available")
                 file("description.txt / hashtags.txt", 2, "doc.text", .green, detail: "When available")
                 file("media-status.txt / transcript-status.txt", 2, "doc.badge.gearshape", .secondary)
             }
             GuideFolder("Other supported platforms", detail: "Facebook, Instagram, X, LinkedIn, Reddit, Substack (experimental)") {
-                caption("Same single-URL structure: platform → Video Title - source ID → media, transcript and available source files. Online batch support is limited to YouTube and TikTok.")
+                caption("Same single-URL structure: platform → Video Title → media, transcript and available source files. Online batch support is limited to YouTube and TikTok.")
             }
             GuideFolder("Screen Capture", detail: "Recorded video, audio and speech") {
                 folder("Your recording name", 0)
@@ -252,12 +253,12 @@ struct IllustratedGuidePanel: View {
                 file("Screenshot_….png", 0, "photo", .pink)
                 file("Screenshot_….jpg", 0, "photo", .pink)
                 file("Screenshot_…-BG-Transparent.png", 0, "photo", .pink)
-                caption("Only the checked formats are saved, if successful. The actual stem includes a date/time and unique ID.")
+                caption("Only the checked formats are saved, if successful. The stem contains the capture date and time; repeated names use (2), (3), and so on. All selected formats share that stem.")
             }
             GuideFolder("Local Media", detail: "Single-file transcription for media outside the library") {
                 folder("Media filename", 0)
                 file("transcript.md", 1)
-                caption("For media already in the library, new transcripts are saved alongside the source, using numbered names if needed.")
+                caption("For media already in the library, new transcripts are saved alongside the source, using transcript.md, transcript (2).md, and so on. Repeated external media creates Media filename (2), etc.")
             }
             GuideFolder("Local", detail: "Batch transcribe an existing local folder") {
                 folder("Input folder name", 0)

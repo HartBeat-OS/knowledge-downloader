@@ -15,7 +15,7 @@ grep -Fq 'presentation.expanded.toggle()' IllustratedInstructions.swift
 grep -Fq '.contentShape(Rectangle())' IllustratedInstructions.swift
 grep -Fq 'GuideFolder("Local",' IllustratedInstructions.swift
 grep -Fq 'GuideFolder("Local Media",' IllustratedInstructions.swift
-grep -Fq 'folder("Video Title - source ID"' IllustratedInstructions.swift
+grep -Fq 'folder("Video Title"' IllustratedInstructions.swift
 grep -Fq 'folder("Example Creator"' IllustratedInstructions.swift
 grep -Fq 'folder("AI Knowledge Package"' IllustratedInstructions.swift
 grep -Fq 'No MP3, MP4, raw JSON or SRT in the ZIP' IllustratedInstructions.swift

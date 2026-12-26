@@ -22,11 +22,16 @@ verify_candidate() {
     [[ "$(plist "$1" CFBundleDisplayName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleName)" == "HartBeat OS Knowledge Harvester" ]] &&
     [[ "$(plist "$1" CFBundleShortVersionString)" == 1.8.4 ]] &&
-    [[ "$(plist "$1" CFBundleVersion)" == 10880 ]] &&
-    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC6 ]] || return 1
+    [[ "$(plist "$1" CFBundleVersion)" == 10881 ]] &&
+    [[ "$(plist "$1" HartBeatReleaseCandidate)" == RC7 ]] || return 1
     for document in LICENSE.txt USER_GUIDE.md INSTALL_MAC.md ThirdPartyNotices.txt HartBeatOS-Header.png HartBeatOS-KnowledgeMultitool.png HartBeatOS-CrowdBuild-Invitation.jpg HartBeatOS-Genie.webp HartBeatOS-Maestro.webp HartBeatOS-Beats-Army.webp HartBeatOS-In-Action.webp; do
         [[ -s "$1/Contents/Resources/$document" ]] || return 1
     done
+    for sample in "Test.mp3" "Test.aiff" "Expected Transcript.txt" "README.md"; do
+        [[ -s "$1/Contents/Resources/Test Media/$sample" ]] || return 1
+    done
+    printf '%s  %s\n' 'b0bb564df41eaf60c50d987823653d4e621613264aac249fc2369cd964afd998' "$1/Contents/Resources/Test Media/Test.mp3" | /usr/bin/shasum -a 256 -c - || return 1
+    printf '%s  %s\n' '9665a9e546022641cb6518179d5aa8662e8bd8e1239ddd1454ad0346486a2c80' "$1/Contents/Resources/Test Media/Test.aiff" | /usr/bin/shasum -a 256 -c - || return 1
     printf '%s  %s\n' 'a14e3ac1ce8275f1c2cc70ba6de7cf81cb05dcdfdc7faad94d65ad513cb02e1b' "$1/Contents/Resources/HartBeatOS-KnowledgeMultitool.png" | /usr/bin/shasum -a 256 -c - || return 1
     printf '%s  %s\n' '660cbcd9e0056ce95aef3a34dfc2078906afd08fe6f9863e8b8a4d5930aeee7a' "$1/Contents/Resources/HartBeatOS-CrowdBuild-Invitation.jpg" | /usr/bin/shasum -a 256 -c - || return 1
     printf '%s  %s\n' '195f725eb5b41d1961c353739a26149b20fae030e43579e23affa1fac78234f1' "$1/Contents/Resources/HartBeatOS-Genie.webp" | /usr/bin/shasum -a 256 -c - || return 1
@@ -36,7 +41,7 @@ verify_candidate() {
     /usr/bin/codesign --verify --strict --verbose=2 "$1" || return 1
     printf '%s  %s\n' 7efe65198aa9ec3cf6b90472660fadec08794f791194194963a0227e61efdc81 "$1/Contents/Resources/HartBeatOS-KnowledgeHarvester.icns" | /usr/bin/shasum -a 256 -c -
 }
-echo "=== Verify exact v1.8.4 RC6 source build ==="
+echo "=== Verify exact v1.8.4 RC7 source build ==="
 verify_candidate "$APP" || die "Build missing, wrong version, or invalid. Run bash build-mac.sh in a fresh extracted source folder."
 if /usr/bin/pgrep -x HartBeatVideo >/dev/null; then die "Quit any running previous or current version with Command-Q first."; fi
 paths=("$DEST" "$PREVIOUS" "$OLD" "$USER_NEW" "$USER_PREVIOUS" "$USER_OLD")
@@ -70,7 +75,7 @@ for existing in "${paths[@]}"; do
                 esac;;
             1.8.4)
                 case "$(plist "$existing" CFBundleVersion):$(plist "$existing" HartBeatReleaseCandidate 2>/dev/null || true)" in
-                    10875:RC1|10876:RC2|10877:RC3|10878:RC4|10879:RC5|10880:RC6) ;;
+                    10875:RC1|10876:RC2|10877:RC3|10878:RC4|10879:RC5|10880:RC6|10881:RC7) ;;
                     *) die "Unexpected installed candidate: $existing";;
                 esac;;
             *) die "Refusing to replace an unexpected version: $existing";;
@@ -129,7 +134,7 @@ verify_candidate "$DEST"
 trap - ERR
 rmdir "$STAGE"
 "$LSREGISTER" -u "$APP" || true
-echo "=== Installed v1.8.4 RC6 build 10880 ==="
+echo "=== Installed v1.8.4 RC7 build 10881 ==="
 echo "BACKUP_PATH=$BACKUP"
 if [[ "$RESET_SCREEN_PERMISSION" == 1 ]]; then
     installed_details=$(/usr/bin/codesign -d --verbose=4 "$DEST" 2>&1) || installed_details=""
