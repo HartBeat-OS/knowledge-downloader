@@ -1,4 +1,4 @@
-# Instructions — HartBeat OS Knowledge Harvester v1.8.4 RC7
+# Instructions — HartBeat OS Knowledge Harvester v1.8.4 RC8
 
 ## From media to reusable knowledge
 
@@ -55,7 +55,7 @@ New online Creator Library items and direct URL downloads save the original desc
 
 ## Local Whisper settings
 
-Open **Settings → Whisper Transcription Model Manager**. Select one listed model (the hardware recommendation is a good starting point). **Download & Install Selected Model** downloads only after approval and selects the checksum-verified model; the manager remains open. **Verify & Use Model** checks and selects an already installed catalog model, then closes the manager after success. A verification error leaves it open. **Close** dismisses without applying an unconfirmed model selection.
+Open **Settings → Whisper Transcription Model Manager**. The separate native window can be moved and resized. Scroll vertically to see all models and Advanced Options; the action and Close remain fixed below the scrolling content. Closing or successful verification returns to Settings. A running verification or download cannot be dismissed; Cancel Download remains available for downloads. Select one listed model (the hardware recommendation is a good starting point). **Download & Install Selected Model** downloads only after approval and selects the checksum-verified model; the manager remains open. **Verify & Use Model** checks and selects an already installed catalog model, then closes the manager after success. A verification error leaves it open. **Close** dismisses without applying an unconfirmed model selection.
 
 **Advanced Options** is collapsed by default. Expand it to **Automatically Select Installed Model** (restore automatic local discovery, no download; a valid configured HARTBEAT_WHISPER_MODEL override takes precedence) or **Use an Existing Model File…** (choose a compatible .bin file you already have). These are optional, not required for a normal setup. Choose smaller models for speed/disk savings and larger models when your computer's resources permit. Refresh in Settings checks detection, not transcription; a detected or checksum-verified file is not proof of a successful transcription. Test with a short authorized speech sample.
 

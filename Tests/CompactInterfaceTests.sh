@@ -212,8 +212,11 @@ if grep -nE 'case .*screenshot, whisper|case \.whisper: model\.|showWhisperManag
     exit 1
 fi
 grep -A3 -F 'case .settings:' main.swift | grep -Fq 'DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager,'
-grep -Fq 'case .whisper: WhisperModelManagerView(model: model, manager: whisperManager)' main.swift
-grep -Fq 'presentation.panel = .whisper' main.swift
+grep -Fq 'onOpenWhisper()' main.swift
+grep -Fq 'presentation.pendingWhisperWindow = true' main.swift
+grep -Fq 'whisperWindow.show(model: model, manager: whisperManager, onClosed:' main.swift
+grep -Fq 'owner.panel = .settings' main.swift
+grep -Fq '.disabled(whisperWindow.isPresented || presentation.pendingWhisperWindow)' main.swift
 grep -Fq 'Button("Refresh") { model.refreshWhisper() }.disabled(whisperManager.running || model.busy)' main.swift
 grep -Fq 'showWhisperSettings = true' main.swift
 # The main window's content must not expose model readiness or Refresh.

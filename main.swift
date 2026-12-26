@@ -1297,16 +1297,6 @@ struct AboutDownloaderView: View {
     }
 }
 
-private enum SettingsPanel: String, Identifiable {
-    case whisper
-    var id: String { rawValue }
-}
-
-@MainActor
-private final class SettingsPresentation: ObservableObject {
-    @Published var panel: SettingsPanel?
-}
-
 @MainActor
 struct DownloaderSettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -1314,7 +1304,7 @@ struct DownloaderSettingsView: View {
     @ObservedObject var model: VideoModel
     @ObservedObject var whisperManager: WhisperManagerState
     let onOpenHelp: (HelpPage) -> Void
-    @StateObject private var presentation = SettingsPresentation()
+    let onOpenWhisper: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -1334,7 +1324,7 @@ struct DownloaderSettingsView: View {
                     Button("Refresh") { model.refreshWhisper() }.disabled(whisperManager.running || model.busy)
                 }
                 Button {
-                    presentation.panel = .whisper
+                    onOpenWhisper()
                 } label: {
                     Label("Whisper Transcription Model Manager", systemImage: "list.bullet.rectangle")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1345,11 +1335,6 @@ struct DownloaderSettingsView: View {
             Button("Setup & Installation") { onOpenHelp(.installation) }.disabled(whisperManager.running)
         }.padding(20).frame(width: 410)
         .interactiveDismissDisabled(whisperManager.running)
-        .sheet(item: $presentation.panel) { panel in
-            switch panel {
-            case .whisper: WhisperModelManagerView(model: model, manager: whisperManager)
-            }
-        }
     }
 }
 
@@ -1515,6 +1500,7 @@ final class CompactPresentation: ObservableObject {
     @Published var batchMode = false
     @Published var panel: MainPanel?
     var pendingInformationPage: HelpPage?
+    @Published var pendingWhisperWindow = false
     @Published var measuredHeight: CGFloat = 420
 
     init() {
@@ -1547,6 +1533,7 @@ struct ContentView: View {
     @StateObject private var informationWindows = InformationWindowPresenter()
     @StateObject private var appearance = DownloaderAppearance()
     @StateObject private var whisperManager = WhisperManagerState()
+    @StateObject private var whisperWindow = WhisperModelWindowPresenter()
     @StateObject private var creatorLibrary = CreatorLibraryModel()
     @StateObject private var visualKnowledge = VisualKnowledgeModel()
     @AppStorage(KnowledgeAction.automaticVisualKey) private var autoVisual = false
@@ -1564,7 +1551,7 @@ struct ContentView: View {
             visual.startAutomatic(video: video, destination: destination, options: options, openDestination: openDestination, session: session)
         }
     }
-    private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused || visualKnowledge.busy }
+    private var appBusy: Bool { model.busy || creatorLibrary.busy || creatorLibrary.paused || visualKnowledge.busy || whisperWindow.isPresented }
     private var processingSession: ProcessingSession? {
         model.processing ?? creatorLibrary.processing ?? visualKnowledge.processing
     }
@@ -1959,6 +1946,7 @@ struct ContentView: View {
                     .buttonStyle(UtilityHoverButtonStyle())
             }.font(.caption).disabled(appBusy)
         }.padding(15)
+        .disabled(whisperWindow.isPresented || presentation.pendingWhisperWindow)
     }
 
     var body: some View {
@@ -2008,7 +1996,15 @@ struct ContentView: View {
         .sheet(item: $presentation.panel, onDismiss: {
             // Open the independent document only after Settings' modal sheet
             // has dismissed so it cannot steal focus from the new window.
-            if let page = presentation.pendingInformationPage {
+            if presentation.pendingWhisperWindow {
+                presentation.pendingWhisperWindow = false
+                guard !appBusy else { return }
+                let owner = presentation
+                whisperWindow.show(model: model, manager: whisperManager, onClosed: {
+                    // Native close and successful verification both restore Settings.
+                    owner.panel = .settings
+                })
+            } else if let page = presentation.pendingInformationPage {
                 presentation.pendingInformationPage = nil
                 openInformation(page)
             }
@@ -2018,6 +2014,9 @@ struct ContentView: View {
                 DownloaderSettingsView(appearance: appearance, model: model, whisperManager: whisperManager,
                     onOpenHelp: { page in
                         presentation.pendingInformationPage = page
+                        presentation.panel = nil
+                    }, onOpenWhisper: {
+                        presentation.pendingWhisperWindow = true
                         presentation.panel = nil
                     })
             }

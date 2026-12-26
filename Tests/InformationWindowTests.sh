@@ -69,7 +69,7 @@ grep -Fq '.onReceive(visualKnowledge.$busy) { if $0 { closeAuxiliaryWindows() } 
 grep -Fq '.onReceive(presentation.$panel) { if $0 != nil { closeAuxiliaryWindows() } }' main.swift
 grep -Fq '.onDisappear { closeAuxiliaryWindows() }' main.swift
 ! grep -Eq 'HelpSheet|HelpPresentation|presentation\.panel = \.(about|instructions|dependencies|installation)' main.swift
-help_source=$(awk '/struct BundledHelpView: View/{f=1} /private enum SettingsPanel/{f=0} f' main.swift)
+help_source=$(awk '/struct BundledHelpView: View/{f=1} /struct DownloaderSettingsView: View/{f=0} f' main.swift)
 dependencies_source=$(awk '/struct DependenciesView: View/{f=1} /^enum MainPanel/{f=0} f' main.swift)
 for source in "$help_source" "$dependencies_source"; do
     grep -Fq 'ScrollView {' <<< "$source"

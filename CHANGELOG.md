@@ -1,3 +1,10 @@
+# v1.8.4 RC8 — development candidate (build 10882)
+
+- Fix the RC7 small-display clipping regression by replacing the nested model-manager sheet with a movable, resizable native window.
+- Fit the frame to the visible screen on display changes. Scroll hardware, model list, progress and expanded Advanced Options; keep Verify & Use/Download and Close/Cancel in a fixed footer.
+- Return to Settings after safe dismissal or successful existing-model activation. Prevent concurrent harvesting while the manager is open; preserve the running-operation close guard.
+- Keep RC7 readable naming and bundled test media. Public stable remains v1.8.3.
+
 # v1.8.4 RC7 — development candidate (build 10881)
 
 - Use readable titles for new direct-download and local-media folders, with (2), (3), etc. for collisions; never reuse prior direct-download folders. Preserve the extractor source ID in a sidecar when available.

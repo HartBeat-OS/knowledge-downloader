@@ -1,6 +1,6 @@
 # HartBeat OS Knowledge Harvester — macOS setup and installation
 
-Version-matched setup for v1.8.4 RC7 (build 10881), the Apple Silicon macOS development candidate. Public stable release remains v1.8.3 (build 10874). No prebuilt Developer ID-signed or notarized application is supplied.
+Version-matched setup for v1.8.4 RC8 (build 10882), the Apple Silicon macOS development candidate. Public stable release remains v1.8.3 (build 10874). No prebuilt Developer ID-signed or notarized application is supplied.
 
 ## Requirements
 
@@ -31,10 +31,10 @@ Omit packages that you have not installed or do not use. Platform changes can br
 ## Build and install from the source release
 
 1. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
-2. Open Terminal and create a fresh checkout from the development branch 1.8.4-RC7:
+2. Open Terminal and create a fresh checkout from the development branch 1.8.4-RC8:
 
 ```bash
-BASE="$HOME/Developer/HartBeatOS/HartBeatOS-KnowledgeHarvester-v1.8.4-RC7"
+BASE="$HOME/Developer/HartBeatOS/HartBeatOS-KnowledgeHarvester-v1.8.4-RC8"
 RELEASE_DIR="$BASE"
 n=2
 while [ -e "$RELEASE_DIR" ] || [ -L "$RELEASE_DIR" ]; do
@@ -42,18 +42,18 @@ while [ -e "$RELEASE_DIR" ] || [ -L "$RELEASE_DIR" ]; do
     n=$((n+1))
 done
 mkdir -p "$HOME/Developer/HartBeatOS" && mkdir "$RELEASE_DIR" && \
-git clone --branch 1.8.4-RC7 --single-branch \
+git clone --branch 1.8.4-RC8 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git "$RELEASE_DIR" && \
 cd "$RELEASE_DIR" && git rev-parse HEAD
 ```
 
-3. Stay in the newly cloned folder (if you open a new Terminal, return to that folder with cd). A “not a git repository” error means you are in the wrong directory. Verify the displayed commit against the [RC7 candidate branch](https://github.com/HartBeat-OS/knowledge-harvester/tree/1.8.4-RC7) and your supplied test-build commit. Review the scripts, then run:
+3. Stay in the newly cloned folder (if you open a new Terminal, return to that folder with cd). A “not a git repository” error means you are in the wrong directory. Verify the displayed commit against the [RC8 candidate branch](https://github.com/HartBeat-OS/knowledge-harvester/tree/1.8.4-RC8) and your supplied test-build commit. Review the scripts, then run:
 
 ```bash
 bash build-mac.sh && bash install-mac.sh --install
 ```
 
-Alternatively run `bash install.command` from the verified checkout. No private checkout, developer account, or separate overlay is required. Do not use sudo. The installer requires write permission to /Applications. The direct Git checkout is recommended for this release because a browser-extracted RC8 source tree failed to execute a freshly compiled test on one Mac; the exact cause of that earlier denial was not established.
+Alternatively run `bash install.command` from the verified checkout. No private checkout, developer account, or separate overlay is required. Do not use sudo. The installer requires write permission to /Applications. The direct Git checkout is recommended for this release because a browser-extracted v1.8.3 RC8 source tree failed to execute a freshly compiled test on one Mac; the exact cause of that earlier denial was not established.
 
 The build runs automated Swift tests, permission policy checks and interface source checks and treats compiler warnings as errors; it creates a locally ad-hoc-signed app. The installer verifies the exact bundle version, signature and icon before replacing supported previous copies, backs those copies up, and opens the canonical installed application. The installer never silently installs third-party software. For build-only evaluation run `bash build-mac.sh`. Rebuild from a fresh checkout if a build already exists.
 
@@ -67,7 +67,7 @@ APP="/Applications/HartBeat OS Knowledge Harvester.app"
 open "$APP"
 ```
 
-Expected: version 1.8.4, build 10881, with release-candidate marker RC7, under the Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
+Expected: version 1.8.4, build 10882, with release-candidate marker RC8, under the Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
 ## macOS recording permissions
 
@@ -77,7 +77,7 @@ Ad-hoc signed local builds can change code identity on upgrade. The local source
 
 ## Whisper local transcription
 
-1. Open **Settings → Whisper Transcription Model Manager**. Choose the recommended listed model (or intentionally choose another supported size). Most users need only one model.
+1. Open **Settings → Whisper Transcription Model Manager**. The independent window can be moved by its title bar and resized by its edges. Scroll the content, including expanded Advanced Options, vertically; the main action and Close stay visible at the bottom. Closing or successfully verifying an existing model returns to Settings. During verification/download, Close is unavailable; a running download can be cancelled. Choose the recommended listed model (or intentionally choose another supported size). Most users need only one model.
 2. If it is not installed, select **Download & Install Selected Model**, review the size and source, and explicitly confirm. The app verifies the managed download and selects it; the manager stays open for optional additional model installations.
 3. To activate an already installed listed model, select it and click **Verify & Use Model**. After successful SHA-256 verification and activation, the manager closes automatically. If verification fails, it remains open with the error. Use **Close** to dismiss without applying an unconfirmed selection.
 4. Optional: expand **Advanced Options** only if needed. **Automatically Select Installed Model** clears a manual choice and restores local discovery (honoring a valid configured HARTBEAT_WHISPER_MODEL override, otherwise preferring an installed model within the RAM recommendation). It never downloads a model. **Use an Existing Model File…** selects a readable compatible .bin file you already have, including outside the usual model folders. A detected or manually selected file is not necessarily checksum-verified.
