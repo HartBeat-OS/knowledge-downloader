@@ -1,3 +1,34 @@
+# v1.8.4 RC7 — development candidate (build 10881)
+
+- Use readable titles for new direct-download and local-media folders, with (2), (3), etc. for collisions; never reuse prior direct-download folders. Preserve the extractor source ID in a sidecar when available.
+- Use capture date/time and numbered stems for new screenshots; keep all selected derivatives together. Use transcript (2).md and numbered captions for duplicate outputs. Existing artifacts remain intact.
+- Bundle original MP3 and AIFF speech samples, reference wording and a first-time installation test linked in the in-app setup guide.
+- Retain RC6 model-manager and hover improvements. Candidate only; public stable remains v1.8.3.
+
+# v1.8.4 RC6 — development candidate (build 10880)
+
+- Whisper Model Manager: automatically dismiss after successful verification and activation of an already installed listed model; errors remain visible. Rename Done to Close. Move automatic discovery and existing file selection into collapsed Advanced Options with descriptive labels. Preserve download approval, existing model selection, verification, and file handling. Update version-matched setup and in-app instructions.
+
+# v1.8.4 RC5 — development candidate (build 10879)
+
+- Use a deeper lime green and rich orange on hover for URL Video + Audio + Transcript and Podcast/Radio/System Audio Capture + Transcript. Keep the normal colors, black labels, icons/checkmarks and the other four action hover shades unchanged. Both the main selected action and its menu row share the same appearance. Preserve the 0.10-second transition, disabled state and Reduce Motion; no new highlight outline, resize or action changes.
+
+# v1.8.4 RC4 — development candidate (build 10878)
+
+- Extend the existing gold utility-button hover treatment to Destination Parent Folder’s Choose…, URL Paste/Clear and the platform selector. Keep the existing platform selection binding and choices in a native menu, retain the same 146-point control allocation, and show the current platform on its custom label. No hover activation, added highlight box or changes to destination/download behavior. Honor disabled state and Reduce Motion.
+
+# v1.8.4 RC3 — development candidate (build 10877)
+
+- Colored expandable section headers (including Creator Library and its preview), the selected action and all six action menu buttons transition their own fill on hover in 0.10 seconds. Strengthen section tints; brighten black-ink action colors and deepen white-ink colors to preserve readability. No additional outline, sizing change or automatic selection. Respect disabled state and Reduce Motion. Keep RC1/RC2 header and utility button behavior.
+
+# v1.8.4 RC2 — development candidate (build 10876)
+
+- Settings, Change/Close, Instructions and About change their own compact button fill from the normal neutral color to gold on hover, with a contrasting label and a 0.10-second transition. No separate highlight box, outline or size change on hover. Disabled buttons remain muted; Reduced Motion removes the transition. Preserve the RC1 header links and all actions.
+
+# v1.8.4 RC1 — development candidate (build 10875)
+
+- Reuse the existing gold hover highlight and pointing-hand cursor for the main header logo and clickable application title. Preserve the logo homepage destination; open the official public project repository from the title. The version is separate and not clickable. No harvesting changes.
+
 # v1.8.3 — stable source edition (build 10874)
 
 - Promote founder-approved RC20 to stable. Include RC1–RC20 improvements: contextual help for all six actions, measured processing feedback, Intelligent Video Frame Harvester and optional automated Step 3, remembered Finder opening, new AI-Knowledge-Feed-Package.zip filename, clearer mode-specific controls, and refined HartBeat OS invitation and header.

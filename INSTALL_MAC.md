@@ -1,6 +1,6 @@
 # HartBeat OS Knowledge Harvester — macOS setup and installation
 
-Version-matched setup for v1.8.3 (build 10874), the Apple Silicon macOS stable source edition. No prebuilt Developer ID-signed or notarized application is supplied.
+Version-matched setup for v1.8.4 RC7 (build 10881), the Apple Silicon macOS development candidate. Public stable release remains v1.8.3 (build 10874). No prebuilt Developer ID-signed or notarized application is supplied.
 
 ## Requirements
 
@@ -11,7 +11,9 @@ Version-matched setup for v1.8.3 (build 10874), the Apple Silicon macOS stable s
 
 ## First-time dependency setup
 
-Install Homebrew from its official site, https://brew.sh, following its instructions. Then review and run the commands for the features you need:
+Run `xcode-select --install` if the Command Line Tools are missing. Move or minimize Terminal if the installation dialog is hidden behind it. Click Install, complete the prompts, and wait for the success message. Verify with `xcode-select -p`, `git --version`, and `xcrun swiftc --version`.
+
+Install Homebrew from its official site, https://brew.sh, following its instructions. If its installer download returns HTTP 503, wait briefly and retry via the official URL; do not substitute an unofficial mirror. On Apple Silicon, follow the installer’s printed shell environment instructions (typically `eval "$(/opt/homebrew/bin/brew shellenv zsh)"` and adding that line once to ~/.zprofile). Verify `brew --version`. Then review and run the commands for the features you need:
 
 ```bash
 brew install yt-dlp ffmpeg deno whisper-cpp
@@ -29,17 +31,23 @@ Omit packages that you have not installed or do not use. Platform changes can br
 ## Build and install from the source release
 
 1. Install the prerequisites above if needed. Quit any previous version of the app with Command-Q.
-2. Open Terminal and create a fresh checkout from the public stable tag v1.8.3:
+2. Open Terminal and create a fresh checkout from the development branch 1.8.4-RC7:
 
 ```bash
-mkdir -p "$HOME/Developer/HartBeatOS" && \
-RELEASE_DIR=$(mktemp -d "$HOME/Developer/HartBeatOS/HartBeatOS-KnowledgeHarvester-v1.8.3.XXXXXX") && \
-git clone --branch v1.8.3 --single-branch \
+BASE="$HOME/Developer/HartBeatOS/HartBeatOS-KnowledgeHarvester-v1.8.4-RC7"
+RELEASE_DIR="$BASE"
+n=2
+while [ -e "$RELEASE_DIR" ] || [ -L "$RELEASE_DIR" ]; do
+    RELEASE_DIR="$BASE ($n)"
+    n=$((n+1))
+done
+mkdir -p "$HOME/Developer/HartBeatOS" && mkdir "$RELEASE_DIR" && \
+git clone --branch 1.8.4-RC7 --single-branch \
   https://github.com/HartBeat-OS/knowledge-harvester.git "$RELEASE_DIR" && \
 cd "$RELEASE_DIR" && git rev-parse HEAD
 ```
 
-3. Verify the displayed commit against the [public stable release](https://github.com/HartBeat-OS/knowledge-harvester/releases/tag/v1.8.3). Review the scripts, then run:
+3. Stay in the newly cloned folder (if you open a new Terminal, return to that folder with cd). A “not a git repository” error means you are in the wrong directory. Verify the displayed commit against the [RC7 candidate branch](https://github.com/HartBeat-OS/knowledge-harvester/tree/1.8.4-RC7) and your supplied test-build commit. Review the scripts, then run:
 
 ```bash
 bash build-mac.sh && bash install-mac.sh --install
@@ -59,7 +67,7 @@ APP="/Applications/HartBeat OS Knowledge Harvester.app"
 open "$APP"
 ```
 
-Expected: version 1.8.3, build 10874, with no release-candidate marker, under the Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
+Expected: version 1.8.4, build 10881, with release-candidate marker RC7, under the Knowledge Harvester name. The installer backs up supported previous app copies instead of leaving competing Dock entries. The same bundle identifier and settings keys are retained; recording access may require renewed consent because the locally signed binary changed. If the Dock opens an older copy, remove that shortcut and pin the currently running canonical app. Locally built applications are not notarized; do not bypass Gatekeeper or disable platform security.
 
 ## macOS recording permissions
 
@@ -69,11 +77,31 @@ Ad-hoc signed local builds can change code identity on upgrade. The local source
 
 ## Whisper local transcription
 
-Open Settings, check Local Whisper status (Refresh rechecks readiness), then open Whisper Transcription Model Manager. Select an existing compatible .bin model or explicitly download a listed model after reviewing its size and origin. Managed models are stored in ~/.local/share/whisper.cpp/models; managed downloads are checksum-verified. Detected does not mean successfully tested. Test a short sample of speech. Models and whisper-cli are separate from the app; no paid cloud transcription API is required.
+1. Open **Settings → Whisper Transcription Model Manager**. Choose the recommended listed model (or intentionally choose another supported size). Most users need only one model.
+2. If it is not installed, select **Download & Install Selected Model**, review the size and source, and explicitly confirm. The app verifies the managed download and selects it; the manager stays open for optional additional model installations.
+3. To activate an already installed listed model, select it and click **Verify & Use Model**. After successful SHA-256 verification and activation, the manager closes automatically. If verification fails, it remains open with the error. Use **Close** to dismiss without applying an unconfirmed selection.
+4. Optional: expand **Advanced Options** only if needed. **Automatically Select Installed Model** clears a manual choice and restores local discovery (honoring a valid configured HARTBEAT_WHISPER_MODEL override, otherwise preferring an installed model within the RAM recommendation). It never downloads a model. **Use an Existing Model File…** selects a readable compatible .bin file you already have, including outside the usual model folders. A detected or manually selected file is not necessarily checksum-verified.
+5. In Settings, check Local Whisper status. Refresh rechecks detection, not transcription. Test a short authorized speech sample.
+
+Managed models are stored in ~/.local/share/whisper.cpp/models; managed downloads are checksum-verified. Models and whisper-cli are separate from the app; no paid cloud transcription API is required.
+
+## Test Your Installation
+
+<!-- test-media -->
+
+1. In Settings → Software & Dependencies, check that FFmpeg, FFprobe and whisper-cli are detected; use Refresh if needed. Detection is not a functional test.
+2. In Settings → Whisper Transcription Model Manager, download and select the recommended model (or verify and use an existing model). Close Settings.
+3. Use the **Show Test Media in Finder** button in this in-app guide, or locate the original speech files in the repository's [Resources/Test Media folder](Resources/Test%20Media). The installed application also contains both samples, so an internet connection is not needed to obtain them after installation.
+4. On the main screen, click **Change**, select **Local Media — Generate Transcript Only**, then click the blue action button. In the file picker press Command-Shift-G and enter /Applications/HartBeat OS Knowledge Harvester.app/Contents/Resources/Test Media. Select Test.mp3 (or Test.aiff) and confirm.
+5. If macOS asks for permission to access Downloads, choose **Allow** if that is your intended destination. You can manage the permission under System Settings → Privacy & Security → Files and Folders.
+6. Wait for transcription. Finder reveals the resulting Markdown transcript. With the default destination the first external sample goes to ~/Downloads/HartBeat_OS_Knowledge_Harvester_Library/Local Media/Test/transcript.md. A repeated test creates Test (2), Test (3), and so on rather than replacing the earlier output.
+7. Open transcript.md and compare the spoken content with Expected Transcript.txt. The sample says “This is a test of the Hart Beat O S Knowledge Harvester. We are testing local speech transcription. Envisioned by one, built by many.” Minor spelling or punctuation differences are normal. If the transcript is missing or materially incorrect, confirm the selected model, dependencies and error/status messages; try the recommended smaller model if necessary.
+
+The MP3 and AIFF contain the same original synthetic speech. Only one is required; testing both verifies two different input formats. The sample does not test URL downloading or screen capture. Installation observations and screenshots are dated December 25, 2026; dependency versions and macOS dialogs may change.
 
 ## Backups and recovery
 
-The local source installer prints BACKUP_PATH, under ~/Library/Application Support/HartBeatOS/Knowledge Harvester/Backups/install.XXXXXX. New app backups use the Harvester directory; previous backups are not modified. Preserve that directory and your chosen destination. To roll back, quit the app and use Finder to preserve the new bundle separately before restoring the appropriate backed-up application to its original name/path (system-harvester = /Applications/HartBeat OS Knowledge Harvester.app; system-knowledge = /Applications/HartBeat OS Knowledge Downloader.app; system-video = /Applications/HartBeat OS Video Downloader.app; user-harvester, user-knowledge and user-video = the corresponding paths under ~/Applications). Never delete recording folders or models during rollback. Verify the restored version and approve recording access if requested.
+The local source installer prints BACKUP_PATH, under ~/Library/Application Support/HartBeatOS/Knowledge Harvester/Backups/install.XXXXXX. These internal backup and staging names deliberately use unique suffixes to protect recovery data. They are not normal user library filenames. New app backups use the Harvester directory; previous backups are not modified. Preserve that directory and your chosen destination. To roll back, quit the app and use Finder to preserve the new bundle separately before restoring the appropriate backed-up application to its original name/path (system-harvester = /Applications/HartBeat OS Knowledge Harvester.app; system-knowledge = /Applications/HartBeat OS Knowledge Downloader.app; system-video = /Applications/HartBeat OS Video Downloader.app; user-harvester, user-knowledge and user-video = the corresponding paths under ~/Applications). Never delete recording folders or models during rollback. Verify the restored version and approve recording access if requested.
 
 ## Checking for updates
 

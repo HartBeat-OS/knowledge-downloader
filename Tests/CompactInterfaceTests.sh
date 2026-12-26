@@ -99,7 +99,88 @@ grep -Fq '.padding(.trailing, 28)' <<< "$chooser_source"
 ! grep -Eq 'star\.fill|URLSession|NSWorkspace|onAppear|\.sheet\(' <<< "$chooser_source"
 grep -Fq 'case .feedback: FeedbackChooserView(onClose: onClose)' main.swift
 grep -A2 -F 'Button { onOpen(.feedback) }' main.swift | grep -Fq 'Label("Share Feedback"'
-echo 'Neutral feedback chooser routes, optional links, and independent logo checks passed.'
+# Each header URL is distinct, and both use the same existing hover modifier.
+logo_source=$(awk '/struct HartBeatLogo: View/{f=1} /struct KnowledgeMultitoolBadge: View/{f=0} f' main.swift)
+grep -Fq 'Link(destination: URL(string: "https://hartbeatos.com")!)' <<< "$logo_source"
+header_source=$(awk '/private var header: some View/{f=1} /private var automaticVisualToggle: some View/{f=0} f' main.swift)
+grep -A2 -F 'HartBeatLogo().frame(width: 220, height: 81)' <<< "$header_source" | grep -Fq '.modifier(InvitationHotSurface())'
+title_source=$(awk '/Link\(destination: HarvesterBrand.githubRepository\)/{f=1} /Text\(hartBeatVideoVersion\)/{f=0} f' <<< "$header_source")
+grep -Fq 'Text("HartBeat OS\nKnowledge Harvester")' <<< "$title_source"
+grep -Fq '.font(.title3.bold())' <<< "$title_source"
+grep -Fq '.foregroundStyle(.primary)' <<< "$title_source"
+grep -Fq '.multilineTextAlignment(.trailing)' <<< "$title_source"
+grep -Fq '.modifier(InvitationHotSurface())' <<< "$title_source"
+grep -Fq '.buttonStyle(.plain)' <<< "$title_source"
+grep -Fq '.help("Visit the Knowledge Harvester public GitHub repository")' <<< "$title_source"
+grep -A1 -F '.accessibilityHint("Opens the public GitHub repository in your browser.")' <<< "$header_source" | grep -Fq 'Text(hartBeatVideoVersion)'
+test "$(grep -Fc '.modifier(InvitationHotSurface())' <<< "$header_source")" = 4
+echo 'Neutral feedback chooser routes, optional links, independent logo and repository-title hover checks passed.'
+
+# The six native utility buttons and platform menu use the same fill transition.
+test "$(grep -Fc '.buttonStyle(UtilityHoverButtonStyle())' main.swift)" = 6
+grep -A1 -F 'Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+grep -A2 -F 'Label(presentation.menuExpanded ? "Close" : "Change",' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+grep -A2 -F 'Label(presentation.menuExpanded ? "Close" : "Change",' main.swift | grep -Fq '.disabled(appBusy)'
+grep -A1 -F 'Button("Instructions") { openInformation(.instructions) }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+grep -A1 -F 'Button("About") { openInformation(.about) }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+utility_face=$(awk '/private struct UtilityHoverButtonFace/{f=1} /struct FeedbackInvitationButton: View/{f=0} f' InvitationBranding.swift)
+grep -Fq 'private var hot: Bool { enabled && hover.active }' <<< "$utility_face"
+grep -Fq 'HarvesterBrand.gold.opacity(pressed ? 0.84 : 1)' <<< "$utility_face"
+grep -Fq '.foregroundStyle(hot ? Color.black' <<< "$utility_face"
+grep -Fq '.background(RoundedRectangle(cornerRadius: 6).fill(fill))' <<< "$utility_face"
+grep -Fq '.onHover { inside in hover.active = inside }' <<< "$utility_face"
+grep -Fq '.onDisappear { hover.active = false }' <<< "$utility_face"
+grep -Fq '.animation(reduceMotion ? nil : .easeInOut(duration: 0.10), value: hot)' <<< "$utility_face"
+! grep -Eq '\.overlay|strokeBorder|scaleEffect|offset\(' <<< "$utility_face"
+grep -A1 -F 'Button("Choose…") { model.chooseFolder() }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+grep -A1 -F 'Button(model.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Paste" : "Clear") { model.pasteOrClearURL() }' main.swift | grep -Fq '.buttonStyle(UtilityHoverButtonStyle())'
+download_setup=$(awk '/private var downloadSetup: some View/{f=1} /private var destination: some View/{f=0} f' main.swift)
+grep -Fq 'Menu {' <<< "$download_setup"
+grep -Fq 'Picker("Direct-download source", selection: $model.platform)' <<< "$download_setup"
+grep -Fq 'ForEach(platforms, id: \.self) { item in Text(platformName(item)).tag(item) }' <<< "$download_setup"
+grep -Fq '.pickerStyle(.inline)' <<< "$download_setup"
+grep -Fq 'UtilityHoverMenuLabel(title: platformName(model.platform))' <<< "$download_setup"
+grep -Fq '.menuStyle(.borderlessButton)' <<< "$download_setup"
+grep -Fq '.menuIndicator(.hidden)' <<< "$download_setup"
+grep -Fq '.frame(width: 146)' <<< "$download_setup"
+grep -Fq '.accessibilityValue(platformName(model.platform))' <<< "$download_setup"
+grep -Fq '.disabled(appBusy)' <<< "$download_setup"
+grep -Fq 'UtilityHoverButtonFace(label: HStack(spacing: 6)' InvitationBranding.swift
+echo 'Six utility buttons and platform menu fill transitions, existing selection/actions, disabled state and reduce-motion checks passed.'
+
+# Full-width colored panels and all six actions now share a fill-only hover
+# surface. Preserve the original palette, action handlers, and selection.
+colored_hover=$(awk '/struct ColoredButtonHoverSurface:|struct ColoredButtonHoverSurface</{f=1} /struct FeedbackInvitationButton: View/{f=0} f' InvitationBranding.swift)
+grep -Fq 'private var hot: Bool { enabled && hover.active }' <<< "$colored_hover"
+grep -Fq '.onHover { inside in hover.active = inside }' <<< "$colored_hover"
+grep -Fq '.onDisappear { hover.active = false }' <<< "$colored_hover"
+grep -Fq '.animation(reduceMotion ? nil : .easeInOut(duration: 0.10), value: hot)' <<< "$colored_hover"
+! grep -Eq '\.overlay|strokeBorder|scaleEffect|offset\(' <<< "$colored_hover"
+panel_style=$(awk '/private struct PanelHeaderStyle: ButtonStyle/{f=1} /private struct PersistentActionButtonStyle: ButtonStyle/{f=0} f' main.swift)
+action_style=$(awk '/private struct PersistentActionButtonStyle: ButtonStyle/{f=1} /private struct ReelToReelIcon: Shape/{f=0} f' main.swift)
+grep -Fq 'ColoredButtonHoverSurface { hot in' <<< "$panel_style"
+grep -Fq '(hot ? 0.36 : 0.21)' <<< "$panel_style"
+grep -Fq 'ColoredButtonHoverSurface { hot in' <<< "$action_style"
+grep -Fq 'darkInk ? $0 + (1 - $0) * 0.26 : $0 * 0.80' <<< "$action_style"
+grep -Fq 'hoverFill = hoverColor ?? Color(red: adjust(red), green: adjust(green), blue: adjust(blue))' <<< "$action_style"
+# Only lime and amber override the default hover color.
+test "$(grep -Fc 'hoverColor: Color(red:' main.swift)" = 2
+grep -Fq '.fill((hot ? hoverFill : fill).opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1.0) : 0.38))' <<< "$action_style"
+grep -Fq '.foregroundStyle(isEnabled ? ink : Color.primary.opacity(0.85))' <<< "$action_style"
+! grep -Eq '\.overlay|strokeBorder|scaleEffect|offset\(' <<< "$panel_style$action_style"
+grep -Fq 'case .download: return .init(red: 0.70, green: 0.90, blue: 0.20, darkInk: true, hoverColor: Color(red: 0.36, green: 0.62, blue: 0.04))' main.swift
+grep -Fq 'case .video: return .init(red: 0.86, green: 0.15, blue: 0.20, darkInk: false)' main.swift
+grep -Fq 'case .local: return .init(red: 0.00, green: 0.40, blue: 0.84, darkInk: false)' main.swift
+grep -Fq 'case .audio: return .init(red: 1.0, green: 0.68, blue: 0.20, darkInk: true, hoverColor: Color(red: 0.88, green: 0.40, blue: 0.04))' main.swift
+grep -Fq 'case .screenshot: return .init(red: 1.0, green: 0.40, blue: 0.70, darkInk: true)' main.swift
+grep -Fq 'case .localVisual: return .init(red: 0.49, green: 0.22, blue: 0.65, darkInk: false)' main.swift
+grep -Fq '.buttonStyle(PanelHeaderStyle(tint: tint))' main.swift
+grep -Fq '.buttonStyle(style(activeAction)).disabled(activeDisabled)' main.swift
+grep -Fq '.buttonStyle(style(action))' main.swift
+grep -Fq 'Button { executeSelected() } label:' main.swift
+grep -Fq 'presentation.choose(action)' main.swift
+grep -Fq '.accessibilityValue(presentation.selected == action ? "Selected" : "Not selected")' main.swift
+echo 'Colored section and action hover states, preserved palette/action routes, and disabled/reduced motion checks passed.'
 
 grep -Fq '.help("The Swiss Army Knife of Knowledge Harvesting")' main.swift
 grep -Fq '.frame(width: 560, height:' main.swift
@@ -123,7 +204,7 @@ for method in 'func stop()' 'private func streamEnded(' 'private func fail(' 'pr
   sed -n "/$method/,/^    }/p" Capture.swift | grep -Fq 'endRecordingIndicator()'
 done
 grep -Fq '"$ROOT/Tests/RecordingIndicatorPolicyTests.swift"' build-mac.sh
-echo 'Screen recording indicator lifecycle wiring checks passed.' 
+echo 'Screen recording indicator lifecycle wiring checks passed.'
 
 # Model management belongs in Settings, not the daily action list or creator workspace.
 if grep -nE 'case .*screenshot, whisper|case \.whisper: model\.|showWhisperManager|openModelManager' CompactActionPolicy.swift main.swift CreatorLibraryView.swift; then
@@ -215,4 +296,4 @@ if grep -E '\.automatic|requireGraphicPalette' BackgroundRemoval.swift Screensho
     echo 'Automatic mode routing remains.' >&2; exit 1
 fi
 grep -Fq '"$ROOT/Tests/BackgroundRemovalTests.swift"' build-mac.sh
-echo 'Screenshot output-format and local intelligent background-mode wiring checks passed.' 
+echo 'Screenshot output-format and local intelligent background-mode wiring checks passed.'

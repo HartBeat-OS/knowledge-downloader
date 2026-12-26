@@ -202,8 +202,8 @@ enum StillCapture {
         let folder = try LibraryDestination.screenShotsFolder(path: destination)
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss-SSS"
-        let stem = "Screenshot_" + formatter.string(from: Date()) + "_" + UUID().uuidString
+        formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+        let stem = "Screenshot_" + formatter.string(from: Date())
         return try await ScreenshotOutput.saveOutputs(originalPNG: png, in: folder, stem: stem,
                                                       formats: selectedFormats, openFolderAfterCapture: openFolderAfterCapture,
                                                       copyToClipboardAfterCapture: copyToClipboardAfterCapture,

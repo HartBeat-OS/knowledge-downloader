@@ -129,9 +129,23 @@ struct ScreenshotOutputTests {
         precondition(board.data(forType: .png) == png)
         precondition(!FileManager.default.fileExists(atPath: root.appendingPathComponent("partial-BG-Transparent.png").path))
         precondition(partial.openDestinationIfRequested { _ in false } == false)
+        let existing = root.appendingPathComponent("capture-1.png")
+        let former = try Data(contentsOf: existing)
+        let repeated = try await ScreenshotOutput.saveOutputs(originalPNG: png, in: root, stem: "capture-1",
+            formats: [.png], encodeJPG: { jpg }, encodeTransparent: { transparent }, copy: { _ in false })
+        precondition(repeated.urls.first?.lastPathComponent == "capture-1 (2).png")
+        precondition(try! Data(contentsOf: existing) == former)
+        try jpg.write(to: root.appendingPathComponent("Readable.JPG"))
+        let variants = try await ScreenshotOutput.saveOutputs(originalPNG: png, in: root, stem: "Readable",
+            formats: [.png, .transparent], encodeJPG: { jpg }, encodeTransparent: { transparent }, copy: { _ in false })
+        precondition(variants.urls.map(\.lastPathComponent) == ["Readable (2).png", "Readable (2)-BG-Transparent.png"])
+        let third = try await ScreenshotOutput.saveOutputs(originalPNG: png, in: root, stem: "Readable",
+            formats: [.jpg], encodeJPG: { jpg }, encodeTransparent: { transparent }, copy: { _ in false })
+        precondition(third.urls.first?.lastPathComponent == "Readable (3).jpg")
+        precondition(try! Data(contentsOf: root.appendingPathComponent("Readable.JPG")) == jpg)
         let before = board.changeCount
         let invalid: [(URL, String, Set<ScreenshotOutput.Format>)] = [
-            (root, "capture-1", [.png]), (root.appendingPathComponent("missing"), "failed", [.png]),
+            (root.appendingPathComponent("missing"), "failed", [.png]),
             (root, "empty", []), (root, "no-mask", [.transparent])
         ]
         for (folder, stem, formats) in invalid {

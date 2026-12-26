@@ -1,25 +1,10 @@
 import SwiftUI
 import AppKit
 
-// HartBeat OS Knowledge Harvester v1.8.3
+// HartBeat OS Knowledge Harvester v1.8.4 RC6
 // Version visible in application window for reproducible testing.
 private let hartBeatVideoVersion = InstalledRelease().label + (InstalledRelease().candidate.isEmpty ? "" : " (" + InstalledRelease().candidate + ")")
 
-
-private extension FileManager {
-    func replaceOrMoveValidated(_ source: String, to destination: String) throws {
-        let old = destination + ".previous-" + UUID().uuidString
-        let existed = fileExists(atPath: destination)
-        if existed { try moveItem(atPath: destination, toPath: old) }
-        do {
-            try moveItem(atPath: source, toPath: destination)
-            if existed { try? removeItem(atPath: old) }
-        } catch {
-            if existed { try? moveItem(atPath: old, toPath: destination) }
-            throw error
-        }
-    }
-}
 
 typealias VideoReadyHandler = @MainActor @Sendable (URL, String, ProcessingSession) -> Void
 
@@ -129,8 +114,7 @@ final class VideoModel: ObservableObject {
                     let local = root.appendingPathComponent("Local Media", isDirectory: true)
                     try CreatorLibraryStorage.directory(local)
                     let name = CreatorLibraryStorage.safeName(media.deletingPathExtension().lastPathComponent, fallback: "Local media")
-                    outputFolder = try CreatorLibraryStorage.unusedName(root: local, base: name)
-                    try fm.createDirectory(at: outputFolder, withIntermediateDirectories: false)
+                    outputFolder = try LibraryDestination.createNumberedDirectory(in: local, base: name)
                 }
                 let output = try LibraryDestination.nextTranscript(in: outputFolder)
                 let title = media.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "\n", with: " ")
@@ -820,15 +804,10 @@ final class VideoModel: ObservableObject {
         let cleanTitle = originalName.replacingOccurrences(
             of: titlePattern, with: "", options: .regularExpression
         ).trimmingCharacters(in: .whitespacesAndNewlines)
-        let folderTitle = String((cleanTitle.isEmpty ? "Untitled Video" : cleanTitle).prefix(85))
-        let videoID = originalName.components(separatedBy: " [").last?
-            .replacingOccurrences(of: "]", with: "") ?? "unknown"
-        // ID in folder prevents two same-title videos from mixing. Filenames stay short.
-        let safeID = String(videoID.replacingOccurrences(
-            of: "[^A-Za-z0-9_-]", with: "", options: .regularExpression
-        ).prefix(50))
-        let videoFolder = target + "/" + folderTitle + " - " + (safeID.isEmpty ? "unknown" : safeID)
-        try CreatorLibraryStorage.directory(URL(fileURLWithPath: videoFolder, isDirectory: true))
+        let folderTitle = CreatorLibraryStorage.safeName(String(cleanTitle.prefix(85)), fallback: "Untitled Video")
+        // Preserve the actual extractor ID as provenance, not a visible folder suffix.
+        let sourceID = originalName.range(of: titlePattern, options: .regularExpression)
+            .map { String(originalName[$0].dropFirst(2).dropLast()) }
         // Distinguish video+audio, silent video, and audio-only sources.
         func hasStream(_ file: String, _ kind: String) -> Bool {
             (try? requireStream(file: file, type: kind, ffprobe: ffprobe)) != nil
@@ -839,6 +818,13 @@ final class VideoModel: ObservableObject {
             throw NSError(domain: "HartBeatDownloader", code: 22, userInfo: [
                 NSLocalizedDescriptionKey: "No usable media streams were found."
             ])
+        }
+        let outputDirectory = try LibraryDestination.createNumberedDirectory(
+            in: URL(fileURLWithPath: target, isDirectory: true), base: folderTitle)
+        let videoFolder = outputDirectory.path
+        if let sourceID, !sourceID.isEmpty {
+            try Data((sourceID + "\n").utf8).write(to: outputDirectory.appendingPathComponent("source-id.txt"),
+                                                       options: .withoutOverwriting)
         }
         let videoFile = videoFolder + "/video.mp4"
         let audioFile = videoFolder + "/audio.mp3"
@@ -857,12 +843,11 @@ final class VideoModel: ObservableObject {
             try ProcessingCommand.ffmpeg(ffmpeg, args, stage: "Normalizing video", session: session)
             try requireStream(file: normalized, type: "video", ffprobe: ffprobe)
             try validatePlayable(normalized, ffmpeg: ffmpeg, session: session)
-            // Only replace the destination once the new media has passed validation.
-            _ = try fm.replaceOrMoveValidated(normalized, to: videoFile)
+            // The exclusive new folder never replaces any prior harvest.
+            try fm.moveItem(atPath: normalized, toPath: videoFile)
             if !hasAudio { mediaNote = "Silent video: no audio stream; no audio file generated." }
         } else {
             mediaNote = "Audio-only source: no MP4 generated."
-            try? fm.removeItem(atPath: videoFile)
         }
         if hasAudio {
             let preparedAudio = staging + "/.validated-audio.mp3"
@@ -871,8 +856,8 @@ final class VideoModel: ObservableObject {
                                  "-ar", "44100", preparedAudio], stage: "Extracting audio", session: session)
             try requireStream(file: preparedAudio, type: "audio", ffprobe: ffprobe)
             try validatePlayable(preparedAudio, ffmpeg: ffmpeg, session: session)
-            _ = try fm.replaceOrMoveValidated(preparedAudio, to: audioFile)
-        } else { try? fm.removeItem(atPath: audioFile) }
+            try fm.moveItem(atPath: preparedAudio, toPath: audioFile)
+        }
         try (link + "\n").write(
             toFile: videoFolder + "/source-url.txt", atomically: true, encoding: .utf8
         )
@@ -917,7 +902,7 @@ final class VideoModel: ObservableObject {
         var created = false
         for (index, caption) in captions.enumerated() {
             let staged = staging + "/" + caption
-            let saved = videoFolder + "/captions" + (index == 0 ? "" : "-" + String(index + 1)) + ".srt"
+            let saved = videoFolder + "/captions" + (index == 0 ? "" : " (" + String(index + 1) + ")") + ".srt"
             // Preserve source SRT; do not rewrite or overwrite it.
             if !fm.fileExists(atPath: saved) { try fm.copyItem(atPath: staged, toPath: saved) }
             guard !created else { continue }
@@ -1193,6 +1178,13 @@ struct BundledHelpView: View {
                                         let line = lines[i]
                                         if page == .instructions, let illustration = GuideIllustration.allCases.first(where: { $0.marker == line }) {
                                             IllustratedGuidePanel(illustration: illustration).id(illustration.anchor)
+                                        } else if page == .installation && line == "<!-- test-media -->" {
+                                            Button("Show Test Media in Finder") {
+                                                if let folder = Bundle.main.resourceURL?.appendingPathComponent("Test Media", isDirectory: true) {
+                                                    NSWorkspace.shared.activateFileViewerSelecting([folder.appendingPathComponent("Test.mp3")])
+                                                }
+                                            }
+                                            .buttonStyle(.borderedProminent)
                                         } else if line.hasPrefix("### ") {
                                             Text(String(line.dropFirst(4))).font(.subheadline.bold()).padding(.top, 6)
                                         } else if line.hasPrefix("## ") {
@@ -1609,12 +1601,12 @@ struct ContentView: View {
 
     private func style(_ action: KnowledgeAction) -> PersistentActionButtonStyle {
         switch action {
-        case .download: return .init(fill: Color(red: 0.70, green: 0.90, blue: 0.20), ink: .black)
-        case .video: return .init(fill: Color(red: 0.86, green: 0.15, blue: 0.20), ink: .white)
-        case .local: return .init(fill: Color(red: 0.00, green: 0.40, blue: 0.84), ink: .white)
-        case .audio: return .init(fill: Color(red: 1.0, green: 0.68, blue: 0.20), ink: .black)
-        case .screenshot: return .init(fill: Color(red: 1.0, green: 0.40, blue: 0.70), ink: .black)
-        case .localVisual: return .init(fill: Color(red: 0.49, green: 0.22, blue: 0.65), ink: .white)
+        case .download: return .init(red: 0.70, green: 0.90, blue: 0.20, darkInk: true, hoverColor: Color(red: 0.36, green: 0.62, blue: 0.04))
+        case .video: return .init(red: 0.86, green: 0.15, blue: 0.20, darkInk: false)
+        case .local: return .init(red: 0.00, green: 0.40, blue: 0.84, darkInk: false)
+        case .audio: return .init(red: 1.0, green: 0.68, blue: 0.20, darkInk: true, hoverColor: Color(red: 0.88, green: 0.40, blue: 0.04))
+        case .screenshot: return .init(red: 1.0, green: 0.40, blue: 0.70, darkInk: true)
+        case .localVisual: return .init(red: 0.49, green: 0.22, blue: 0.65, darkInk: false)
         }
     }
 
@@ -1684,6 +1676,8 @@ struct ContentView: View {
             VStack(spacing: 8) {
                 FeedbackInvitationButton { openInformation(.feedback) }.disabled(appBusy)
                 HartBeatLogo().frame(width: 220, height: 81)
+                    .buttonStyle(.plain)
+                    .modifier(InvitationHotSurface())
             }
             .frame(width: 220)
             Spacer(minLength: 4)
@@ -1711,13 +1705,27 @@ struct ContentView: View {
                 .accessibilityLabel("Share This FREE App")
                 .disabled(appBusy)
                 .padding(.bottom, 8)
-                Text("HartBeat OS\nKnowledge Harvester").font(.title3.bold()).multilineTextAlignment(.trailing)
+                Link(destination: HarvesterBrand.githubRepository) {
+                    Text("HartBeat OS\nKnowledge Harvester")
+                        .font(.title3.bold())
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.trailing)
+                        .padding(.horizontal, 3)
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .modifier(InvitationHotSurface())
+                .help("Visit the Knowledge Harvester public GitHub repository")
+                .accessibilityLabel("HartBeat OS Knowledge Harvester")
+                .accessibilityHint("Opens the public GitHub repository in your browser.")
                 Text(hartBeatVideoVersion).font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Toggle("Batch Mode", isOn: $presentation.batchMode).toggleStyle(.checkbox)
                         .fixedSize(horizontal: true, vertical: false)
                         .help("Switch between single-item tools and Creator Library batch processing.")
                     Button { presentation.panel = .settings } label: { Label("Settings", systemImage: "gearshape") }
+                        .buttonStyle(UtilityHoverButtonStyle())
                 }.disabled(appBusy)
             }.layoutPriority(1)
         }
@@ -1735,15 +1743,25 @@ struct ContentView: View {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Source").font(.caption).foregroundStyle(.secondary)
-                    Picker("Direct-download source", selection: $model.platform) {
-                        ForEach(platforms, id: \.self) { item in Text(platformName(item)).tag(item) }
-                    }.labelsHidden().frame(width: 146)
+                    Menu {
+                        Picker("Direct-download source", selection: $model.platform) {
+                            ForEach(platforms, id: \.self) { item in Text(platformName(item)).tag(item) }
+                        }.pickerStyle(.inline)
+                    } label: {
+                        UtilityHoverMenuLabel(title: platformName(model.platform))
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .frame(width: 146)
+                    .accessibilityLabel("Direct-download source")
+                    .accessibilityValue(platformName(model.platform))
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Video URL").font(.caption).foregroundStyle(.secondary)
                     HStack {
                         TextField("https://...", text: $model.url).textFieldStyle(.roundedBorder)
                         Button(model.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Paste" : "Clear") { model.pasteOrClearURL() }
+                            .buttonStyle(UtilityHoverButtonStyle())
                     }
                 }
             }.padding(.top, 6)
@@ -1768,6 +1786,7 @@ struct ContentView: View {
                 }
                 Spacer()
                 Button("Choose…") { model.chooseFolder() }
+                    .buttonStyle(UtilityHoverButtonStyle())
             }.padding(.top, 6)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Knowledge Library (fixed name)").font(.caption.bold())
@@ -1815,7 +1834,8 @@ struct ContentView: View {
                     presentation.menuExpanded.toggle()
                 } label: {
                     Label(presentation.menuExpanded ? "Close" : "Change", systemImage: presentation.menuExpanded ? "chevron.up" : "chevron.down")
-                }.disabled(appBusy)
+                }.buttonStyle(UtilityHoverButtonStyle())
+                    .disabled(appBusy)
                     .help("Choose a different action; choosing does not start it.")
             }
             if activeAction == .download {
@@ -1934,7 +1954,9 @@ struct ContentView: View {
             HStack {
                 Spacer()
                 Button("Instructions") { openInformation(.instructions) }
+                    .buttonStyle(UtilityHoverButtonStyle())
                 Button("About") { openInformation(.about) }
+                    .buttonStyle(UtilityHoverButtonStyle())
             }.font(.caption).disabled(appBusy)
         }.padding(15)
     }
@@ -2074,36 +2096,53 @@ struct PanelDisclosure<Content: View, Header: View>: View {
     }
 }
 
+@MainActor
 private struct PanelHeaderStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     let tint: Color
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(tint.opacity(isEnabled ? (configuration.isPressed ? 0.36 : 0.21) : 0.08))
-            .opacity(isEnabled ? 1 : 0.68)
+        ColoredButtonHoverSurface { hot in
+            configuration.label
+                .background(tint.opacity(isEnabled ? (configuration.isPressed ? (hot ? 0.46 : 0.36) : (hot ? 0.36 : 0.21)) : 0.08))
+                .opacity(isEnabled ? 1 : 0.68)
+        }
     }
 }
 
 // Custom fills are intentionally independent of key-window status. Preserve
 // normal Button actions, accessibility, and the caller's disabled conditions.
+@MainActor
 private struct PersistentActionButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     let fill: Color
+    let hoverFill: Color
     let ink: Color
 
+    init(red: Double, green: Double, blue: Double, darkInk: Bool, hoverColor: Color? = nil) {
+        fill = Color(red: red, green: green, blue: blue)
+        ink = darkInk ? .black : .white
+        // Default: lighten black-ink buttons and deepen white-ink buttons.
+        // The very bright lime and amber actions have explicit deeper hover
+        // shades for a more visible change while retaining readable black ink.
+        let adjust: (Double) -> Double = { darkInk ? $0 + (1 - $0) * 0.26 : $0 * 0.80 }
+        hoverFill = hoverColor ?? Color(red: adjust(red), green: adjust(green), blue: adjust(blue))
+    }
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13))
-            .foregroundStyle(isEnabled ? ink : Color.primary.opacity(0.85))
-            .padding(.vertical, 5)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: 25)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(fill.opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1.0) : 0.38))
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 6))
+        ColoredButtonHoverSurface { hot in
+            configuration.label
+                .font(.system(size: 13))
+                .foregroundStyle(isEnabled ? ink : Color.primary.opacity(0.85))
+                .padding(.vertical, 5)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 25)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill((hot ? hoverFill : fill).opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1.0) : 0.38))
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 6))
+        }
     }
 }
 

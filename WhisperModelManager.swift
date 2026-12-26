@@ -227,6 +227,7 @@ private final class WhisperModelDownload: NSObject, URLSessionDownloadDelegate, 
 @MainActor
 final class WhisperManagerState: ObservableObject {
     @Published var selected = WhisperModelStore.recommended().id
+    @Published var advancedExpanded = false
     @Published var running = false { didSet { if !running { processing = nil } } }
     @Published private(set) var processing: ProcessingSession?
     @Published var message = ""
@@ -271,7 +272,7 @@ final class WhisperManagerState: ObservableObject {
         if model.status == "Install a Whisper model in Settings." { model.status = "Ready to download" }
     }
 
-    func useOrInstall(model: VideoModel) {
+    func useOrInstall(model: VideoModel, onVerified: @escaping @MainActor () -> Void) {
         guard !running, !model.busy else { return }
         let spec = selectedSpec
         if let path = detected[spec.id] {
@@ -284,10 +285,14 @@ final class WhisperManagerState: ObservableObject {
                         return .success(path)
                     } catch { return .failure(error) }
                 }.value
-                running = false
                 switch result {
-                case .success(let verified): activate(verified, spec: spec, model: model)
-                case .failure(let error): message = error.localizedDescription
+                case .success(let verified):
+                    activate(verified, spec: spec, model: model)
+                    running = false
+                    onVerified()
+                case .failure(let error):
+                    message = error.localizedDescription
+                    running = false
                 }
             }
             return
@@ -295,7 +300,7 @@ final class WhisperManagerState: ObservableObject {
         let target = WhisperModelStore.directory.appendingPathComponent(spec.fileName)
         guard !FileManager.default.fileExists(atPath: target.path),
               (try? FileManager.default.destinationOfSymbolicLink(atPath: target.path)) == nil else {
-            message = "An unrecognized model file already exists at this location. It has been preserved. Use Choose Existing File or choose another model."
+            message = "An unrecognized model file already exists at this location. It has been preserved. Use Advanced Options > Use an Existing Model File or choose another model."
             return
         }
         guard let free = WhisperModelStore.diskFree(), free >= WhisperModelStore.requiredFree(spec) else {
@@ -422,21 +427,30 @@ struct WhisperModelManagerView: View {
                 Text(manager.message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             }
             Button {
-                manager.useOrInstall(model: model)
+                manager.useOrInstall(model: model, onVerified: { dismiss() })
             } label: {
                 Label(manager.detected[manager.selected] != nil ? "Verify & Use Model" : "Download & Install Selected Model",
                       systemImage: manager.detected[manager.selected] != nil ? "checkmark.circle" : "arrow.down.circle")
                 .frame(maxWidth: .infinity)
             }.buttonStyle(.borderedProminent).disabled(manager.running)
+            DisclosureGroup("Advanced Options", isExpanded: $manager.advancedExpanded) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button("Automatically Select Installed Model") { manager.useAutomatic(model: model) }
+                    Text("Use automatic discovery of an installed model appropriate for this computer. No download.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button("Use an Existing Model File…") { manager.selectManual(model: model) }
+                    Text("Locate a compatible model file you already have.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(.top, 6)
+            }.disabled(manager.running || model.busy)
             HStack {
-                Button("Use Auto") { manager.useAutomatic(model: model) }
-                Button("Choose Existing File…") { manager.selectManual(model: model) }
                 Spacer()
-                Button("Done") { model.refreshWhisper(); dismiss() }
+                Button("Close") { model.refreshWhisper(); dismiss() }
             }.disabled(manager.running)
         }
         .padding(24).frame(width: 540)
         .interactiveDismissDisabled(manager.running)
-        .onAppear { manager.scan() }
+        .onAppear { manager.advancedExpanded = false; manager.scan() }
     }
 }
