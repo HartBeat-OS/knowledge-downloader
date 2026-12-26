@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 file=WhisperModelManager.swift
+grep -Fxq "import CoreGraphics" WhisperWindowLayout.swift
+grep -Fxq "import CoreGraphics" Tests/WhisperWindowLayoutTests.swift
 grep -Fq '@Published var advancedExpanded = false' "$file"
 grep -Fq '.onAppear { manager.advancedExpanded = false; manager.scan() }' "$file"
 grep -A14 -F 'DisclosureGroup("Advanced Options", isExpanded: $manager.advancedExpanded)' "$file" | grep -Fq 'Button("Automatically Select Installed Model") { manager.useAutomatic(model: model) }'

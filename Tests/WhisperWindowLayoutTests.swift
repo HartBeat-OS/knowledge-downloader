@@ -1,24 +1,40 @@
 import Foundation
+import CoreGraphics
 
 @main
 struct WhisperWindowLayoutTests {
+    static func rect(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> CGRect {
+        CGRect(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
+    }
+
+    static func contains(_ outer: CGRect, _ inner: CGRect) -> Bool {
+        inner.origin.x >= outer.origin.x && inner.origin.y >= outer.origin.y &&
+            inner.origin.x + inner.size.width <= outer.origin.x + outer.size.width &&
+            inner.origin.y + inner.size.height <= outer.origin.y + outer.size.height
+    }
+
+    static func same(_ a: CGRect, _ b: CGRect) -> Bool {
+        a.origin.x == b.origin.x && a.origin.y == b.origin.y &&
+            a.size.width == b.size.width && a.size.height == b.size.height
+    }
+
     static func main() {
-        let normal = CGRect(x: 0, y: 45, width: 1024, height: 699)
-        let large = CGRect(x: 100, y: 90, width: 570, height: 705)
+        let normal = rect(0, 45, 1024, 699)
+        let large = rect(100, 90, 570, 705)
         let normalLimit = WhisperWindowLayout.limit(in: normal)
         let first = WhisperWindowLayout.fit(large, in: normalLimit)
-        precondition(normalLimit.contains(first))
-        let resized = CGRect(x: 0, y: 42, width: 640, height: 334)
+        precondition(contains(normalLimit, first))
+        let resized = rect(0, 42, 640, 334)
         let smallLimit = WhisperWindowLayout.limit(in: resized)
         let second = WhisperWindowLayout.fit(first, in: smallLimit)
-        precondition(smallLimit.contains(second))
-        precondition(second.height == smallLimit.height)
-        let external = CGRect(x: -900, y: -500, width: 800, height: 460)
+        precondition(contains(smallLimit, second))
+        precondition(second.size.height == smallLimit.size.height)
+        let external = rect(-900, -500, 800, 460)
         let externalLimit = WhisperWindowLayout.limit(in: external)
-        precondition(externalLimit.contains(WhisperWindowLayout.fit(large, in: externalLimit)))
-        let moved = CGRect(x: 20, y: 80, width: 400, height: 250)
-        precondition(WhisperWindowLayout.fit(moved, in: normalLimit) == moved)
-        precondition(WhisperWindowLayout.fit(second, in: smallLimit) == second)
+        precondition(contains(externalLimit, WhisperWindowLayout.fit(large, in: externalLimit)))
+        let moved = rect(20, 80, 400, 250)
+        precondition(same(WhisperWindowLayout.fit(moved, in: normalLimit), moved))
+        precondition(same(WhisperWindowLayout.fit(second, in: smallLimit), second))
         print("Whisper Model Manager frame layout tests passed (1024x768, reduced viewport, external display, stable position).")
     }
 }
