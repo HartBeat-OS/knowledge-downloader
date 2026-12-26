@@ -12,6 +12,8 @@ A free knowledge-capture tool for developers, researchers, content creators and 
 
 **Public stable release: v1.8.3 · build 10874 · Apple Silicon · source edition**
 
+**Planned next milestone — User Edition (not yet available):** after v1.8.4 RC8 interactive acceptance, build a signed/notarized Apple Silicon DMG with approved bundled runtime dependencies and an in-app setup path that needs no Terminal, Xcode Command Line Tools, Git or Homebrew. The current public release remains the source edition. See [distribution roadmap](docs/roadmap/prebuilt-macos-distribution.md) and [tracking issue #39](https://github.com/HartBeat-OS/knowledge-harvester/issues/39).
+
 [What's new in v1.8.3](docs/releases/v1.8.3.md): a clearer, action-specific workflow with six contextual How It Works guides; the Intelligent Video Frame Harvester with optional automatic Step 3, local video harvesting and remembered Finder opening; the knowledge-only AI Knowledge Feed Package ZIP; measured processing progress and estimated human time saved; improved header controls and a distinct origin story for the FREE app and the broader HartBeat OS Business AI Appliance.
 
 New in v1.8.2: share the FREE app with an editable invitation, greeting, Apple Silicon compatibility note and visible public GitHub link. One Copy Message button copies exactly the displayed text; no automatic send or clipboard change until requested. See the [release notes](docs/releases/v1.8.2.md).

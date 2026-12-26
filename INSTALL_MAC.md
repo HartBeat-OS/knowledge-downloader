@@ -2,6 +2,10 @@
 
 Version-matched setup for v1.8.3 (build 10874), the Apple Silicon macOS stable source edition. No prebuilt Developer ID-signed or notarized application is supplied.
 
+## Planned User Edition — not available in this release
+
+The approved next milestone after RC8 acceptance is a signed/notarized DMG with bundled or explicitly approved in-app installation of audited media-processing engines. Target workflow: download the DMG, drag the app into Applications, open it, review dependency readiness, choose a local Whisper model in Settings, and run Test Your Installation. No user Terminal, Xcode Command Line Tools, Git, Homebrew, or separately installed Python should be required for the future User Edition. The model download and any dependency repair will require consent; the macOS privacy dialogs remain. Source-edition instructions below still apply to this version. [Track the milestone on GitHub](https://github.com/HartBeat-OS/knowledge-harvester/issues/39).
+
 ## Requirements
 
 - Apple Silicon Mac (arm64). macOS 15 or later is recommended for all features. Screen recording and screenshots require macOS 15+; system audio capture requires macOS 14.2+. The current app targets macOS 13 for supported non-capture features. Intel and older macOS runtime compatibility have not been established.
