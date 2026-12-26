@@ -122,6 +122,7 @@ echo "=== Check SwiftUI source compatibility ==="
 mv "$STAGE/processing-progress-tests" "$ROOT/build/processing-progress-tests"
 echo "=== Check compact interface source policy ==="
 /bin/bash "$ROOT/Tests/CompactInterfaceTests.sh"
+/bin/bash "$ROOT/Tests/WhisperModelManagerTests.sh"
 echo "=== Check illustrated Instructions ==="
 /bin/bash "$ROOT/Tests/IllustratedInstructionsTests.sh"
 echo "=== Check invitation branding ==="
@@ -152,8 +153,8 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$BUNDLE/Contents/Info.plist")" == com.hartbeatos.videodownloader ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleName' "$BUNDLE/Contents/Info.plist")" == "HartBeat OS Knowledge Harvester" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC5 ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10879 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print HartBeatReleaseCandidate' "$BUNDLE/Contents/Info.plist")" == RC6 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$BUNDLE/Contents/Info.plist")" == 10880 ]]
 [[ ! -e "$APP" ]]
 mv "$BUNDLE" "$APP"
 rmdir "$STAGE"

@@ -1,3 +1,7 @@
+# v1.8.4 RC6 — development candidate (build 10880)
+
+- Whisper Model Manager: automatically dismiss after successful verification and activation of an already installed listed model; errors remain visible. Rename Done to Close. Move automatic discovery and existing file selection into collapsed Advanced Options with descriptive labels. Preserve download approval, existing model selection, verification, and file handling. Update version-matched setup and in-app instructions.
+
 # v1.8.4 RC5 — development candidate (build 10879)
 
 - Use a deeper lime green and rich orange on hover for URL Video + Audio + Transcript and Podcast/Radio/System Audio Capture + Transcript. Keep the normal colors, black labels, icons/checkmarks and the other four action hover shades unchanged. Both the main selected action and its menu row share the same appearance. Preserve the 0.10-second transition, disabled state and Reduce Motion; no new highlight outline, resize or action changes.

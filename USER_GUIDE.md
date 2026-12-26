@@ -1,4 +1,4 @@
-# Instructions — HartBeat OS Knowledge Harvester v1.8.4 RC5
+# Instructions — HartBeat OS Knowledge Harvester v1.8.4 RC6
 
 ## From media to reusable knowledge
 
@@ -55,7 +55,9 @@ New online Creator Library items and direct URL downloads save the original desc
 
 ## Local Whisper settings
 
-Open **Settings → Whisper Transcription Model Manager**. The model status and Refresh button are in Settings. Refresh checks readiness; it does not download a model or prove transcription works. Select or download a compatible local speech model. Choose smaller models for speed/disk savings and larger models when your computer's resources permit. Review the model size, download source and readiness. A detected model is not a tested one; verify with speech.
+Open **Settings → Whisper Transcription Model Manager**. Select one listed model (the hardware recommendation is a good starting point). **Download & Install Selected Model** downloads only after approval and selects the checksum-verified model; the manager remains open. **Verify & Use Model** checks and selects an already installed catalog model, then closes the manager after success. A verification error leaves it open. **Close** dismisses without applying an unconfirmed model selection.
+
+**Advanced Options** is collapsed by default. Expand it to **Automatically Select Installed Model** (restore automatic local discovery, no download; a valid configured HARTBEAT_WHISPER_MODEL override takes precedence) or **Use an Existing Model File…** (choose a compatible .bin file you already have). These are optional, not required for a normal setup. Choose smaller models for speed/disk savings and larger models when your computer's resources permit. Refresh in Settings checks detection, not transcription; a detected or checksum-verified file is not proof of a successful transcription. Test with a short authorized speech sample.
 
 ## Find your saved knowledge
 
