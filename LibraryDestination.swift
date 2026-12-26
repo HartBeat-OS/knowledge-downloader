@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 // The user controls the parent location; the app controls the library name.
 enum LibraryDestination {
@@ -82,11 +83,59 @@ enum LibraryDestination {
         return folder
     }
 
+    // Visible names use the same case/normalization-insensitive numbered convention.
+    private static func nameKey(_ name: String) -> String {
+        name.precomposedStringWithCanonicalMapping.lowercased()
+    }
+
+    private static func numberedStem(_ base: String, _ number: Int) -> String {
+        number == 1 ? base : base + " (\(number))"
+    }
+
+    // Reserve an entirely new folder atomically. A duplicate title never reuses
+    // a previous download, even if the same source is harvested again.
+    static func createNumberedDirectory(in root: URL, base: String) throws -> URL {
+        let fm = FileManager.default
+        guard try fm.attributesOfItem(atPath: root.path)[.type] as? FileAttributeType == .typeDirectory else {
+            throw fail("The destination must be a real folder.")
+        }
+        let occupied = Set(try fm.contentsOfDirectory(atPath: root.path).map(nameKey))
+        for number in 1...10000 {
+            let name = numberedStem(base, number)
+            guard !occupied.contains(nameKey(name)) else { continue }
+            let candidate = root.appendingPathComponent(name, isDirectory: true)
+            var code: Int32 = 0
+            let result = candidate.path.withCString { path in
+                let result = Darwin.mkdir(path, mode_t(0o700))
+                if result != 0 { code = errno }
+                return result
+            }
+            if result == 0 { return candidate }
+            if code == EEXIST { continue }
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(code),
+                          userInfo: [NSLocalizedDescriptionKey: "Could not create the output folder: " + name])
+        }
+        throw fail("Too many folders with the same name.")
+    }
+
+    // Reserve a common readable stem for every derivative of one screenshot.
+    // Check all recognized suffixes, not just the currently selected formats.
+    static func nextImageStem(in folder: URL, base: String, suffixes: [String]) throws -> String {
+        let occupied = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).map(nameKey))
+        for number in 1...10000 {
+            let stem = numberedStem(base, number)
+            if suffixes.allSatisfy({ !occupied.contains(nameKey(stem + $0)) }) { return stem }
+        }
+        throw fail("Too many screenshots with the same name.")
+    }
+
     static func nextTranscript(in folder: URL) throws -> URL {
-        let names = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).map { $0.lowercased() })
+        let names = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).map(nameKey))
         for n in 1...10000 {
-            let candidate = n == 1 ? "transcript.md" : "transcript-local-\(n).md"
-            if !names.contains(candidate) { return folder.appendingPathComponent(candidate, isDirectory: false) }
+            let candidate = numberedStem("transcript", n) + ".md"
+            // Leave legacy numbered transcripts intact and do not reuse their ordinal.
+            if n > 1 && names.contains(nameKey("transcript-local-\(n).md")) { continue }
+            if !names.contains(nameKey(candidate)) { return folder.appendingPathComponent(candidate, isDirectory: false) }
         }
         throw fail("Too many transcripts in this folder.")
     }

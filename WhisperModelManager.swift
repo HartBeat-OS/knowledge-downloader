@@ -227,6 +227,7 @@ private final class WhisperModelDownload: NSObject, URLSessionDownloadDelegate, 
 @MainActor
 final class WhisperManagerState: ObservableObject {
     @Published var selected = WhisperModelStore.recommended().id
+    @Published var advancedExpanded = false
     @Published var running = false { didSet { if !running { processing = nil } } }
     @Published private(set) var processing: ProcessingSession?
     @Published var message = ""
@@ -271,7 +272,7 @@ final class WhisperManagerState: ObservableObject {
         if model.status == "Install a Whisper model in Settings." { model.status = "Ready to download" }
     }
 
-    func useOrInstall(model: VideoModel) {
+    func useOrInstall(model: VideoModel, onVerified: @escaping @MainActor () -> Void) {
         guard !running, !model.busy else { return }
         let spec = selectedSpec
         if let path = detected[spec.id] {
@@ -284,10 +285,14 @@ final class WhisperManagerState: ObservableObject {
                         return .success(path)
                     } catch { return .failure(error) }
                 }.value
-                running = false
                 switch result {
-                case .success(let verified): activate(verified, spec: spec, model: model)
-                case .failure(let error): message = error.localizedDescription
+                case .success(let verified):
+                    activate(verified, spec: spec, model: model)
+                    running = false
+                    onVerified()
+                case .failure(let error):
+                    message = error.localizedDescription
+                    running = false
                 }
             }
             return
@@ -295,7 +300,7 @@ final class WhisperManagerState: ObservableObject {
         let target = WhisperModelStore.directory.appendingPathComponent(spec.fileName)
         guard !FileManager.default.fileExists(atPath: target.path),
               (try? FileManager.default.destinationOfSymbolicLink(atPath: target.path)) == nil else {
-            message = "An unrecognized model file already exists at this location. It has been preserved. Use Choose Existing File or choose another model."
+            message = "An unrecognized model file already exists at this location. It has been preserved. Use Advanced Options > Use an Existing Model File or choose another model."
             return
         }
         guard let free = WhisperModelStore.diskFree(), free >= WhisperModelStore.requiredFree(spec) else {
@@ -359,84 +364,204 @@ final class WhisperManagerState: ObservableObject {
     }
 }
 
-// Native sheet. No shell commands, Homebrew changes, or uploads of user data.
+// Independent native window: settings is dismissed before opening and restored
+// on close. Main-window processing actions are suspended while this window is open.
+@MainActor
+final class WhisperModelWindowPresenter: NSObject, ObservableObject, NSWindowDelegate {
+    @Published private(set) var isPresented = false
+    private var window: NSWindow?
+    private weak var manager: WhisperManagerState?
+    private var onClosed: (() -> Void)?
+    private weak var owner: NSWindow?
+    private var ownerCloseWasEnabled: Bool?
+
+    func show(model: VideoModel, manager: WhisperManagerState, onClosed: @escaping () -> Void) {
+        if let existing = window {
+            if existing.isMiniaturized { existing.deminiaturize(nil) }
+            fitToVisibleScreen(existing)
+            existing.makeKeyAndOrderFront(nil)
+            return
+        }
+        guard !manager.running, !model.busy else { return }
+        let owner = NSApp.keyWindow ?? NSApp.mainWindow
+        self.owner = owner
+        if let closeButton = owner?.standardWindowButton(.closeButton) {
+            ownerCloseWasEnabled = closeButton.isEnabled
+            closeButton.isEnabled = false
+        }
+        self.manager = manager
+        self.onClosed = onClosed
+        let available = owner?.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 960, height: 740)
+        let size = NSSize(width: min(570, max(1, available.width - 40)),
+                          height: min(680, max(1, available.height - 80)))
+        let panel = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+                             styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                             backing: .buffered, defer: false)
+        panel.title = "Whisper Transcription Model Manager"
+        panel.isReleasedWhenClosed = false
+        panel.isMovable = true
+        panel.tabbingMode = .disallowed
+        panel.delegate = self
+        let hosting = NSHostingController(rootView: WhisperModelManagerView(
+            model: model, manager: manager, onClose: { [weak self] in self?.close() }))
+        hosting.sizingOptions = []
+        panel.contentViewController = hosting
+        panel.setContentSize(size)
+        panel.setFrameOrigin(NSPoint(x: available.midX - panel.frame.width / 2,
+                                     y: available.midY - panel.frame.height / 2))
+        fitToVisibleScreen(panel)
+        window = panel
+        isPresented = true
+        NotificationCenter.default.addObserver(self, selector: #selector(screenParametersChanged(_:)),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    // Refit an already-open manager when the guest or external display shrinks.
+    // Bound the entire frame (including native title bar) to the current work area.
+    private func fitToVisibleScreen(_ panel: NSWindow) {
+        guard let available = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
+        let limit = WhisperWindowLayout.limit(in: available)
+        let contentLimit = panel.contentRect(forFrameRect: limit).size
+        panel.contentMinSize = NSSize(width: min(390, max(1, contentLimit.width)),
+                                      height: min(240, max(1, contentLimit.height)))
+        let frame = WhisperWindowLayout.fit(panel.frame, in: limit)
+        if panel.frame != frame { panel.setFrame(frame, display: true) }
+    }
+
+    @objc private func screenParametersChanged(_ notification: Notification) {
+        if let window { fitToVisibleScreen(window) }
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        if let window { fitToVisibleScreen(window) }
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool { manager?.running != true }
+
+    func close() {
+        guard manager?.running != true else { return }
+        window?.performClose(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closing = notification.object as? NSWindow, closing === window else { return }
+        NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        window = nil
+        manager = nil
+        isPresented = false
+        let callback = onClosed
+        onClosed = nil
+        let parent = owner
+        if let wasEnabled = ownerCloseWasEnabled {
+            parent?.standardWindowButton(.closeButton)?.isEnabled = wasEnabled
+        }
+        ownerCloseWasEnabled = nil
+        owner = nil
+        // Restore Settings only after AppKit has completed the native close.
+        Task { @MainActor in
+            parent?.makeKeyAndOrderFront(nil)
+            callback?()
+        }
+    }
+}
+
+// No shell commands, Homebrew changes, or uploads of user data.
+@MainActor
 struct WhisperModelManagerView: View {
     @ObservedObject var model: VideoModel
     @ObservedObject var manager: WhisperManagerState
-    @Environment(\.dismiss) private var dismiss
+    let onClose: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack {
-                Image(systemName: "waveform").font(.title2).foregroundStyle(Color.accentColor)
-                Text("Whisper Transcription Model Manager").font(.title2.bold())
-                Spacer()
-            }
-            Text(WhisperModelStore.hardwareLabel).font(.subheadline)
-            if let free = manager.freeBytes {
-                Text("Available disk space: " + ByteCountFormatter.string(fromByteCount: free, countStyle: .file))
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Text("Active: " + (manager.activePath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "No model selected"))
-                .font(.subheadline).bold()
-            Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)
-            Divider()
-            let recommendation = WhisperModelStore.recommended()
-            Text("Recommended: " + recommendation.name).font(.headline)
-            Text("Choose a model. Transcription runs locally; downloads require approval.")
-                .font(.caption).foregroundStyle(.secondary)
-            ForEach(WhisperModelSpec.catalog.reversed()) { spec in
-                Button {
-                    manager.selected = spec.id
-                } label: {
-                    HStack(alignment: .center, spacing: 9) {
-                        Image(systemName: manager.selected == spec.id ? "largecircle.fill.circle" : "circle")
-                            .foregroundStyle(manager.selected == spec.id ? Color.accentColor : Color.secondary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Text(spec.name).font(.subheadline.bold())
-                                if spec.id == recommendation.id {
-                                    Text("Recommended").font(.caption2).foregroundStyle(Color.accentColor)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 13) {
+                    Text(WhisperModelStore.hardwareLabel).font(.subheadline)
+                    if let free = manager.freeBytes {
+                        Text("Available disk space: " + ByteCountFormatter.string(fromByteCount: free, countStyle: .file))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("Active: " + (manager.activePath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "No model selected"))
+                        .font(.subheadline).bold()
+                    Text(model.whisperReadiness).font(.caption).foregroundStyle(.secondary)
+                    Divider()
+                    let recommendation = WhisperModelStore.recommended()
+                    Text("Recommended: " + recommendation.name).font(.headline)
+                    Text("Choose a model. Transcription runs locally; downloads require approval.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    ForEach(WhisperModelSpec.catalog.reversed()) { spec in
+                        Button {
+                            manager.selected = spec.id
+                        } label: {
+                            HStack(alignment: .center, spacing: 9) {
+                                Image(systemName: manager.selected == spec.id ? "largecircle.fill.circle" : "circle")
+                                    .foregroundStyle(manager.selected == spec.id ? Color.accentColor : Color.secondary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack {
+                                        Text(spec.name).font(.subheadline.bold())
+                                        if spec.id == recommendation.id {
+                                            Text("Recommended").font(.caption2).foregroundStyle(Color.accentColor)
+                                        }
+                                    }
+                                    Text(spec.purpose).font(.caption).foregroundStyle(.secondary)
                                 }
-                            }
-                            Text(spec.purpose).font(.caption).foregroundStyle(.secondary)
+                                Spacer()
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text(spec.sizeLabel).font(.caption)
+                                    Text(manager.verifiedIDs.contains(spec.id) ? "Verified" :
+                                        (manager.detected[spec.id] != nil ? "Detected" : "Not installed"))
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                }
+                            }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(.plain).disabled(manager.running)
+                    }
+                    Divider()
+                    if manager.running {
+                        if let monitor = manager.processing { ProcessingProgressView(session: monitor) }
+                    }
+                    if !manager.message.isEmpty {
+                        Text(manager.message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                    DisclosureGroup("Advanced Options", isExpanded: $manager.advancedExpanded) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Button("Automatically Select Installed Model") { manager.useAutomatic(model: model) }
+                            Text("Use automatic discovery of an installed model appropriate for this computer. No download.")
+                                .font(.caption).foregroundStyle(.secondary)
+                            Button("Use an Existing Model File…") { manager.selectManual(model: model) }
+                            Text("Locate a compatible model file you already have.")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(spec.sizeLabel).font(.caption)
-                            Text(manager.verifiedIDs.contains(spec.id) ? "Verified" :
-                                (manager.detected[spec.id] != nil ? "Detected" : "Not installed"))
-                                .font(.caption2).foregroundStyle(.secondary)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(.plain).disabled(manager.running)
+                        .padding(.top, 6)
+                    }.disabled(manager.running || model.busy)
+                }
+                .padding(.leading, 20).padding(.trailing, 28).padding(.vertical, 18)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
-            if manager.running {
-                if let monitor = manager.processing { ProcessingProgressView(session: monitor) }
-                if manager.canCancel {
-                    Button("Cancel Download") { manager.cancelDownload() }
+            VStack(spacing: 10) {
+                Button {
+                    manager.useOrInstall(model: model, onVerified: { onClose() })
+                } label: {
+                    Label(manager.detected[manager.selected] != nil ? "Verify & Use Model" : "Download & Install Selected Model",
+                          systemImage: manager.detected[manager.selected] != nil ? "checkmark.circle" : "arrow.down.circle")
+                        .frame(maxWidth: .infinity)
+                }.buttonStyle(.borderedProminent).disabled(manager.running || model.busy)
+                HStack {
+                    if manager.running && manager.canCancel {
+                        Button("Cancel Download") { manager.cancelDownload() }
+                    }
+                    Spacer()
+                    Button("Close") { model.refreshWhisper(); onClose() }
+                        .keyboardShortcut(.cancelAction).disabled(manager.running)
                 }
             }
-            if !manager.message.isEmpty {
-                Text(manager.message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-            }
-            Button {
-                manager.useOrInstall(model: model)
-            } label: {
-                Label(manager.detected[manager.selected] != nil ? "Verify & Use Model" : "Download & Install Selected Model",
-                      systemImage: manager.detected[manager.selected] != nil ? "checkmark.circle" : "arrow.down.circle")
-                .frame(maxWidth: .infinity)
-            }.buttonStyle(.borderedProminent).disabled(manager.running)
-            HStack {
-                Button("Use Auto") { manager.useAutomatic(model: model) }
-                Button("Choose Existing File…") { manager.selectManual(model: model) }
-                Spacer()
-                Button("Done") { model.refreshWhisper(); dismiss() }
-            }.disabled(manager.running)
+            .padding(.horizontal, 20).padding(.vertical, 12)
+            .background(.regularMaterial)
         }
-        .padding(24).frame(width: 540)
-        .interactiveDismissDisabled(manager.running)
-        .onAppear { manager.scan() }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { manager.advancedExpanded = false; manager.scan() }
     }
 }
