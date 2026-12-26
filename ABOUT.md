@@ -31,3 +31,7 @@ Use only authorized media. Machine-generated transcripts can contain errors. Res
 
 Love this FREE App? Pay it forward.
 Support Ehsan.ART's Unity & Peace (UP World) Project. Learn more at https://ehsan.art. Contributions are voluntary; no payment account or payment endpoint is verified for this version. Do not activate donations or make tax-deductibility claims until the recipient and payment routes are confirmed.
+
+## Planned distribution milestone
+
+A prebuilt free Apple Silicon User Edition (signed/notarized DMG, no-Terminal setup) is approved for development after RC8 acceptance. The current source edition remains supported; no prebuilt download is available yet. [Follow progress on GitHub](https://github.com/HartBeat-OS/knowledge-harvester/issues/39).
